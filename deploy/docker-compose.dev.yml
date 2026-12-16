@@ -1,0 +1,19 @@
+# Entorno de desarrollo local. No usar en producción.
+services:
+  db:
+    image: imresamu/postgis:17-3.5
+    environment:
+      POSTGRES_USER: carrousel
+      POSTGRES_PASSWORD: carrousel_dev
+      POSTGRES_DB: carrousel
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U carrousel -d carrousel"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  db-datos:
