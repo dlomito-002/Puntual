@@ -1,0 +1,62 @@
+/**
+ * Fallos de login seguidos por cuenta (H2): complementa el límite por IP, que
+ * no protege a una víctima concreta frente a un ataque desde muchas IP.
+ * En memoria y por proceso (sin Redis por decisión del proyecto): con varias
+ * réplicas, cada una cuenta por separado.
+ */
+export const LIMITADOR_INTENTOS = Symbol("LIMITADOR_INTENTOS");
+
+/** Ventana de bloqueo tras agotar los intentos. */
+export const VENTANA_BLOQUEO_MS = 15 * 60 * 1000;
+/** Tope de claves en memoria, para que un ataque con correos aleatorios no la agote. */
+const CLAVES_MAXIMAS = 100_000;
+
+interface Registro {
+  fallos: number;
+  desde: number;
+}
+
+export class LimitadorIntentos {
+  private readonly registros = new Map<string, Registro>();
+
+  constructor(
+    private readonly maximo: number,
+    private readonly ventanaMs: number = VENTANA_BLOQUEO_MS,
+    private readonly ahora: () => number = Date.now,
+  ) {}
+
+  estaBloqueada(clave: string): boolean {
+    const registro = this.vigente(clave);
+    return registro !== undefined && registro.fallos >= this.maximo;
+  }
+
+  registrarFallo(clave: string): void {
+    const registro = this.vigente(clave);
+    this.registros.delete(clave);
+    this.registros.set(clave, { fallos: (registro?.fallos ?? 0) + 1, desde: registro?.desde ?? this.ahora() });
+    this.acotar();
+  }
+
+  reiniciar(clave: string): void {
+    this.registros.delete(clave);
+  }
+
+  private vigente(clave: string): Registro | undefined {
+    const registro = this.registros.get(clave);
+    if (registro && this.ahora() - registro.desde >= this.ventanaMs) {
+      this.registros.delete(clave);
+      return undefined;
+    }
+    return registro;
+  }
+
+  /** Map conserva el orden de inserción: se descartan primero las claves más antiguas. */
+  private acotar(): void {
+    for (const clave of this.registros.keys()) {
+      if (this.registros.size <= CLAVES_MAXIMAS) {
+        return;
+      }
+      this.registros.delete(clave);
+    }
+  }
+}

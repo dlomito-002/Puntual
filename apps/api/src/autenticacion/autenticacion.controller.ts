@@ -1,0 +1,128 @@
+import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res } from "@nestjs/common";
+import type { FastifyReply, FastifyRequest } from "fastify";
+import { ErrorApi } from "../comun/error-api.js";
+import type { Configuracion } from "../configuracion/configuracion.js";
+import { CONFIGURACION } from "../configuracion/token.js";
+import { Contrasenas } from "./contrasenas.js";
+import { borrarCookieSesion, ponerCookieSesion } from "./cookie-sesion.js";
+import { CuentasRepositorio } from "./cuentas.repositorio.js";
+import type { UsuarioAutenticado } from "./decidir-acceso.js";
+import { HashSesionActual, Publica, UsuarioActual } from "./decoradores.js";
+import { esquemaCambioContrasena, esquemaLogin, esquemaRegistro, validar } from "./esquemas.js";
+import { LIMITADOR_INTENTOS, type LimitadorIntentos } from "./limitador-intentos.js";
+import { aEstadoPublico, type EstadoPublico, ResolutorSesion } from "./resolutor-sesion.js";
+import { SesionesRepositorio } from "./sesiones.repositorio.js";
+import { emitirToken, hashDelToken, NOMBRE_COOKIE_SESION } from "./token-sesion.js";
+
+@Controller("auth")
+export class AutenticacionController {
+  constructor(
+    @Inject(CONFIGURACION) private readonly configuracion: Configuracion,
+    @Inject(CuentasRepositorio) private readonly cuentas: CuentasRepositorio,
+    @Inject(SesionesRepositorio) private readonly sesiones: SesionesRepositorio,
+    @Inject(ResolutorSesion) private readonly resolutor: ResolutorSesion,
+    @Inject(Contrasenas) private readonly contrasenas: Contrasenas,
+    @Inject(LIMITADOR_INTENTOS) private readonly limitador: LimitadorIntentos,
+  ) {}
+
+  /** A2: crea la cuenta (sin perfil) e inicia sesión. */
+  @Publica()
+  @Post("registro")
+  @HttpCode(201)
+  async registrar(@Body() cuerpo: unknown, @Res({ passthrough: true }) respuesta: FastifyReply): Promise<EstadoPublico> {
+    const { email, contrasena, nombre } = validar(esquemaRegistro, cuerpo);
+    const token = emitirToken();
+    const registrada = await this.cuentas.registrar(
+      email,
+      nombre,
+      await this.contrasenas.hashear(contrasena),
+      token.hash,
+      this.configuracion.vigenciaSesionHoras,
+    );
+    if (registrada.tipo === "correo_en_uso") {
+      throw new ErrorApi(409, "CORREO_EN_USO");
+    }
+    if (registrada.tipo === "correo_invalido") {
+      throw new ErrorApi(400, "SOLICITUD_INVALIDA");
+    }
+    ponerCookieSesion(respuesta, token.valor, registrada.expiraEn, this.configuracion.cookieSegura);
+    return { estado: "sin_perfil" };
+  }
+
+  /**
+   * A1: mismo error para correo inexistente y contraseña incorrecta. Los fallos
+   * cuentan por correo (exista o no, para no revelar cuáles existen).
+   */
+  @Publica()
+  @Post("login")
+  @HttpCode(200)
+  async iniciarSesion(
+    @Body() cuerpo: unknown,
+    @Req() peticion: FastifyRequest,
+    @Res({ passthrough: true }) respuesta: FastifyReply,
+  ): Promise<EstadoPublico> {
+    const { email, contrasena } = validar(esquemaLogin, cuerpo);
+    if (this.limitador.estaBloqueada(email)) {
+      throw new ErrorApi(429, "DEMASIADAS_SOLICITUDES");
+    }
+    const credenciales = await this.cuentas.credenciales(email);
+    const valida = await this.contrasenas.verificar(credenciales?.contrasenaHash ?? null, contrasena);
+    if (!credenciales || !valida) {
+      this.limitador.registrarFallo(email);
+      throw new ErrorApi(401, "CREDENCIALES_INVALIDAS");
+    }
+    this.limitador.reiniciar(email);
+
+    await this.revocarCookieRecibida(peticion);
+    const token = emitirToken();
+    const expiraEn = await this.cuentas.iniciarSesion(token.hash, credenciales.id, this.configuracion.vigenciaSesionHoras);
+    ponerCookieSesion(respuesta, token.valor, expiraEn, this.configuracion.cookieSegura);
+    return aEstadoPublico(await this.resolutor.resolver(token.valor));
+  }
+
+  /** Cierra la sesión de la cookie, si la hay. Siempre borra la cookie. */
+  @Publica()
+  @Post("logout")
+  @HttpCode(200)
+  async cerrarSesion(
+    @Req() peticion: FastifyRequest,
+    @Res({ passthrough: true }) respuesta: FastifyReply,
+  ): Promise<{ cerrada: true }> {
+    await this.revocarCookieRecibida(peticion);
+    borrarCookieSesion(respuesta, this.configuracion.cookieSegura);
+    return { cerrada: true };
+  }
+
+  /** A5: adónde enviar a la persona al abrir la app. */
+  @Publica()
+  @Get("estado")
+  async estado(@Req() peticion: FastifyRequest): Promise<EstadoPublico> {
+    return aEstadoPublico(await this.resolutor.resolver(peticion.cookies[NOMBRE_COOKIE_SESION]));
+  }
+
+  /** A3: cambia la contraseña y cierra las demás sesiones de la cuenta. */
+  @Post("contrasena")
+  @HttpCode(200)
+  async cambiarContrasena(
+    @Body() cuerpo: unknown,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+    @HashSesionActual() hashSesion: Buffer,
+  ): Promise<{ cambiada: true }> {
+    const { actual, nueva } = validar(esquemaCambioContrasena, cuerpo);
+    const hashGuardado = await this.cuentas.miContrasenaHash(usuario.id);
+    if (!(await this.contrasenas.verificar(hashGuardado, actual))) {
+      throw new ErrorApi(400, "CONTRASENA_INCORRECTA");
+    }
+    await this.cuentas.cambiarMiContrasena(usuario.id, await this.contrasenas.hashear(nueva), hashSesion);
+    return { cambiada: true };
+  }
+
+  /** M3: una sesión anterior en el mismo navegador no queda viva tras entrar o salir. */
+  private async revocarCookieRecibida(peticion: FastifyRequest): Promise<void> {
+    const valor = peticion.cookies[NOMBRE_COOKIE_SESION];
+    const hash = valor ? hashDelToken(valor) : null;
+    if (hash) {
+      await this.sesiones.revocar(hash);
+    }
+  }
+}

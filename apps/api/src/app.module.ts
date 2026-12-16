@@ -1,11 +1,17 @@
 import { type DynamicModule, Inject, Module, type OnApplicationShutdown } from "@nestjs/common";
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
+import { AutenticacionController } from "./autenticacion/autenticacion.controller.js";
+import { Contrasenas } from "./autenticacion/contrasenas.js";
+import { CuentasRepositorio } from "./autenticacion/cuentas.repositorio.js";
 import { GuardSesion } from "./autenticacion/guard-sesion.js";
+import { LIMITADOR_INTENTOS, LimitadorIntentos } from "./autenticacion/limitador-intentos.js";
+import { ResolutorSesion } from "./autenticacion/resolutor-sesion.js";
 import { SesionesRepositorio } from "./autenticacion/sesiones.repositorio.js";
 import { BASE_DATOS, BaseDatos } from "./base-datos/base-datos.js";
 import { EnvolverRespuesta } from "./comun/envolver-respuesta.js";
 import { FiltroErrores } from "./comun/filtro-errores.js";
 import type { Configuracion } from "./configuracion/configuracion.js";
+import { CONFIGURACION } from "./configuracion/token.js";
 import { SaludController } from "./salud/salud.controller.js";
 import { YoController } from "./yo/yo.controller.js";
 import { YoRepositorio } from "./yo/yo.repositorio.js";
@@ -17,10 +23,15 @@ export class AppModule implements OnApplicationShutdown {
   static con(configuracion: Configuracion): DynamicModule {
     return {
       module: AppModule,
-      controllers: [SaludController, YoController],
+      controllers: [SaludController, YoController, AutenticacionController],
       providers: [
+        { provide: CONFIGURACION, useValue: configuracion },
         { provide: BASE_DATOS, useValue: new BaseDatos(configuracion.urlBaseDatos) },
         SesionesRepositorio,
+        CuentasRepositorio,
+        ResolutorSesion,
+        Contrasenas,
+        { provide: LIMITADOR_INTENTOS, useValue: new LimitadorIntentos(configuracion.intentosFallidosPorCuenta) },
         YoRepositorio,
         { provide: APP_GUARD, useClass: GuardSesion },
         { provide: APP_FILTER, useClass: FiltroErrores },

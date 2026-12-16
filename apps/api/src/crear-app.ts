@@ -1,16 +1,53 @@
 import "reflect-metadata";
 import cookie from "@fastify/cookie";
+import rateLimit from "@fastify/rate-limit";
 import { NestFactory } from "@nestjs/core";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
+import type { FastifyRequest } from "fastify";
 import { AppModule } from "./app.module.js";
+import { ErrorApi } from "./comun/error-api.js";
+import { verificarOrigen } from "./comun/origen.js";
 import type { Configuracion } from "./configuracion/configuracion.js";
+
+/** Límite general por IP y minuto; /auth usa el de la configuración (fuerza bruta). */
+const LIMITE_GENERAL_POR_MINUTO = 300;
+const PREFIJO_AUTH = "/auth/";
+
+/**
+ * Ruta registrada que atendió la petición (p. ej. "/auth/login"), no la URL
+ * tal como llegó: así "/%61uth/login" cuenta igual que "/auth/login" (H1).
+ */
+const rutaDe = (peticion: FastifyRequest): string | undefined => peticion.routeOptions.url;
+const esAuth = (peticion: FastifyRequest): boolean => rutaDe(peticion)?.startsWith(PREFIJO_AUTH) ?? false;
 
 /** Construye la aplicación (la usan main.ts y las pruebas de integración). */
 export async function crearApp(configuracion: Configuracion): Promise<NestFastifyApplication> {
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule.con(configuracion), new FastifyAdapter(), {
-    logger: ["error", "warn"],
+  // trustProxy: solo el número exacto de saltos; "true" permitiría falsear la IP (H2).
+  // Equivale a trustProxy: n (proxy-addr confía en los n saltos más cercanos).
+  const saltos = configuracion.proxiesConfiables;
+  const adaptador = new FastifyAdapter({
+    trustProxy: saltos > 0 ? (_direccion: string, salto: number) => salto < saltos : false,
   });
+  // bodyParser: false → Nest no registra el parser de formularios. Se quita
+  // también text/plain: solo se aceptan cuerpos JSON, que un formulario de otro
+  // sitio no puede enviar sin CORS (defensa CSRF además de SameSite y Origin).
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule.con(configuracion), adaptador, {
+    logger: ["error", "warn"],
+    bodyParser: false,
+  });
+  const fastify = app.getHttpAdapter().getInstance();
+  fastify.removeContentTypeParser("text/plain");
+  fastify.addHook("onRequest", verificarOrigen(configuracion.origenesPermitidos));
+
   await app.register(cookie);
+  await app.register(rateLimit, {
+    timeWindow: "1 minute",
+    max: (peticion) => (esAuth(peticion) ? configuracion.limiteAuthPorMinuto : LIMITE_GENERAL_POR_MINUTO),
+    // Cada ruta de /auth lleva su propio contador por IP.
+    keyGenerator: (peticion) => (esAuth(peticion) ? `${peticion.ip}|${rutaDe(peticion) ?? ""}` : peticion.ip),
+    // Lo que devuelve se lanza: el filtro global lo pasa al envoltorio común.
+    errorResponseBuilder: () => new ErrorApi(429, "DEMASIADAS_SOLICITUDES"),
+  });
   app.enableShutdownHooks();
   await app.init();
   return app;

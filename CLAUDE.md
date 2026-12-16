@@ -31,6 +31,17 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
   - Un admin ve su subárbol.
   - Un empleado ve los parques donde su CECO está habilitado (como principal o como adicional activo) y nada más de su subárbol.
 
+### Frontera de confianza y autenticación
+- **El rol de la API es de confianza.** Quien ejecute SQL como `carrousel_app` puede fijar `app.usuario_id` a cualquier identidad, crear sesiones (`app_sesion_crear`) y leer hashes de contraseña. Las contraseñas se verifican en la API (argon2id); la base de datos solo acepta hashes `$argon2id$`. Ningún repositorio construye SQL concatenando texto.
+- **Un correo no verificado nunca enlaza identidades.** Cualquiera puede registrar una cuenta con un correo ajeno (A2). Las invitaciones (C3), Google (2c) y la recuperación (2b) no deben dar un perfil ni vincular una cuenta existente solo porque el correo coincida, sin una prueba de posesión del correo.
+- **Defensas de `/auth`:**
+  - Límite por IP y ruta registrada.
+  - Límite de fallos por cuenta (en memoria, por proceso).
+  - `trustProxy` solo por número exacto de saltos.
+  - Solo cuerpos JSON.
+  - Cabecera `Origin` contrastada con `ORIGENES_PERMITIDOS` en las escrituras.
+  - Cookie HttpOnly y SameSite=Lax.
+
 ## Migraciones (`packages/db/migrations`)
 - SQL plano de node-pg-migrate, con las secciones `-- Up Migration` y `-- Down Migration`. El nombre sigue el patrón `AAAAMMDDhhmmss_tema.sql`.
 - **Nunca edites una migración ya publicada.** Cada cambio va en una migración nueva, y su Down debe restaurar el estado anterior exacto.

@@ -2,10 +2,9 @@ import { type CanActivate, type ExecutionContext, Inject, Injectable } from "@ne
 import { Reflector } from "@nestjs/core";
 import type { FastifyRequest } from "fastify";
 import { ErrorApi } from "../comun/error-api.js";
-import { decidirAcceso } from "./decidir-acceso.js";
 import { CLAVE_PUBLICA } from "./decoradores.js";
-import { SesionesRepositorio } from "./sesiones.repositorio.js";
-import { hashDelToken, NOMBRE_COOKIE_SESION } from "./token-sesion.js";
+import { ResolutorSesion } from "./resolutor-sesion.js";
+import { NOMBRE_COOKIE_SESION } from "./token-sesion.js";
 
 /**
  * Guard global (RP-01: cerrado por defecto). En cada petición:
@@ -18,7 +17,7 @@ import { hashDelToken, NOMBRE_COOKIE_SESION } from "./token-sesion.js";
 export class GuardSesion implements CanActivate {
   constructor(
     @Inject(Reflector) private readonly reflector: Reflector,
-    @Inject(SesionesRepositorio) private readonly sesiones: SesionesRepositorio,
+    @Inject(ResolutorSesion) private readonly resolutor: ResolutorSesion,
   ) {}
 
   async canActivate(contexto: ExecutionContext): Promise<boolean> {
@@ -31,27 +30,18 @@ export class GuardSesion implements CanActivate {
     }
 
     const peticion = contexto.switchToHttp().getRequest<FastifyRequest>();
-    const valorCookie = peticion.cookies[NOMBRE_COOKIE_SESION];
-    if (!valorCookie) {
-      throw new ErrorApi(401, "SIN_SESION");
+    const resolucion = await this.resolutor.resolver(peticion.cookies[NOMBRE_COOKIE_SESION]);
+    switch (resolucion.tipo) {
+      case "sin_cookie":
+        throw new ErrorApi(401, "SIN_SESION");
+      case "invalida":
+        throw new ErrorApi(401, "SESION_INVALIDA");
+      case "denegada":
+        throw new ErrorApi(resolucion.decision.estadoHttp, resolucion.decision.codigo);
+      case "permitida":
+        peticion.usuario = resolucion.usuario;
+        peticion.hashSesion = resolucion.hash;
+        return true;
     }
-
-    const hash = hashDelToken(valorCookie);
-    const sesion = hash ? await this.sesiones.validar(hash) : null;
-    if (!hash || !sesion) {
-      throw new ErrorApi(401, "SESION_INVALIDA");
-    }
-
-    const { estado, perfil } = await this.sesiones.estadoDe(sesion.usuarioId);
-    const decision = decidirAcceso({ sesion, estado, perfil });
-    if (decision.tipo === "denegar") {
-      if (decision.revocarSesion) {
-        await this.sesiones.revocar(hash);
-      }
-      throw new ErrorApi(decision.estadoHttp, decision.codigo);
-    }
-
-    peticion.usuario = decision.usuario;
-    return true;
   }
 }

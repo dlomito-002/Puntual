@@ -70,7 +70,12 @@ describe("Guard de sesión y GET /yo", () => {
 
   describe("A5: estados de acceso", () => {
     it("una cuenta sin perfil recibe 403 SIN_PERFIL", async () => {
-      const cookie = await crearSesion(su, randomUUID(), { empresaId: null, rol: null, centroCostoId: null });
+      const { rows } = await su.query<{ id: string }>(
+        "INSERT INTO cuenta (email, nombre) VALUES ($1, 'Sin perfil') RETURNING id",
+        [`sin-perfil-${randomUUID().slice(0, 8)}@ejemplo.test`],
+      );
+      const cuenta = rows[0]?.id ?? "";
+      const cookie = await crearSesion(su, cuenta, { empresaId: null, rol: null, centroCostoId: null });
       const r = await pedirYo(cookie);
       expect(r.statusCode).toBe(403);
       expect(r.json().error.codigo).toBe("SIN_PERFIL");

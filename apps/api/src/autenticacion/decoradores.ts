@@ -6,6 +6,8 @@ import type { UsuarioAutenticado } from "./decidir-acceso.js";
 declare module "fastify" {
   interface FastifyRequest {
     usuario?: UsuarioAutenticado;
+    /** SHA-256 del token de la sesión en curso (para conservarla al cambiar la contraseña). */
+    hashSesion?: Buffer;
   }
 }
 
@@ -21,4 +23,13 @@ export const UsuarioActual = createParamDecorator((_dato: unknown, contexto: Exe
     throw new ErrorApi(401, "SIN_SESION");
   }
   return usuario;
+});
+
+/** Hash de la sesión validada por el guard. Falla cerrado si no existe. */
+export const HashSesionActual = createParamDecorator((_dato: unknown, contexto: ExecutionContext): Buffer => {
+  const hash = contexto.switchToHttp().getRequest<FastifyRequest>().hashSesion;
+  if (!hash) {
+    throw new ErrorApi(401, "SIN_SESION");
+  }
+  return hash;
 });
