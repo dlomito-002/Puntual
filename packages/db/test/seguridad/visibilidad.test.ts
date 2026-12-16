@@ -85,6 +85,17 @@ describe("Lectura por fila (RLS) según el doc 03", () => {
       );
     });
 
+    it("un empleado sin parques asignados solo ve su centro, no los de los parques de su subárbol", async () => {
+      expect(await idsVisibles(app, e.a.perfiles.empNorte, CONSULTA_IDS.centro_costo)).toEqual([e.a.centros.norte]);
+    });
+
+    it("un empleado de un CECO adicional ve los CECO habilitados en ese parque", async () => {
+      const { norte1, extra } = e.a.centros;
+      expect(await idsVisibles(app, e.a.perfiles.empExtra, CONSULTA_IDS.centro_costo)).toEqual(
+        ordenar([norte1, extra]),
+      );
+    });
+
     it("un admin de la raíz ve todo el árbol", async () => {
       expect(await idsVisibles(app, e.a.perfiles.adminRaiz, CONSULTA_IDS.centro_costo)).toEqual(
         ordenar(Object.values(e.a.centros)),
@@ -95,10 +106,12 @@ describe("Lectura por fila (RLS) según el doc 03", () => {
   describe("Parques y CECO por parque", () => {
     it.each([
       ["empNorte1", ["pqNorte1"]],
+      ["empNorte", []],
+      ["empExtra", ["pqNorte1"]],
       ["adminNorte", ["pqNorte1"]],
       ["empSur", ["pqSur"]],
       ["adminRaiz", ["pqNorte1", "pqSur"]],
-    ] as const)("%s ve los parques de su alcance", async (persona, parques) => {
+    ] as const)("%s ve los parques de su alcance (empleado: los asignados a su CECO; admin: su subárbol)", async (persona, parques) => {
       const esperados = ordenar(parques.map((p) => e.a.parques[p]));
       expect(await idsVisibles(app, e.a.perfiles[persona], CONSULTA_IDS.parque)).toEqual(esperados);
       expect(await idsVisibles(app, e.a.perfiles[persona], CONSULTA_IDS.parque_centro)).toEqual(esperados);
