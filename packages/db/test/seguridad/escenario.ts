@@ -21,11 +21,12 @@ export interface Escenario {
   b: { empresa: string; puesto: string; raiz: string; adminB: string; pqB: string };
 }
 
-async function habilitar(c: pg.Client, empresa: string, parque: string, centro: string, principal: boolean) {
+/** Habilita un CECO adicional (el principal lo habilita el sistema al crear el parque, RN-06). */
+async function habilitar(c: pg.Client, empresa: string, parque: string, centro: string) {
   await insertar(
     c,
     "parque_centro",
-    { empresa_id: empresa, parque_id: parque, centro_costo_id: centro, principal },
+    { empresa_id: empresa, parque_id: parque, centro_costo_id: centro },
     "parque_id",
   );
 }
@@ -40,14 +41,11 @@ export async function crearEscenario(c: pg.Client): Promise<Escenario> {
 
   const pqNorte1 = (await crearParque(c, empresaA, norte1)).id;
   const pqSur = (await crearParque(c, empresaA, sur)).id;
-  await habilitar(c, empresaA, pqNorte1, norte1, true);
-  await habilitar(c, empresaA, pqNorte1, extra, false);
-  await habilitar(c, empresaA, pqSur, sur, true);
+  await habilitar(c, empresaA, pqNorte1, extra);
 
   const empresaB = (await crearEmpresa(c)).id;
   const raizB = (await crearCentro(c, empresaB)).id;
   const pqB = (await crearParque(c, empresaB, raizB)).id;
-  await habilitar(c, empresaB, pqB, raizB, true);
 
   return {
     a: {
