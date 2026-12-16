@@ -21,6 +21,16 @@ Control de asistencia con geocerca y aprobación de horas extras para personal d
 | `pnpm db:up` / `pnpm db:down` | Postgres local de desarrollo |
 | `DATABASE_URL=… pnpm db:migrate` | Aplica las migraciones (ver `.env.example`) |
 
+### Rol de la aplicación
+
+Las migraciones crean el rol de grupo `carrousel_app` (sin login, sin dueño de tablas, sujeto a RLS). La API se conecta con un usuario de login miembro de ese rol, que se crea una vez por entorno:
+
+```sql
+CREATE ROLE carrousel_api LOGIN PASSWORD '…' IN ROLE carrousel_app;
+```
+
+En cada petición la API fija solo `app.usuario_id` (`set_config('app.usuario_id', $1, true)`); la empresa, el rol y el alcance se leen del perfil vigente en la base de datos.
+
 ## Estructura
 
 ```
