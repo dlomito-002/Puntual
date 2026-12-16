@@ -9,6 +9,41 @@ export async function conectar(): Promise<pg.Client> {
   return cliente;
 }
 
+/** Conexión como el rol de la aplicación (sujeto a RLS y a permisos). */
+export async function conectarComoApp(): Promise<pg.Client> {
+  const cliente = new pg.Client({ connectionString: inject("urlApp") });
+  await cliente.connect();
+  return cliente;
+}
+
+/**
+ * Ejecuta `accion` en una transacción de la app con la identidad dada, como hará la API
+ * en cada petición. Siempre hace ROLLBACK: las pruebas de permisos no dejan rastro.
+ */
+export async function comoUsuario<T>(
+  app: pg.Client,
+  usuarioId: string | null,
+  accion: (c: pg.Client) => Promise<T>,
+): Promise<T> {
+  await app.query("BEGIN");
+  try {
+    if (usuarioId) {
+      await app.query("SELECT set_config('app.usuario_id', $1, true)", [usuarioId]);
+    }
+    return await accion(app);
+  } finally {
+    await app.query("ROLLBACK");
+  }
+}
+
+/** Ids visibles de una tabla para la identidad dada. */
+export async function idsVisibles(app: pg.Client, usuarioId: string | null, consulta: string): Promise<string[]> {
+  return comoUsuario(app, usuarioId, async (c) => {
+    const { rows } = await c.query<{ id: string }>(consulta);
+    return rows.map((r) => r.id).sort();
+  });
+}
+
 export const sufijo = (): string => randomUUID().slice(0, 8);
 
 type Fila = Record<string, unknown>;
