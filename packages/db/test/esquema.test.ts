@@ -1,6 +1,7 @@
+import { readdir } from "node:fs/promises";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import { migrar } from "../src/migrar.js";
+import { DIRECTORIO_MIGRACIONES, migrar } from "../src/migrar.js";
 
 describe("Fase 0: backend vacío con migraciones", () => {
   let cliente: pg.Client;
@@ -29,8 +30,9 @@ describe("Fase 0: backend vacío con migraciones", () => {
 
   it("RNF-12: volver a migrar es idempotente", async () => {
     await expect(migrar(inject("urlBaseDatos"))).resolves.toBeUndefined();
+    const archivos = (await readdir(DIRECTORIO_MIGRACIONES)).filter((a) => a.endsWith(".sql"));
     const { rows } = await cliente.query<{ total: string }>("SELECT count(*) AS total FROM pgmigrations");
-    expect(Number(rows[0]?.total)).toBe(1);
+    expect(Number(rows[0]?.total)).toBe(archivos.length);
   });
 
   it("rechaza migrar sin URL", async () => {
