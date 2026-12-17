@@ -9,6 +9,17 @@ export interface Credenciales {
   contrasenaHash: string | null;
 }
 
+/** La contraseña cambió entre verificarla y crear la sesión (carrera con un restablecimiento). */
+export class CredencialCambiada extends Error {
+  constructor() {
+    super("la credencial verificada ya no es la vigente");
+    this.name = "CredencialCambiada";
+  }
+}
+
+const restriccionDe = (error: unknown): unknown =>
+  typeof error === "object" && error !== null ? (error as { constraint?: unknown }).constraint : undefined;
+
 export type ResultadoRegistro =
   | { tipo: "creada"; id: string; expiraEn: Date }
   | { tipo: "correo_en_uso" }
@@ -18,10 +29,17 @@ export type ResultadoRegistro =
 const codigoDe = (error: unknown): unknown =>
   typeof error === "object" && error !== null ? (error as { code?: unknown }).code : undefined;
 
-async function crearSesion(c: Consultor, hashToken: Buffer, usuarioId: string, horas: number): Promise<Date> {
+/** Crea la sesión solo si `hashVerificado` sigue siendo la contraseña vigente de la cuenta. */
+async function crearSesion(
+  c: Consultor,
+  hashToken: Buffer,
+  usuarioId: string,
+  horas: number,
+  hashVerificado: string | null,
+): Promise<Date> {
   const { rows } = await c.query<{ expira: Date }>(
-    "SELECT app_sesion_crear($1, $2, make_interval(hours => $3)) AS expira",
-    [hashToken, usuarioId, horas],
+    "SELECT app_sesion_crear($1, $2, make_interval(hours => $3), $4) AS expira",
+    [hashToken, usuarioId, horas, hashVerificado],
   );
   const [fila] = rows;
   if (!fila) {
@@ -54,7 +72,7 @@ export class CuentasRepositorio {
         if (!id) {
           throw new Error("app_cuenta_crear no devolvió el id");
         }
-        return { tipo: "creada" as const, id, expiraEn: await crearSesion(c, hashToken, id, horas) };
+        return { tipo: "creada" as const, id, expiraEn: await crearSesion(c, hashToken, id, horas, contrasenaHash) };
       });
     } catch (error) {
       if (codigoDe(error) === VIOLACION_UNICA) {
@@ -77,8 +95,16 @@ export class CuentasRepositorio {
     });
   }
 
-  iniciarSesion(hashToken: Buffer, usuarioId: string, horas: number): Promise<Date> {
-    return this.db.enTransaccion(null, (c) => crearSesion(c, hashToken, usuarioId, horas));
+  /** Lanza CredencialCambiada si la contraseña cambió después de verificarla. */
+  async iniciarSesion(hashToken: Buffer, usuarioId: string, horas: number, hashVerificado: string): Promise<Date> {
+    try {
+      return await this.db.enTransaccion(null, (c) => crearSesion(c, hashToken, usuarioId, horas, hashVerificado));
+    } catch (error) {
+      if (codigoDe(error) === VIOLACION_CHECK && restriccionDe(error) === "sesion_credencial_vigente") {
+        throw new CredencialCambiada();
+      }
+      throw error;
+    }
   }
 
   async miContrasenaHash(usuarioId: string): Promise<string | null> {

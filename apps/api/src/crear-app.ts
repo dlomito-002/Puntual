@@ -8,6 +8,8 @@ import { AppModule } from "./app.module.js";
 import { ErrorApi } from "./comun/error-api.js";
 import { verificarOrigen } from "./comun/origen.js";
 import type { Configuracion } from "./configuracion/configuracion.js";
+import type { TransporteCorreo } from "./correo/correo.js";
+import { transporteSmtp } from "./correo/smtp.js";
 
 /** Límite general por IP y minuto; /auth usa el de la configuración (fuerza bruta). */
 const LIMITE_GENERAL_POR_MINUTO = 300;
@@ -20,8 +22,14 @@ const PREFIJO_AUTH = "/auth/";
 const rutaDe = (peticion: FastifyRequest): string | undefined => peticion.routeOptions.url;
 const esAuth = (peticion: FastifyRequest): boolean => rutaDe(peticion)?.startsWith(PREFIJO_AUTH) ?? false;
 
+export interface OpcionesApp {
+  /** Sustituye al SMTP de la configuración (pruebas). */
+  transporteCorreo?: TransporteCorreo;
+}
+
 /** Construye la aplicación (la usan main.ts y las pruebas de integración). */
-export async function crearApp(configuracion: Configuracion): Promise<NestFastifyApplication> {
+export async function crearApp(configuracion: Configuracion, opciones: OpcionesApp = {}): Promise<NestFastifyApplication> {
+  const transporteCorreo = opciones.transporteCorreo ?? transporteSmtp(configuracion.smtpUrl);
   // trustProxy: solo el número exacto de saltos; "true" permitiría falsear la IP (H2).
   // Equivale a trustProxy: n (proxy-addr confía en los n saltos más cercanos).
   const saltos = configuracion.proxiesConfiables;
@@ -31,7 +39,7 @@ export async function crearApp(configuracion: Configuracion): Promise<NestFastif
   // bodyParser: false → Nest no registra el parser de formularios. Se quita
   // también text/plain: solo se aceptan cuerpos JSON, que un formulario de otro
   // sitio no puede enviar sin CORS (defensa CSRF además de SameSite y Origin).
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule.con(configuracion), adaptador, {
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule.con(configuracion, transporteCorreo), adaptador, {
     logger: ["error", "warn"],
     bodyParser: false,
   });

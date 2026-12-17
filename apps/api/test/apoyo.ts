@@ -3,12 +3,15 @@ import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import pg from "pg";
 import { inject } from "vitest";
 import type { Configuracion } from "../src/configuracion/configuracion.js";
-import { crearApp } from "../src/crear-app.js";
+import { crearApp, type OpcionesApp } from "../src/crear-app.js";
 import { NOMBRE_COOKIE_SESION } from "../src/autenticacion/token-sesion.js";
 
 /** Límite alto por defecto: las pruebas comparten IP; el límite se prueba aparte. */
-export async function levantarApp(ajustes: Partial<Configuracion> = {}): Promise<NestFastifyApplication> {
-  return crearApp({
+export async function levantarApp(
+  ajustes: Partial<Configuracion> = {},
+  opciones: OpcionesApp = {},
+): Promise<NestFastifyApplication> {
+  const configuracion: Configuracion = {
     urlBaseDatos: inject("urlApp"),
     puerto: 0,
     cookieSegura: true,
@@ -17,8 +20,14 @@ export async function levantarApp(ajustes: Partial<Configuracion> = {}): Promise
     intentosFallidosPorCuenta: 1000,
     proxiesConfiables: 0,
     origenesPermitidos: [],
+    // Nadie escucha aquí: las pruebas que envían correo pasan su propio transporte.
+    smtpUrl: "smtp://127.0.0.1:9",
+    correoRemitente: "no-responder@carrousel.test",
+    urlApp: "https://app.carrousel.test",
+    vigenciaRecuperacionMinutos: 60,
     ...ajustes,
-  });
+  };
+  return crearApp(configuracion, opciones);
 }
 
 export async function conectarSuperusuario(): Promise<pg.Client> {

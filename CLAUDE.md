@@ -41,6 +41,14 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
   - Solo cuerpos JSON.
   - Cabecera `Origin` contrastada con `ORIGENES_PERMITIDOS` en las escrituras.
   - Cookie HttpOnly y SameSite=Lax.
+- **Recuperación (A3):**
+  - `POST /auth/recuperacion` responde 202 sin consultar nada. La búsqueda de la cuenta y el envío van en segundo plano (`Cartero`, con un máximo de envíos en curso), así que ni la respuesta ni su duración revelan si el correo existe.
+  - Como mucho 3 enlaces por correo cada 15 minutos. Pedir otro no anula los anteriores (un tercero podría anular el de la víctima); se conservan los 3 más recientes y gastar uno gasta todos.
+  - El token va en el fragmento del enlace (`#token=`) y la base de datos solo guarda su SHA-256. La pantalla web que lo reciba debe borrarlo de la URL (`history.replaceState`), servir `Referrer-Policy: no-referrer` y no cargar scripts de terceros.
+  - Consumirlo cierra todas las sesiones de la cuenta, avisa por correo del cambio y fija `cuenta.email_verificado_en`. Esa es la prueba de posesión del correo que exigen 2c y 2d, y se anula si cambia el correo de la cuenta.
+  - Los correos son de texto plano y no incluyen datos que haya escrito quien registró la cuenta.
+  - SMTP fuera de la máquina local exige TLS (`smtps://` o STARTTLS obligatorio) y `URL_APP` exige https, salvo en local.
+- **Sesión ligada a la credencial:** `app_sesion_crear` recibe el hash de contraseña que la API acaba de verificar, bloquea la fila de la cuenta y no crea la sesión si ese hash ya no es el vigente. Así un login en curso no sobrevive a un restablecimiento o cambio de contraseña simultáneo.
 
 ## Migraciones (`packages/db/migrations`)
 - SQL plano de node-pg-migrate, con las secciones `-- Up Migration` y `-- Down Migration`. El nombre sigue el patrón `AAAAMMDDhhmmss_tema.sql`.
@@ -57,7 +65,7 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
   - Ejecutar como un usuario: `comoUsuario`, que siempre hace ROLLBACK, e `idsVisibles`.
 - El escenario multiempresa está en `test/seguridad/escenario.ts`. El CECO principal de un parque lo crea el sistema; no lo insertes a mano.
 - Al endurecer una política, comprueba que relajarla rompe al menos una prueba (prueba de mutación manual).
-- En la API, el arnés está en `apps/api/test/apoyo.ts` (`levantarApp`, `crearSesion`) y las peticiones se hacen con `app.inject`.
+- En la API, el arnés está en `apps/api/test/apoyo.ts` (`levantarApp`, `crearSesion`) y las peticiones se hacen con `app.inject`. Para probar correos, pasa un `transporteCorreo` propio a `levantarApp` y espera con `app.get(Cartero).vaciar()`.
 
 ## Convenciones de la API
 - Inyecta siempre con `@Inject(Token)` explícito; no hay `emitDecoratorMetadata`.

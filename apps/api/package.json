@@ -18,6 +18,7 @@
     "@nestjs/platform-fastify": "^12.7.2",
     "@node-rs/argon2": "^2.2.2",
     "fastify": "^5.12.10",
+    "nodemailer": "^10.6.7",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
@@ -26,6 +27,7 @@
   "devDependencies": {
     "@carrousel/db": "workspace:*",
     "@nestjs/testing": "^12.7.2",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "@vitest/coverage-v8": "^5.1.2",
     "tsx": "^4.23.16",

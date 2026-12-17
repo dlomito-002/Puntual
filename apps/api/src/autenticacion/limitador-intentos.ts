@@ -5,6 +5,10 @@
  * réplicas, cada una cuenta por separado.
  */
 export const LIMITADOR_INTENTOS = Symbol("LIMITADOR_INTENTOS");
+/** Enlaces de recuperación pedidos por correo (A3): evita bombardear un buzón. */
+export const LIMITADOR_RECUPERACION = Symbol("LIMITADOR_RECUPERACION");
+/** Enlaces por correo y ventana. */
+export const ENLACES_RECUPERACION_POR_VENTANA = 3;
 
 /** Ventana de bloqueo tras agotar los intentos. */
 export const VENTANA_BLOQUEO_MS = 15 * 60 * 1000;
