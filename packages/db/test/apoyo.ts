@@ -36,6 +36,26 @@ export async function comoUsuario<T>(
   }
 }
 
+/** Como `comoUsuario`, pero confirma la transacción si `accion` termina bien. */
+export async function comoUsuarioConfirmando<T>(
+  app: pg.Client,
+  usuarioId: string | null,
+  accion: (c: pg.Client) => Promise<T>,
+): Promise<T> {
+  await app.query("BEGIN");
+  try {
+    if (usuarioId) {
+      await app.query("SELECT set_config('app.usuario_id', $1, true)", [usuarioId]);
+    }
+    const resultado = await accion(app);
+    await app.query("COMMIT");
+    return resultado;
+  } catch (error) {
+    await app.query("ROLLBACK");
+    throw error;
+  }
+}
+
 /** Ids visibles de una tabla para la identidad dada. */
 export async function idsVisibles(app: pg.Client, usuarioId: string | null, consulta: string): Promise<string[]> {
   return comoUsuario(app, usuarioId, async (c) => {
@@ -82,16 +102,24 @@ export const crearCentro = (c: pg.Client, empresaId: string, padreId: string | n
 export const crearPuesto = (c: pg.Client, empresaId: string, datos: Fila = {}) =>
   insertar(c, "puesto", { empresa_id: empresaId, nombre: `Puesto ${sufijo()}`, ...datos });
 
-export const crearPerfil = (c: pg.Client, empresaId: string, centroId: string, datos: Fila = {}) =>
-  insertar(c, "perfil", {
-    id: randomUUID(),
+/** Cuenta de acceso sin perfil (A2). */
+export const crearCuenta = (c: pg.Client, datos: Fila = {}) =>
+  insertar(c, "cuenta", { email: `cuenta-${sufijo()}@ejemplo.test`, nombre: "Cuenta de prueba", ...datos });
+
+/** Perfil con su cuenta: perfil.id es la identidad de la cuenta. */
+export async function crearPerfil(c: pg.Client, empresaId: string, centroId: string, datos: Fila = {}) {
+  const email = (datos.email as string | undefined) ?? `persona-${sufijo()}@ejemplo.test`;
+  const id = (datos.id as string | undefined) ?? (await crearCuenta(c, { email })).id;
+  return insertar(c, "perfil", {
+    id,
     empresa_id: empresaId,
     centro_costo_id: centroId,
     rol: "empleado",
-    email: `persona-${sufijo()}@ejemplo.test`,
+    email,
     nombre_completo: "Persona de prueba",
     ...datos,
   });
+}
 
 export const crearParque = (c: pg.Client, empresaId: string, centroId: string, datos: Fila = {}) =>
   insertar(c, "parque", {

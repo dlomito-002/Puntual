@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { conectar, crearCentro, crearEmpresa, crearParque, crearPerfil, crearPuesto, sufijo } from "../apoyo.js";
+import { conectar, crearCentro, crearCuenta, crearEmpresa, crearParque, crearPerfil, crearPuesto, sufijo } from "../apoyo.js";
 
 const violaCheck = { code: "23514" };
 const violaUnico = { code: "23505" };
@@ -101,7 +101,10 @@ describe("Doc 02: validaciones de las entidades de organización", () => {
     it("el correo es único sin distinguir mayúsculas", async () => {
       const email = `unico-${sufijo()}@ejemplo.test`;
       await crearPerfil(c, empresa, centro, { email });
-      await expect(crearPerfil(c, empresa, centro, { email: email.toUpperCase() })).rejects.toMatchObject(violaUnico);
+      const otraCuenta = (await crearCuenta(c)).id;
+      await expect(
+        crearPerfil(c, empresa, centro, { id: otraCuenta, email: email.toUpperCase() }),
+      ).rejects.toMatchObject(violaUnico);
     });
 
     it("RN-09: no se puede borrar un centro con personas asignadas", async () => {

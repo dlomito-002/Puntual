@@ -1,0 +1,45 @@
+import { normalizarEmail } from "@carrousel/dominio";
+import { z } from "zod";
+import { ErrorApi } from "../comun/error-api.js";
+
+/** Mínimo de longitud de una contraseña nueva. */
+export const CONTRASENA_MINIMA = 10;
+/** Máximo: acota el coste de argon2 frente a cuerpos enormes. */
+export const CONTRASENA_MAXIMA = 128;
+const NOMBRE_MAXIMO = 160;
+/** Corte previo a la normalización, para no procesar textos enormes. */
+const EMAIL_MAXIMO_BRUTO = 320;
+
+const email = z
+  .string()
+  .max(EMAIL_MAXIMO_BRUTO)
+  .transform((valor, ctx) => {
+    const resultado = normalizarEmail(valor);
+    if (!resultado.ok) {
+      ctx.addIssue({ code: "custom", message: resultado.motivo });
+      return z.NEVER;
+    }
+    return resultado.email;
+  });
+
+const contrasenaNueva = z.string().min(CONTRASENA_MINIMA).max(CONTRASENA_MAXIMA);
+const contrasenaExistente = z.string().min(1).max(CONTRASENA_MAXIMA);
+
+export const esquemaRegistro = z.strictObject({
+  email,
+  contrasena: contrasenaNueva,
+  nombre: z.string().trim().min(1).max(NOMBRE_MAXIMO),
+});
+
+export const esquemaLogin = z.strictObject({ email, contrasena: contrasenaExistente });
+
+export const esquemaCambioContrasena = z.strictObject({ actual: contrasenaExistente, nueva: contrasenaNueva });
+
+/** RNF-07: valida en el borde; un cuerpo inválido es un 400 sin detalles internos. */
+export function validar<T>(esquema: z.ZodType<T>, cuerpo: unknown): T {
+  const resultado = esquema.safeParse(cuerpo);
+  if (!resultado.success) {
+    throw new ErrorApi(400, "SOLICITUD_INVALIDA");
+  }
+  return resultado.data;
+}

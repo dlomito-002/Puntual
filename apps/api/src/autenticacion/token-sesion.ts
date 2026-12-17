@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 export const NOMBRE_COOKIE_SESION = "carrousel_sesion";
 
@@ -18,4 +18,16 @@ export function hashDelToken(valorCookie: string): Buffer | null {
     return null;
   }
   return createHash("sha256").update(token).digest();
+}
+
+export interface TokenEmitido {
+  /** Valor para la cookie (base64url). Nunca se guarda. */
+  valor: string;
+  /** SHA-256 del token: lo único que guarda la base de datos. */
+  hash: Buffer;
+}
+
+export function emitirToken(): TokenEmitido {
+  const token = randomBytes(BYTES_TOKEN);
+  return { valor: token.toString("base64url"), hash: createHash("sha256").update(token).digest() };
 }

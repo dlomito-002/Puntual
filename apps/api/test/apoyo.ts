@@ -2,11 +2,23 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import pg from "pg";
 import { inject } from "vitest";
+import type { Configuracion } from "../src/configuracion/configuracion.js";
 import { crearApp } from "../src/crear-app.js";
 import { NOMBRE_COOKIE_SESION } from "../src/autenticacion/token-sesion.js";
 
-export async function levantarApp(): Promise<NestFastifyApplication> {
-  return crearApp({ urlBaseDatos: inject("urlApp"), puerto: 0, cookieSegura: true });
+/** Límite alto por defecto: las pruebas comparten IP; el límite se prueba aparte. */
+export async function levantarApp(ajustes: Partial<Configuracion> = {}): Promise<NestFastifyApplication> {
+  return crearApp({
+    urlBaseDatos: inject("urlApp"),
+    puerto: 0,
+    cookieSegura: true,
+    vigenciaSesionHoras: 24,
+    limiteAuthPorMinuto: 1000,
+    intentosFallidosPorCuenta: 1000,
+    proxiesConfiables: 0,
+    origenesPermitidos: [],
+    ...ajustes,
+  });
 }
 
 export async function conectarSuperusuario(): Promise<pg.Client> {
@@ -42,12 +54,11 @@ export async function crearEquipo(su: pg.Client): Promise<Equipo> {
     ]);
   const raiz = await centro(null);
   const rama = await centro(raiz);
-  const persona = (centroId: string, rol: string) =>
-    q(
-      `INSERT INTO perfil (id, empresa_id, centro_costo_id, rol, email, nombre_completo)
-       VALUES ($1, $2, $3, $4, $5, 'Persona API') RETURNING id`,
-      [randomUUID(), empresa, centroId, rol, `api-${sufijo()}@ejemplo.test`],
-    );
+  const persona = async (centroId: string, rol: string) => {
+    const email = `api-${sufijo()}@ejemplo.test`;
+    const cuenta = await q("INSERT INTO cuenta (email, nombre) VALUES ($1, 'Persona API') RETURNING id", [email]);
+    return asignarPerfil(su, cuenta, { empresa, centro: centroId, rol, email });
+  };
   return { empresa, raiz, rama, admin: await persona(raiz, "admin"), empleado: await persona(rama, "empleado") };
 }
 
@@ -80,4 +91,21 @@ async function datosDelPerfil(su: pg.Client, usuarioId: string): Promise<DatosSe
     [usuarioId],
   );
   return rows[0] ?? { empresaId: null, rol: null, centroCostoId: null };
+}
+
+export interface DatosPerfil {
+  empresa: string;
+  centro: string;
+  rol: string;
+  email: string;
+}
+
+/** Da un perfil a una cuenta existente, como hará el sistema al invitar o aprobar un alta. */
+export async function asignarPerfil(su: pg.Client, cuentaId: string, datos: DatosPerfil): Promise<string> {
+  await su.query(
+    `INSERT INTO perfil (id, empresa_id, centro_costo_id, rol, email, nombre_completo)
+     VALUES ($1, $2, $3, $4, $5, 'Persona API')`,
+    [cuentaId, datos.empresa, datos.centro, datos.rol, datos.email],
+  );
+  return cuentaId;
 }

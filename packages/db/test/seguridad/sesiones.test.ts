@@ -1,7 +1,16 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { comoUsuario, conectar, conectarComoApp, crearCentro, crearEmpresa, crearPerfil, insertar } from "../apoyo.js";
+import {
+  comoUsuario,
+  conectar,
+  conectarComoApp,
+  crearCentro,
+  crearCuenta,
+  crearEmpresa,
+  crearPerfil,
+  insertar,
+} from "../apoyo.js";
 
 const hashDe = (token: Buffer): Buffer => createHash("sha256").update(token).digest();
 
@@ -35,11 +44,13 @@ describe("Sesiones y estado de acceso", () => {
     return token;
   }
 
+  const nuevaCuenta = async (): Promise<string> => (await crearCuenta(su)).id;
+
   const validar = (token: Buffer) =>
     comoUsuario(app, null, async (c) => (await c.query("SELECT * FROM app_sesion_validar($1)", [hashDe(token)])).rows);
 
   it("devuelve los datos de autorización de una sesión vigente", async () => {
-    const usuario = randomUUID();
+    const usuario = await nuevaCuenta();
     const token = await crearSesion(usuario);
     expect(await validar(token)).toEqual([
       { usuario_id: usuario, empresa_id: empresa, rol: "empleado", centro_costo_id: centro },
@@ -47,7 +58,7 @@ describe("Sesiones y estado de acceso", () => {
   });
 
   it("no devuelve nada para una sesión caducada", async () => {
-    const token = await crearSesion(randomUUID(), "now() - interval '1 second'");
+    const token = await crearSesion(await nuevaCuenta(), "now() - interval '1 second'");
     expect(await validar(token)).toEqual([]);
   });
 
@@ -56,7 +67,7 @@ describe("Sesiones y estado de acceso", () => {
   });
 
   it("revocar elimina la sesión", async () => {
-    const token = await crearSesion(randomUUID());
+    const token = await crearSesion(await nuevaCuenta());
     expect(await validar(token)).toHaveLength(1);
     await app.query("SELECT app_sesion_revocar($1)", [hashDe(token)]);
     expect(await validar(token)).toEqual([]);

@@ -8,8 +8,14 @@ export const CODIGOS_ERROR = {
   SESION_OBSOLETA: "Tus permisos cambiaron. Inicia sesión de nuevo.",
   SIN_PERFIL: "Tu cuenta todavía no tiene un perfil asignado.",
   ACCESO_BLOQUEADO: "Tu acceso está bloqueado. Contacta con tu administrador.",
+  CREDENCIALES_INVALIDAS: "El correo o la contraseña no son correctos.",
+  CORREO_EN_USO: "Ya existe una cuenta con ese correo. Inicia sesión o recupera tu contraseña.",
+  CONTRASENA_INCORRECTA: "La contraseña actual no es correcta.",
   NO_ENCONTRADO: "El recurso no existe.",
   SOLICITUD_INVALIDA: "La solicitud no es válida.",
+  ORIGEN_NO_PERMITIDO: "La solicitud viene de un origen no permitido.",
+  TIPO_NO_ADMITIDO: "El formato de la solicitud no es válido.",
+  DEMASIADAS_SOLICITUDES: "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
   ERROR_INTERNO: "Ocurrió un error inesperado. Inténtalo de nuevo.",
 } as const;
 
