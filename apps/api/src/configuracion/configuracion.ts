@@ -1,3 +1,4 @@
+import { normalizarEmail } from "@carrousel/dominio";
 import { z } from "zod";
 
 const PUERTO_POR_DEFECTO = 3000;
@@ -8,6 +9,12 @@ const VIGENCIA_SESION_HORAS_POR_DEFECTO = 720;
 const VIGENCIA_SESION_HORAS_MAXIMA = 2160;
 const LIMITE_AUTH_POR_DEFECTO = 10;
 const INTENTOS_FALLIDOS_POR_DEFECTO = 10;
+/** Un enlace de recuperación dura una hora salvo que se configure otra cosa. */
+const VIGENCIA_RECUPERACION_POR_DEFECTO = 60;
+const VIGENCIA_RECUPERACION_MINIMA = 5;
+/** 24 horas, el máximo que acepta la base de datos (recuperacion_vigencia_maxima). */
+const VIGENCIA_RECUPERACION_MAXIMA = 1440;
+const RANGO_RECUPERACION = `RECUPERACION_MINUTOS debe estar entre ${VIGENCIA_RECUPERACION_MINIMA} y ${VIGENCIA_RECUPERACION_MAXIMA}`;
 
 /** Un origen web: esquema http(s), host y puerto opcional, sin ruta. */
 function esOrigen(valor: string): boolean {
@@ -18,6 +25,21 @@ function esOrigen(valor: string): boolean {
     return false;
   }
 }
+
+/** Los enlaces con token van por https; http solo en la máquina local (desarrollo). */
+const esUrlApp = (valor: string): boolean => {
+  if (!esOrigen(valor)) {
+    return false;
+  }
+  const { protocol, hostname } = new URL(valor);
+  return protocol === "https:" || hostname === "localhost" || hostname === "127.0.0.1";
+};
+
+/** Un correo ya normalizado (el remitente de los correos del sistema). */
+const esCorreo = (valor: string): boolean => {
+  const resultado = normalizarEmail(valor);
+  return resultado.ok && resultado.email === valor;
+};
 
 const esquemaEntorno = z.object({
   DATABASE_URL: z
@@ -61,6 +83,21 @@ const esquemaEntorno = z.object({
         .filter((o) => o !== ""),
     )
     .refine((origenes) => origenes.every(esOrigen), "ORIGENES_PERMITIDOS debe ser una lista de orígenes https://host[:puerto]"),
+  SMTP_URL: z
+    .string({ error: "SMTP_URL es obligatoria" })
+    .regex(/^smtps?:\/\//, "SMTP_URL debe ser una URL smtp:// o smtps://"),
+  CORREO_REMITENTE: z
+    .string({ error: "CORREO_REMITENTE es obligatorio" })
+    .refine(esCorreo, "CORREO_REMITENTE debe ser un correo en minúsculas"),
+  URL_APP: z
+    .string({ error: "URL_APP es obligatoria" })
+    .refine(esUrlApp, "URL_APP debe ser un origen https://host[:puerto], sin ruta (http solo en local)"),
+  RECUPERACION_MINUTOS: z.coerce
+    .number({ error: "RECUPERACION_MINUTOS debe ser un número" })
+    .int("RECUPERACION_MINUTOS debe ser un entero")
+    .min(VIGENCIA_RECUPERACION_MINIMA, RANGO_RECUPERACION)
+    .max(VIGENCIA_RECUPERACION_MAXIMA, RANGO_RECUPERACION)
+    .default(VIGENCIA_RECUPERACION_POR_DEFECTO),
 });
 
 export interface Configuracion {
@@ -78,6 +115,14 @@ export interface Configuracion {
   proxiesConfiables: number;
   /** Orígenes web desde los que se aceptan escrituras con cabecera Origin (CSRF). */
   origenesPermitidos: readonly string[];
+  /** Servidor de correo saliente (puede llevar credenciales: nunca se registra). */
+  smtpUrl: string;
+  /** Dirección "De" de los correos del sistema. */
+  correoRemitente: string;
+  /** Origen de la app web; los enlaces de los correos apuntan aquí. */
+  urlApp: string;
+  /** Duración de un enlace de recuperación de contraseña. */
+  vigenciaRecuperacionMinutos: number;
 }
 
 /**
@@ -100,5 +145,9 @@ export function cargarConfiguracion(entorno: Record<string, string | undefined>)
     intentosFallidosPorCuenta: datos.INTENTOS_FALLIDOS_POR_CUENTA,
     proxiesConfiables: datos.PROXIES_CONFIABLES,
     origenesPermitidos: datos.ORIGENES_PERMITIDOS,
+    smtpUrl: datos.SMTP_URL,
+    correoRemitente: datos.CORREO_REMITENTE,
+    urlApp: datos.URL_APP,
+    vigenciaRecuperacionMinutos: datos.RECUPERACION_MINUTOS,
   };
 }

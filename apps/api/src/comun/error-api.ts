@@ -11,6 +11,7 @@ export const CODIGOS_ERROR = {
   CREDENCIALES_INVALIDAS: "El correo o la contraseña no son correctos.",
   CORREO_EN_USO: "Ya existe una cuenta con ese correo. Inicia sesión o recupera tu contraseña.",
   CONTRASENA_INCORRECTA: "La contraseña actual no es correcta.",
+  ENLACE_INVALIDO: "El enlace no es válido o caducó. Pide uno nuevo.",
   NO_ENCONTRADO: "El recurso no existe.",
   SOLICITUD_INVALIDA: "La solicitud no es válida.",
   ORIGEN_NO_PERMITIDO: "La solicitud viene de un origen no permitido.",

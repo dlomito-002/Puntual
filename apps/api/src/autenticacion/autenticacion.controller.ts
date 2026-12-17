@@ -5,7 +5,7 @@ import type { Configuracion } from "../configuracion/configuracion.js";
 import { CONFIGURACION } from "../configuracion/token.js";
 import { Contrasenas } from "./contrasenas.js";
 import { borrarCookieSesion, ponerCookieSesion } from "./cookie-sesion.js";
-import { CuentasRepositorio } from "./cuentas.repositorio.js";
+import { CredencialCambiada, CuentasRepositorio } from "./cuentas.repositorio.js";
 import type { UsuarioAutenticado } from "./decidir-acceso.js";
 import { HashSesionActual, Publica, UsuarioActual } from "./decoradores.js";
 import { esquemaCambioContrasena, esquemaLogin, esquemaRegistro, validar } from "./esquemas.js";
@@ -66,8 +66,9 @@ export class AutenticacionController {
       throw new ErrorApi(429, "DEMASIADAS_SOLICITUDES");
     }
     const credenciales = await this.cuentas.credenciales(email);
-    const valida = await this.contrasenas.verificar(credenciales?.contrasenaHash ?? null, contrasena);
-    if (!credenciales || !valida) {
+    const hashVerificado = credenciales?.contrasenaHash ?? null;
+    const valida = await this.contrasenas.verificar(hashVerificado, contrasena);
+    if (!credenciales || !hashVerificado || !valida) {
       this.limitador.registrarFallo(email);
       throw new ErrorApi(401, "CREDENCIALES_INVALIDAS");
     }
@@ -75,7 +76,12 @@ export class AutenticacionController {
 
     await this.revocarCookieRecibida(peticion);
     const token = emitirToken();
-    const expiraEn = await this.cuentas.iniciarSesion(token.hash, credenciales.id, this.configuracion.vigenciaSesionHoras);
+    const expiraEn = await this.cuentas
+      .iniciarSesion(token.hash, credenciales.id, this.configuracion.vigenciaSesionHoras, hashVerificado)
+      .catch((error: unknown) => {
+        // La contraseña se restableció mientras tanto: la que se usó ya no vale.
+        throw error instanceof CredencialCambiada ? new ErrorApi(401, "CREDENCIALES_INVALIDAS") : error;
+      });
     ponerCookieSesion(respuesta, token.valor, expiraEn, this.configuracion.cookieSegura);
     return aEstadoPublico(await this.resolutor.resolver(token.valor));
   }

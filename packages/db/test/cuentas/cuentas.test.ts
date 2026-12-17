@@ -142,8 +142,11 @@ describe("Cuentas de acceso (A1, A2, A3, RNF-08)", () => {
   });
 
   describe("app_sesion_crear", () => {
-    const crearSesion = (token: Buffer, usuario: string, vigencia = "1 hour") =>
-      comoAppConfirmando(null, (c) => c.query("SELECT app_sesion_crear($1, $2, $3::interval) AS expira", [hashDe(token), usuario, vigencia]));
+    /** `verificado`: el hash de contraseña que la API acaba de comprobar (null si la cuenta no tiene). */
+    const crearSesion = (token: Buffer, usuario: string, vigencia = "1 hour", verificado: string | null = null) =>
+      comoAppConfirmando(null, (c) =>
+        c.query("SELECT app_sesion_crear($1, $2, $3::interval, $4) AS expira", [hashDe(token), usuario, vigencia, verificado]),
+      );
     const validar = async (token: Buffer) =>
       comoApp(null, async (c) => (await c.query("SELECT * FROM app_sesion_validar($1)", [hashDe(token)])).rows);
 
@@ -180,7 +183,39 @@ describe("Cuentas de acceso (A1, A2, A3, RNF-08)", () => {
     it("rechaza una cuenta inexistente", async () => {
       await expect(
         crearSesion(randomBytes(32), "00000000-0000-0000-0000-000000000002"),
-      ).rejects.toMatchObject(violaFk);
+      ).rejects.toMatchObject({ ...violaCheck, constraint: "sesion_credencial_vigente" });
+    });
+
+    it("A3: no crea la sesión si la contraseña cambió después de verificarla (carrera con un restablecimiento)", async () => {
+      const cuenta = (await crearCuenta(su, { contrasena_hash: OTRO_HASH })).id;
+      await expect(crearSesion(randomBytes(32), cuenta, "1 hour", HASH)).rejects.toMatchObject({
+        ...violaCheck,
+        constraint: "sesion_credencial_vigente",
+      });
+      expect(await sesiones(cuenta)).toBe(0);
+    });
+
+    it("A3: si la contraseña cambia mientras se crea la sesión, espera al cambio y no crea la sesión", async () => {
+      const cuenta = (await crearCuenta(su, { contrasena_hash: HASH })).id;
+      await su.query("BEGIN");
+      await su.query("UPDATE cuenta SET contrasena_hash = $1 WHERE id = $2", [OTRO_HASH, cuenta]);
+      const creando = crearSesion(randomBytes(32), cuenta, "1 hour", HASH);
+      const resultado = creando.then(
+        () => "creada",
+        (error: unknown) => error,
+      );
+      // Da tiempo a que la otra conexión quede esperando el bloqueo de la fila.
+      await new Promise((resolver) => setTimeout(resolver, 200));
+      await su.query("COMMIT");
+
+      expect(await resultado).toMatchObject({ ...violaCheck, constraint: "sesion_credencial_vigente" });
+      expect(await sesiones(cuenta)).toBe(0);
+    });
+
+    it("A3: crea la sesión con el hash vigente", async () => {
+      const cuenta = (await crearCuenta(su, { contrasena_hash: HASH })).id;
+      await crearSesion(randomBytes(32), cuenta, "1 hour", HASH);
+      expect(await sesiones(cuenta)).toBe(1);
     });
 
     it("limpia las sesiones caducadas de la misma cuenta", async () => {
@@ -232,7 +267,7 @@ describe("Cuentas de acceso (A1, A2, A3, RNF-08)", () => {
       const otra = randomBytes(32);
       for (const token of [actual, otra]) {
         await comoAppConfirmando(null, (c) =>
-          c.query("SELECT app_sesion_crear($1, $2, '1 hour')", [hashDe(token), cuenta]),
+          c.query("SELECT app_sesion_crear($1, $2, '1 hour', $3)", [hashDe(token), cuenta, HASH]),
         );
       }
 
