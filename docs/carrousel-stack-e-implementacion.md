@@ -9,6 +9,8 @@
 > - **Sin Redis, BullMQ, Web Push ni XLSX** por ahora. Tiempo real con `LISTEN/NOTIFY` de Postgres → SSE.
 > - Zona horaria: solo la de la empresa. Los marcajes fuera de la geocerca se aceptan y quedan marcados (RN-13); la precisión GPS genera la incidencia `gps_impreciso`, no bloquea.
 > - Revisa solicitudes cualquier admin del subárbol, nunca la propia (RN-30).
+> - Alcance de parques: un **empleado** solo ve los parques donde su CECO está habilitado (principal o adicional activo); un **admin**, además, los de su subárbol.
+> - Autorizador (RN-04): si la persona es jefa de su propio centro, su autorizador es el jefe del ancestro más cercano.
 > - No hay sistema anterior: no se migran datos (se descarta la sección 5.15).
 > - Imagen de Postgres: `imresamu/postgis` (multi-arquitectura).
 

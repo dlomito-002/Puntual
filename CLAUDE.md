@@ -1,0 +1,61 @@
+# Carrousel: guía para agentes
+
+Control de asistencia con geocerca y horas extras, SaaS multiempresa. Lee esto antes de tocar código.
+
+## Fuentes de verdad
+1. `docs/01..07`: especificación funcional. Manda sobre todo lo demás.
+2. Bloque "Decisiones confirmadas" al inicio de `docs/carrousel-stack-e-implementacion.md`. El resto de ese documento es orientativo y en parte obsoleto.
+3. `docs/07-plan-de-reconstruccion.md`: fases y criterios de aceptación.
+
+Si algo de dominio no está claro, pregunta al usuario. No inventes reglas.
+
+## Idioma
+Todo en español: identificadores, mensajes de error, nombres de pruebas, commits y PRs. Los términos técnicos inevitables (`guard`, `token`, `trigger`) se quedan en inglés.
+
+## Comandos
+`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:coverage` (umbral del 80 %). `pnpm db:up` levanta Postgres de desarrollo. Para migrar: `DATABASE_URL=postgres://carrousel:carrousel_dev@127.0.0.1:5432/carrousel pnpm db:migrate`. Las pruebas usan Testcontainers (requieren Docker) y no necesitan `db:up`.
+
+## Estructura
+- `packages/dominio`: reglas puras, sin I/O. El lint prohíbe importar cualquier cosa que no sea relativa (RNF-19).
+- `packages/db`: migraciones SQL, RLS y arnés de pruebas (`@carrousel/db/pruebas`).
+- `apps/api`: NestJS 12 (ESM) + Fastify.
+
+## Modelo de seguridad (no romper)
+- **RN-01:** toda relación entre entidades lleva una FK compuesta `(empresa_id, x_id) → (empresa_id, id)`.
+- **RLS:** ENABLE + FORCE en toda tabla de negocio. La API se conecta con un rol de login miembro de `carrousel_app`, que es NOLOGIN, no es dueño de nada y no tiene BYPASSRLS.
+- **Contexto por transacción:** la API solo fija `set_config('app.usuario_id', $1, true)`. Empresa, rol, centro y alcance los derivan funciones SECURITY DEFINER (`app_contexto()`, `app_centro_en_subarbol`, `app_parque_en_alcance`, …) a partir del perfil vigente.
+- **Escrituras:** hoy `carrousel_app` solo tiene SELECT. Cada escritura nueva se concede explícitamente y con política RLS, o va por una función SECURITY DEFINER con `SET search_path = public, pg_temp` y `REVOKE … FROM PUBLIC`.
+- **Triggers que reparan datos:** son SECURITY DEFINER (por ejemplo RN-05 y RN-06), para no depender del RLS de quien escribe.
+- **Marcas internas (RN-21):** `pg_trigger_depth() > 1`, es decir, que la escritura venga de otro trigger. El cliente no puede fijarla.
+- **Alcance:**
+  - Un admin ve su subárbol.
+  - Un empleado ve los parques donde su CECO está habilitado (como principal o como adicional activo) y nada más de su subárbol.
+
+## Migraciones (`packages/db/migrations`)
+- SQL plano de node-pg-migrate, con las secciones `-- Up Migration` y `-- Down Migration`. El nombre sigue el patrón `AAAAMMDDhhmmss_tema.sql`.
+- **Nunca edites una migración ya publicada.** Cada cambio va en una migración nueva, y su Down debe restaurar el estado anterior exacto.
+- Errores de regla: `RAISE EXCEPTION 'RN-xx: …' USING ERRCODE = 'check_violation', CONSTRAINT = '<nombre>'`.
+- Los triggers se nombran `<tabla>_NN_<qué>`. El número ordena la ejecución; `00` es la auditoría.
+- Verifica up → `down 1` → up contra la base de desarrollo antes de abrir el PR.
+
+## Pruebas
+- TDD: primero la prueba en rojo y después la implementación. Cada regla se prueba **saltándose la app**, con SQL directo o como `carrousel_app`.
+- Cada prueba cita su regla en el nombre: `it("RN-15: …")`.
+- Ayudas en `packages/db/test/apoyo.ts`:
+  - Creación de datos: `crearEmpresa`, `crearCentro`, `crearPerfil`, `crearParque`, `insertar`.
+  - Ejecutar como un usuario: `comoUsuario`, que siempre hace ROLLBACK, e `idsVisibles`.
+- El escenario multiempresa está en `test/seguridad/escenario.ts`. El CECO principal de un parque lo crea el sistema; no lo insertes a mano.
+- Al endurecer una política, comprueba que relajarla rompe al menos una prueba (prueba de mutación manual).
+- En la API, el arnés está en `apps/api/test/apoyo.ts` (`levantarApp`, `crearSesion`) y las peticiones se hacen con `app.inject`.
+
+## Convenciones de la API
+- Inyecta siempre con `@Inject(Token)` explícito; no hay `emitDecoratorMetadata`.
+- Respuestas: `{ ok: true, datos }` o `{ ok: false, error: { codigo, mensaje } }`. Lanza `ErrorApi(estado, CODIGOS_ERROR.X)`. Los errores 500 no muestran detalles.
+- El guard de sesión es global y está cerrado por defecto. Las rutas públicas llevan `@Publica()`, y el usuario se obtiene con `@UsuarioActual()`.
+- Los repositorios usan `BaseDatos.enTransaccion(usuarioId, fn)`; nunca abras consultas fuera de una transacción con contexto.
+- Valida la entrada con Zod en el borde. La configuración se lee solo en `cargarConfiguracion`.
+
+## Git
+- Una rama por fase o subfase (`fase-2a-…`). Los PRs van apilados: la base de cada uno es la rama anterior.
+- Commits convencionales en español (`feat(db): …`), sin trailer `Co-Authored-By`.
+- Haz commit o push solo cuando el usuario lo pida o lo haya aprobado para la fase.
