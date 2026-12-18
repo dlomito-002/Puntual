@@ -5,7 +5,7 @@ import { validar } from "../autenticacion/esquemas.js";
 import { LIMITADOR_ENTRADAS, type LimitadorIntentos } from "../autenticacion/limitador-intentos.js";
 import { ErrorApi } from "../comun/error-api.js";
 import { esquemaEntrada, esquemaSalida } from "./esquemas.js";
-import { type Jornada, JornadasRepositorio } from "./jornadas.repositorio.js";
+import { type Jornada, JornadasRepositorio, type ResumenJornadas } from "./jornadas.repositorio.js";
 
 /** B2: marcar entrada y salida. Siempre sobre la jornada propia (RP-04). */
 @Controller("jornadas")
@@ -33,7 +33,13 @@ export class JornadasController {
     return this.jornadas.salir(usuario.id, validar(esquemaSalida, cuerpo));
   }
 
-  /** Jornada en curso (B1). */
+  /** Horas de hoy, la semana y el mes, jornada en curso y últimos marcajes (B1). */
+  @Get("resumen")
+  resumen(@UsuarioActual() usuario: UsuarioAutenticado): Promise<ResumenJornadas> {
+    return this.jornadas.resumen(usuario.id);
+  }
+
+  /** Jornada en curso, para la pantalla de marcar (B2). */
   @Get("actual")
   async actual(@UsuarioActual() usuario: UsuarioAutenticado): Promise<{ jornada: Jornada | null }> {
     return { jornada: await this.jornadas.abierta(usuario.id) };

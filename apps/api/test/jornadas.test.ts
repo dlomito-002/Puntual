@@ -165,6 +165,66 @@ describe("Marcar entrada y salida (B2)", () => {
     expect(codigo(await entrar())).toEqual([403, "ACCESO_BLOQUEADO"]);
   });
 
+  describe("Resumen (B1, RN-33)", () => {
+    const resumen = async (cookie = empleado) => datos(await pedir("GET", "/jornadas/resumen", cookie));
+    /** Jornada cerrada, con las horas contadas desde la medianoche local de hoy. */
+    const cerrada = (zona: string, desde: string, hasta: string, empleadoId = equipo.empleado) =>
+      su.query(
+        `INSERT INTO jornada (empresa_id, empleado_id, parque_id, entrada_en, salida_en, entrada_lat, entrada_lon, entrada_precision_metros,
+           entrada_dentro_geocerca, entrada_parque_lat, entrada_parque_lon, entrada_parque_radio_metros)
+         SELECT $1, $2, $3, m.medianoche + $5::interval, m.medianoche + $6::interval, 0, 0, 1, true, 0, 0, 1
+           FROM (SELECT date_trunc('day', now() AT TIME ZONE $4) AT TIME ZONE $4 AS medianoche) m`,
+        [equipo.empresa, empleadoId, parque, zona, desde, hasta],
+      );
+    /** Zona sin cambios de hora donde ahora son entre las 12:00 y las 12:59: así la prueba vale a cualquier hora. */
+    const zonaConMediodia = (): string => {
+      const diferencia = 12 - new Date().getUTCHours();
+      return diferencia === 0 ? "Etc/GMT" : `Etc/GMT${diferencia > 0 ? "-" : "+"}${Math.abs(diferencia)}`;
+    };
+    const fijarZona = (zona: string) => su.query("UPDATE empresa SET zona_horaria = $2 WHERE id = $1", [equipo.empresa, zona]);
+
+    it("B1: sin jornadas, todo a cero", async () => {
+      expect(await resumen()).toEqual({ minutos: { hoy: 0, semana: 0, mes: 0 }, actual: null, ultimas: [] });
+    });
+
+    it("RN-33: cuenta en la zona de la empresa, y solo la parte de hoy de un turno nocturno", async () => {
+      const zona = zonaConMediodia();
+      await fijarZona(zona);
+      await cerrada(zona, "-2 hours", "3 hours");
+      await cerrada(zona, "8 hours", "9 hours 30 minutes");
+      expect(await resumen()).toMatchObject({ minutos: { hoy: 270 } });
+    });
+
+    it("RN-16: no olvida una jornada que empezó antes del mes y terminó hoy", async () => {
+      const zona = zonaConMediodia();
+      await fijarZona(zona);
+      await cerrada(zona, "-60 days", "1 hour");
+      expect(await resumen()).toMatchObject({ minutos: { hoy: 60 } });
+    });
+
+    it("B1: la abierta va aparte y no suma hasta cerrarla; las últimas, de la más reciente a la más antigua", async () => {
+      for (let i = 1; i <= 11; i += 1) {
+        await cerrada("UTC", `-${i * 100} days`, `-${i * 100 - 1} days`);
+      }
+      const abierta = datos(await entrar());
+      const r = (await resumen()) as { minutos: object; actual: unknown; ultimas: { id: string; entradaEn: string }[] };
+      expect(r.actual).toEqual(abierta);
+      expect(r.minutos).toEqual({ hoy: 0, semana: 0, mes: 0 });
+      expect(r.ultimas).toHaveLength(10);
+      expect(r.ultimas[0]).toEqual(abierta);
+      const entradas = r.ultimas.map((j) => j.entradaEn);
+      expect(entradas).toEqual([...entradas].sort().reverse());
+    });
+
+    it("RP-04: es el propio también para un admin, que puede ver las jornadas de su equipo", async () => {
+      const zona = zonaConMediodia();
+      await fijarZona(zona);
+      await cerrada(zona, "1 hour", "2 hours");
+      expect(await resumen()).toMatchObject({ minutos: { hoy: 60 } });
+      expect(await resumen(admin)).toEqual({ minutos: { hoy: 0, semana: 0, mes: 0 }, actual: null, ultimas: [] });
+    });
+  });
+
   it("RN-15: la jornada en curso es la propia, aunque el admin pueda ver la de su equipo", async () => {
     await entrar();
     expect(await actual(admin)).toEqual({ jornada: null });

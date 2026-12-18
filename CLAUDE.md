@@ -81,6 +81,8 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - Hay un tope de entradas por persona (en memoria); nunca se limita la salida.
 - El nombre del parque de una jornada se lee con `app_jornada_parque(id)`: el parque puede haber salido del alcance.
 - Las jornadas no se borran (RNF-09).
+- Los totales de hoy, la semana (desde el lunes) y el mes los calcula `minutosPorPeriodo` en `packages/dominio`, en la zona de la empresa (RN-33). Solo suman jornadas cerradas, y un turno que cruza la medianoche se reparte entre sus dos días.
+- Usa `Intl`: cuando la zona horaria sea editable (Fase 5), valida que `Intl` también la acepte, además de Postgres.
 
 ## Migraciones (`packages/db/migrations`)
 - SQL plano de node-pg-migrate, con las secciones `-- Up Migration` y `-- Down Migration`. El nombre sigue el patrón `AAAAMMDDhhmmss_tema.sql`.

@@ -1,3 +1,4 @@
+import { iniciosDePeriodo, type JornadaCerrada, minutosPorPeriodo, type PorPeriodo } from "@carrousel/dominio";
 import { Inject, Injectable } from "@nestjs/common";
 import { BASE_DATOS, type BaseDatos, type Consultor } from "../base-datos/base-datos.js";
 import { reglaIncumplida } from "../base-datos/errores-pg.js";
@@ -12,6 +13,16 @@ export interface Jornada {
   salidaEn: Date | null;
   salidaDentro: boolean | null;
 }
+
+/** Tarjetas del inicio (B1). */
+export interface ResumenJornadas {
+  /** Solo jornadas cerradas: la que está en curso va aparte. */
+  minutos: PorPeriodo<number>;
+  actual: Jornada | null;
+  ultimas: Jornada[];
+}
+
+const ULTIMAS_JORNADAS = 10;
 
 interface FilaJornada {
   id: string;
@@ -58,6 +69,8 @@ async function marcar(c: Consultor, sql: string, valores: unknown[]): Promise<Jo
   return aJornada(fila);
 }
 
+const estaCerrada = (jornada: Jornada): jornada is Jornada & JornadaCerrada => jornada.salidaEn !== null;
+
 /** B2: la base de datos decide la persona, la hora, el alcance y la geocerca. */
 @Injectable()
 export class JornadasRepositorio {
@@ -87,6 +100,37 @@ export class JornadasRepositorio {
         [usuarioId],
       );
       return rows[0] ? aJornada(rows[0]) : null;
+    });
+  }
+
+  /** B1 / RN-33: el reloj es el de la base de datos, el mismo que pone la hora a los marcajes. */
+  resumen(usuarioId: string): Promise<ResumenJornadas> {
+    return this.db.enTransaccion(usuarioId, async (c) => {
+      const { rows: empresas } = await c.query<{ zona: string; ahora: Date }>(
+        "SELECT zona_horaria AS zona, clock_timestamp() AS ahora FROM empresa",
+      );
+      const [empresa] = empresas;
+      if (!empresa) {
+        throw new ErrorApi(403, "ACCESO_BLOQUEADO");
+      }
+      const { zona, ahora } = empresa;
+      const { semana, mes } = iniciosDePeriodo(ahora, zona);
+      // Una sola consulta: si la jornada se cierra a la vez, sale abierta o sumada, nunca perdida.
+      // Por la salida, no por la entrada: una jornada olvidada pudo empezar mucho antes (RN-16).
+      const { rows } = await c.query<FilaJornada>(
+        `SELECT ${COLUMNAS} FROM jornada
+          WHERE empleado_id = $1
+            AND (salida_en IS NULL OR salida_en > $2
+                 OR id IN (SELECT id FROM jornada WHERE empleado_id = $1 ORDER BY entrada_en DESC, id LIMIT $3))
+          ORDER BY entrada_en DESC, id`,
+        [usuarioId, semana < mes ? semana : mes, ULTIMAS_JORNADAS],
+      );
+      const jornadas = rows.map(aJornada);
+      return {
+        minutos: minutosPorPeriodo(jornadas.filter(estaCerrada), ahora, zona),
+        actual: jornadas.find((jornada) => !estaCerrada(jornada)) ?? null,
+        ultimas: jornadas.slice(0, ULTIMAS_JORNADAS),
+      };
     });
   }
 }
