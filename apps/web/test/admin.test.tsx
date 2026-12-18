@@ -222,6 +222,25 @@ describe("C3: invitar", () => {
     expect(api.enviado("POST /invitaciones")).toEqual([DATOS]);
   });
 
+  it("reenviar no pisa una invitación a medias sin confirmarlo", async () => {
+    admin();
+    const persona = abrir("/invitaciones");
+    await persona.type(await screen.findByLabelText("Correo"), "nuevo@ejemplo.test");
+    await persona.click(await boton("Reenviar a Eva Ruiz"));
+    expect(screen.getByLabelText("Correo")).toHaveValue("nuevo@ejemplo.test");
+    await persona.click(await boton("¿Reemplazar lo escrito? Toca para reenviar a Eva Ruiz"));
+    expect(screen.getByLabelText("Correo")).toHaveValue("eva@ejemplo.test");
+  });
+
+  it("si se corta la red al anular, lo dice y vuelve a pedir confirmación", async () => {
+    admin({ [`DELETE /invitaciones/${INVITACION.id}`]: new Error("sin red") });
+    const persona = abrir("/invitaciones");
+    await persona.click(await boton("Anular la de Eva Ruiz"));
+    await persona.click(await boton("¿Seguro? Toca para anular la de Eva Ruiz"));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(await boton("Anular la de Eva Ruiz")).toBeInTheDocument();
+  });
+
   it("anular pide una segunda confirmación", async () => {
     const api = admin({ [`DELETE /invitaciones/${INVITACION.id}`]: exito({ anulada: true }) });
     const persona = abrir("/invitaciones");

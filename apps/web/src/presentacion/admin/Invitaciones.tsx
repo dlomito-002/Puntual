@@ -83,7 +83,11 @@ export function Invitaciones() {
           <SelectorCentro valor={datos.centroCostoId} alCambiar={(centroCostoId) => cambiar({ centroCostoId })} />
         </fieldset>
       </Formulario>
-      <InvitacionesPendientes alReenviar={reenviar} bloqueadas={enviar.isPending} />
+      <InvitacionesPendientes
+        alReenviar={reenviar}
+        bloqueadas={enviar.isPending}
+        hayBorrador={datos.email !== "" || datos.nombre !== ""}
+      />
     </>
   );
 }
