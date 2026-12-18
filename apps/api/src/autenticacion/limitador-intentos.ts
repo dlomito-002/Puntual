@@ -22,6 +22,10 @@ export const ENLACES_VERIFICACION_POR_DIA = 5;
 export const LIMITADOR_CODIGOS_EMPRESA = Symbol("LIMITADOR_CODIGOS_EMPRESA");
 export const CODIGOS_EMPRESA_FALLIDOS = 10;
 
+/** Entradas por persona (B2): las jornadas no se borran, así que un script no debe llenar el historial. La salida no se limita. */
+export const LIMITADOR_ENTRADAS = Symbol("LIMITADOR_ENTRADAS");
+export const ENTRADAS_POR_VENTANA = 10;
+
 /** Ventana de bloqueo tras agotar los intentos. */
 export const VENTANA_BLOQUEO_MS = 15 * 60 * 1000;
 export const VENTANA_VERIFICACION_MS = 24 * 60 * 60 * 1000;

@@ -11,9 +11,11 @@ import {
   CODIGOS_EMPRESA_FALLIDOS,
   ENLACES_RECUPERACION_POR_VENTANA,
   ENLACES_VERIFICACION_POR_DIA,
+  ENTRADAS_POR_VENTANA,
   INVITACIONES_POR_ADMIN,
   INVITACIONES_POR_CORREO,
   LIMITADOR_CODIGOS_EMPRESA,
+  LIMITADOR_ENTRADAS,
   LIMITADOR_INTENTOS,
   LIMITADOR_INVITACIONES_ADMIN,
   LIMITADOR_INVITACIONES_CORREO,
@@ -40,6 +42,9 @@ import { PROVEEDOR_GOOGLE, type ProveedorGoogle } from "./google/proveedor.js";
 import { AceptarInvitacionController } from "./invitaciones/aceptar-invitacion.controller.js";
 import { InvitacionesController } from "./invitaciones/invitaciones.controller.js";
 import { InvitacionesRepositorio } from "./invitaciones/invitaciones.repositorio.js";
+import { JornadasController } from "./jornadas/jornadas.controller.js";
+import { JornadasRepositorio } from "./jornadas/jornadas.repositorio.js";
+import { ParquesController } from "./parques/parques.controller.js";
 import { PuestosController } from "./puestos/puestos.controller.js";
 import { SaludController } from "./salud/salud.controller.js";
 import { VerificacionController } from "./verificacion/verificacion.controller.js";
@@ -74,6 +79,8 @@ export class AppModule implements OnApplicationShutdown {
         PuestosController,
         SolicitarAltaController,
         VerificacionController,
+        ParquesController,
+        JornadasController,
         AltasController,
       ],
       providers: [
@@ -98,6 +105,8 @@ export class AppModule implements OnApplicationShutdown {
         { provide: LIMITADOR_VERIFICACION, useValue: new LimitadorIntentos(ENLACES_VERIFICACION_POR_DIA, VENTANA_VERIFICACION_MS) },
         VerificacionRepositorio,
         VerificadorCorreo,
+        { provide: LIMITADOR_ENTRADAS, useValue: new LimitadorIntentos(ENTRADAS_POR_VENTANA) },
+        JornadasRepositorio,
         YoRepositorio,
         { provide: APP_GUARD, useClass: GuardSesion },
         { provide: APP_FILTER, useClass: FiltroErrores },

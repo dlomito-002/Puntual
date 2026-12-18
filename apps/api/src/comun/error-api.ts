@@ -22,6 +22,10 @@ export const CODIGOS_ERROR = {
   CORREO_SIN_CONFIRMAR: "Confirma tu correo antes de solicitar el alta. Te enviamos un enlace.",
   ENLACE_NO_ENVIADO: "No se pudo enviar el correo. Inténtalo de nuevo.",
   ALTA_NO_PENDIENTE: "Esa solicitud ya no está pendiente.",
+  JORNADA_ABIERTA: "Ya tienes una jornada abierta. Marca la salida antes de entrar de nuevo.",
+  DEMASIADAS_ENTRADAS: "Demasiadas entradas seguidas. Espera unos minutos e inténtalo de nuevo.",
+  SIN_JORNADA_ABIERTA: "No tienes ninguna jornada abierta.",
+  PARQUE_NO_PERMITIDO: "Ese parque no está disponible para marcar la entrada.",
   PUESTO_INVALIDO: "El puesto elegido no está disponible.",
   ENLACE_INVALIDO: "El enlace no es válido o caducó. Pide uno nuevo.",
   // Los GOOGLE_* llegan en la redirección (#error=CODIGO), no en un cuerpo JSON.
