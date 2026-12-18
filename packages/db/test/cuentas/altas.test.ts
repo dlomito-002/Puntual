@@ -54,10 +54,10 @@ describe("Altas con código de empresa (A4, C2, RN-11, RN-12)", () => {
     ]);
     return hash;
   };
-  /** Cuenta nueva sin perfil y con la sesión abierta (A2). */
+  /** Cuenta nueva sin perfil, con el correo confirmado y la sesión abierta (A2). */
   async function solicitante(datos: Record<string, unknown> = {}): Promise<Solicitante> {
     const email = `alta-${sufijo()}@ejemplo.test`;
-    const { id } = await crearCuenta(su, { email, nombre: "Nombre de la cuenta", contrasena_hash: HASH, ...datos });
+    const { id } = await crearCuenta(su, { email, nombre: "Nombre de la cuenta", contrasena_hash: HASH, email_verificado_en: new Date(), ...datos });
     return { id, email, sesion: await abrirSesion(id) };
   }
   const solicitar = (quien: Pick<Solicitante, "id" | "sesion">, cambios: { codigo?: string; puesto?: string } = {}, cliente = app) =>
@@ -69,10 +69,12 @@ describe("Altas con código de empresa (A4, C2, RN-11, RN-12)", () => {
       ]);
       return rows[0]?.id as string;
     });
-  async function pendiente(datos: Record<string, unknown> = {}): Promise<Solicitante & { alta: string }> {
-    const quien = await solicitante(datos);
+  async function pendiente(): Promise<Solicitante & { alta: string }> {
+    const quien = await solicitante();
     return { ...quien, alta: await solicitar(quien) };
   }
+  /** Estado que ya no se alcanza por la app: prueba la defensa en profundidad del trigger. */
+  const desverificar = (cuenta: string) => su.query("UPDATE cuenta SET email_verificado_en = NULL WHERE id = $1", [cuenta]);
   const SQL_APROBAR = "SELECT app_alta_aprobar($1, $2, $3)";
   const aprobar = (admin: string | null, alta: string, centro: string, puesto: string | null = null) =>
     comoUsuarioConfirmando(app, admin, (c) => c.query(SQL_APROBAR, [alta, centro, puesto]));
@@ -81,7 +83,7 @@ describe("Altas con código de empresa (A4, C2, RN-11, RN-12)", () => {
   const altaDe = async (cuenta: string) =>
     (
       await su.query(
-        `SELECT id, empresa_id, email, email_verificado, nombre_completo, puesto, estado, centro_costo_id, puesto_id,
+        `SELECT id, empresa_id, email, nombre_completo, puesto, estado, centro_costo_id, puesto_id,
                 motivo_rechazo, revisado_por, revisado_en IS NOT NULL AS revisado
            FROM registro_pendiente WHERE cuenta_id = $1 ORDER BY creado_en`,
         [cuenta],
@@ -104,7 +106,6 @@ describe("Altas con código de empresa (A4, C2, RN-11, RN-12)", () => {
           id,
           empresa_id: e.a.empresa,
           email: quien.email,
-          email_verificado: false,
           nombre_completo: "Ana Pérez",
           puesto: "Jardinera",
           estado: "pendiente",
@@ -116,6 +117,14 @@ describe("Altas con código de empresa (A4, C2, RN-11, RN-12)", () => {
         },
       ]);
       expect(await perfilDe(quien.id)).toBeUndefined();
+    });
+
+    it("RNF-08: exige el correo confirmado, antes de decir si el código vale", async () => {
+      const quien = await solicitante({ email_verificado_en: null });
+      for (const cual of [codigo, "NO-EXISTE"]) {
+        await expect(solicitar(quien, { codigo: cual })).rejects.toMatchObject(viola("alta_correo_verificado"));
+      }
+      expect(await altaDe(quien.id)).toEqual([]);
     });
 
     it("A4 / RN-03: rechaza igual un código desconocido y el de una empresa inactiva", async () => {
@@ -163,14 +172,15 @@ describe("Altas con código de empresa (A4, C2, RN-11, RN-12)", () => {
 
     it("RNF-08: al verificar el correo se descarta lo que pidió quien lo registró antes", async () => {
       const quien = await pendiente();
+      await desverificar(quien.id);
       await su.query("UPDATE cuenta SET email_verificado_en = now() WHERE id = $1", [quien.id]);
       expect(await altaDe(quien.id)).toEqual([]);
     });
 
     it("RNF-08: cambiar el correo de la cuenta también la descarta; cambiar otro dato, no", async () => {
-      const quien = await pendiente({ email_verificado_en: new Date() });
+      const quien = await pendiente();
       await su.query("UPDATE cuenta SET nombre = 'Otro', email_verificado_en = now() WHERE id = $1", [quien.id]);
-      expect(await altaDe(quien.id)).toMatchObject([{ email_verificado: true }]);
+      expect(await altaDe(quien.id)).toMatchObject([{ id: quien.alta }]);
       await su.query("UPDATE cuenta SET email = $2 WHERE id = $1", [quien.id, `nuevo-${sufijo()}@ejemplo.test`]);
       expect(await altaDe(quien.id)).toEqual([]);
     });
@@ -280,6 +290,7 @@ describe("Altas con código de empresa (A4, C2, RN-11, RN-12)", () => {
 
     it("RNF-08: si la cuenta se recupera mientras se aprueba, gana la recuperación y no hay interbloqueo", async () => {
       const quien = await pendiente();
+      await desverificar(quien.id);
       await su.query("BEGIN");
       await su.query("SELECT 1 FROM cuenta WHERE id = $1 FOR UPDATE", [quien.id]);
       const intento = aprobar(e.a.perfiles.adminNorte, quien.alta, e.a.centros.norte).catch((error: unknown) => error);
@@ -301,7 +312,7 @@ describe("Altas con código de empresa (A4, C2, RN-11, RN-12)", () => {
     });
 
     it("RN-10: aceptar una invitación retira el alta pendiente", async () => {
-      const quien = await pendiente({ email_verificado_en: new Date() });
+      const quien = await pendiente();
       const enlace = nuevoHash();
       await comoUsuarioConfirmando(app, e.b.adminB, (c) =>
         c.query("SELECT app_invitacion_crear($1, 'Ana', 'empleado', $2, $3)", [quien.email, e.b.raiz, enlace]),

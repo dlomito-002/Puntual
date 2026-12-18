@@ -3,7 +3,7 @@ import { AdmiteSinPerfil, CuentaActual, HashSesionActual } from "../autenticacio
 import { validar } from "../autenticacion/esquemas.js";
 import { LIMITADOR_CODIGOS_EMPRESA, type LimitadorIntentos } from "../autenticacion/limitador-intentos.js";
 import { ErrorApi } from "../comun/error-api.js";
-import { AltasRepositorio, type MiSolicitud } from "./altas.repositorio.js";
+import { AltasRepositorio, type MiAlta, type MiSolicitud } from "./altas.repositorio.js";
 import { esquemaSolicitarAlta } from "./esquemas.js";
 
 /**
@@ -32,13 +32,20 @@ export class SolicitarAltaController {
     }
     // Se reserva antes de esperar nada, para que una ráfaga no se salte el tope.
     this.codigosFallidos.registrarFallo(cuentaId);
-    const solicitud = await this.altas.solicitar(cuentaId, datos, hashSesion);
-    this.codigosFallidos.descontar(cuentaId);
-    return solicitud;
+    try {
+      const solicitud = await this.altas.solicitar(cuentaId, datos, hashSesion);
+      this.codigosFallidos.descontar(cuentaId);
+      return solicitud;
+    } catch (error) {
+      if (!(error instanceof ErrorApi && error.codigo === "CODIGO_EMPRESA_INVALIDO")) {
+        this.codigosFallidos.descontar(cuentaId);
+      }
+      throw error;
+    }
   }
 
   @Get()
-  async mia(@CuentaActual() cuentaId: string): Promise<{ solicitud: MiSolicitud | null }> {
-    return { solicitud: await this.altas.ultima(cuentaId) };
+  mia(@CuentaActual() cuentaId: string): Promise<MiAlta> {
+    return this.altas.mia(cuentaId);
   }
 }

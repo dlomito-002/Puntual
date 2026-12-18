@@ -17,12 +17,17 @@ export interface MiSolicitud {
   creadaEn: Date;
 }
 
+/** Lo que la app necesita para la pantalla de alta: primero, confirmar el correo. */
+export interface MiAlta {
+  email: string;
+  emailVerificado: boolean;
+  solicitud: MiSolicitud | null;
+}
+
 /** Lo que ve el admin (C2). */
 export interface AltaPendiente {
   id: string;
   email: string;
-  /** false: nadie ha demostrado que ese correo sea de quien pide el alta. */
-  emailVerificado: boolean;
   nombre: string;
   puesto: string;
   creadaEn: Date;
@@ -32,6 +37,7 @@ export interface AltaPendiente {
 const ERROR_POR_REGLA: Partial<Record<string, () => ErrorApi>> = {
   alta_sesion_vigente: () => new ErrorApi(401, "SESION_INVALIDA"),
   alta_sin_perfil: () => new ErrorApi(409, "YA_TIENES_PERFIL"),
+  alta_correo_verificado: () => new ErrorApi(403, "CORREO_SIN_CONFIRMAR"),
   alta_codigo_empresa: () => new ErrorApi(400, "CODIGO_EMPRESA_INVALIDO"),
   alta_solo_admin: () => new ErrorApi(403, "SIN_PERMISO"),
   alta_centro_en_alcance: () => new ErrorApi(403, "CENTRO_NO_PERMITIDO"),
@@ -74,15 +80,24 @@ export class AltasRepositorio {
       .catch(traducir);
   }
 
-  ultima(cuentaId: string): Promise<MiSolicitud | null> {
-    return this.db.enTransaccion(cuentaId, (c) => ultimaDe(c, cuentaId));
+  mia(cuentaId: string): Promise<MiAlta> {
+    return this.db.enTransaccion(cuentaId, async (c) => {
+      const { rows } = await c.query<Omit<MiAlta, "solicitud">>(
+        'SELECT email, verificado AS "emailVerificado" FROM app_mi_correo()',
+      );
+      const [cuenta] = rows;
+      if (!cuenta) {
+        throw new ErrorApi(401, "SESION_INVALIDA");
+      }
+      return { ...cuenta, solicitud: await ultimaDe(c, cuentaId) };
+    });
   }
 
   /** Pendientes de la empresa del admin (RLS). */
   pendientes(adminId: string): Promise<AltaPendiente[]> {
     return this.db.enTransaccion(adminId, async (c) => {
       const { rows } = await c.query<AltaPendiente>(
-        `SELECT id, email, email_verificado AS "emailVerificado", nombre_completo AS nombre, puesto, creado_en AS "creadaEn"
+        `SELECT id, email, nombre_completo AS nombre, puesto, creado_en AS "creadaEn"
            FROM registro_pendiente WHERE estado = 'pendiente' ORDER BY creado_en, id LIMIT $1`,
         [BANDEJA_MAXIMA],
       );

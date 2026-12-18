@@ -7,6 +7,7 @@ import { Cartero } from "../src/correo/cartero.js";
 import type { MensajeCorreo } from "../src/correo/correo.js";
 import { nombreCookieGoogle } from "../src/google/acceso-en-curso.js";
 import { ErrorGoogle, type IdentidadGoogle, type ProveedorGoogle } from "../src/google/proveedor.js";
+import { ASUNTO_VERIFICACION } from "../src/verificacion/correo-verificacion.js";
 import { NOMBRE_COOKIE_SESION, asignarPerfil, conectarSuperusuario, crearEquipo, levantarApp } from "./apoyo.js";
 
 const NOMBRE_COOKIE_GOOGLE = nombreCookieGoogle(true);
@@ -47,7 +48,8 @@ describe("Entrar con Google (A1, RNF-08)", () => {
         proveedorGoogle: { empezar, terminar },
         transporteCorreo: {
           enviar: (mensaje) => {
-            correos = [...correos, mensaje];
+            // Sin el que se envía al registrarse, que se prueba aparte.
+            correos = mensaje.asunto === ASUNTO_VERIFICACION ? correos : [...correos, mensaje];
             return Promise.resolve();
           },
         },

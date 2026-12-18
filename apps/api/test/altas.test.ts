@@ -47,10 +47,11 @@ describe("Altas con código de empresa (A4, C2)", () => {
       headers: cookie ? { cookie } : {},
       ...(payload ? { payload } : {}),
     }) as Promise<RespuestaInyectada>;
-  /** Se registra como cualquiera (A2) y devuelve su cookie. */
+  /** Se registra como cualquiera (A2), con el correo ya confirmado, y devuelve su cookie. */
   async function registrada(): Promise<{ email: string; cookie: string }> {
     const email = `alta-${randomUUID().slice(0, 8)}@ejemplo.test`;
     const r = await pedir("POST", "/auth/registro", undefined, { email, contrasena: "una-clave-larga-1", nombre: "Cuenta" });
+    await su.query("UPDATE cuenta SET email_verificado_en = now() WHERE email = $1", [email]);
     return { email, cookie: `${NOMBRE_COOKIE_SESION}=${r.cookies.find((c) => c.name === NOMBRE_COOKIE_SESION)?.value ?? ""}` };
   }
   const solicitar = (cookie: string, cambios: object = {}) =>
@@ -70,7 +71,8 @@ describe("Altas con código de empresa (A4, C2)", () => {
   describe("La persona sin perfil", () => {
     it("A4: solicita, ve su solicitud pendiente y, al aprobarse, entra con la misma sesión", async () => {
       const { cookie, email } = await registrada();
-      expect(datos(await pedir("GET", "/auth/alta", cookie))).toEqual({ solicitud: null });
+      const correo = { email, emailVerificado: true };
+      expect(datos(await pedir("GET", "/auth/alta", cookie))).toEqual({ ...correo, solicitud: null });
       const r = await solicitar(cookie, { codigoEmpresa: ` ${codigoEmpresa.toLowerCase()} `, puesto: " Jardinera " });
       expect(r.statusCode).toBe(201);
       const solicitud = {
@@ -82,7 +84,7 @@ describe("Altas con código de empresa (A4, C2)", () => {
         creadaEn: expect.any(String),
       };
       expect(datos(r)).toEqual(solicitud);
-      expect(datos(await pedir("GET", "/auth/alta", cookie))).toEqual({ solicitud });
+      expect(datos(await pedir("GET", "/auth/alta", cookie))).toEqual({ ...correo, solicitud });
 
       expect((await aprobar((datos(r) as { id: string }).id)).statusCode).toBe(200);
       expect(datos(await pedir("GET", "/auth/estado", cookie))).toEqual({ estado: "activo", rol: "empleado" });
@@ -181,7 +183,7 @@ describe("Altas con código de empresa (A4, C2)", () => {
   });
 
   describe("El admin", () => {
-    it("C2: ve las pendientes de su empresa, las más antiguas primero, y si el correo está verificado", async () => {
+    it("C2: ve las pendientes de su empresa, las más antiguas primero", async () => {
       const primera = await pendiente();
       const segunda = await pendiente();
       const lista = datos(await pedir("GET", "/altas", admin));
@@ -189,7 +191,6 @@ describe("Altas con código de empresa (A4, C2)", () => {
         {
           id: primera.id,
           email: primera.email,
-          emailVerificado: false,
           nombre: "Ana Pérez",
           puesto: "Especialista",
           creadaEn: expect.any(String),

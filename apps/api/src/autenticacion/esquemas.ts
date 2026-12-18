@@ -45,6 +45,8 @@ export const esquemaPedirRecuperacion = z.strictObject({ email });
 /** Token del enlace: 32 bytes en base64url, sin relleno. */
 export const tokenEnlace = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 
+export const esquemaTokenEnlace = z.strictObject({ token: tokenEnlace });
+
 export const esquemaConfirmarRecuperacion = z.strictObject({ token: tokenEnlace, contrasena: contrasenaNueva });
 
 /** RNF-07: valida en el borde; un cuerpo inválido es un 400 sin detalles internos. */

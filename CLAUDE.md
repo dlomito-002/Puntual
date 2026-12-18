@@ -62,11 +62,14 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
   - `POST /invitaciones` espera al correo (`Cartero.enviar`); si no sale, anula la invitación y responde `CORREO_NO_ENVIADO`.
   - La app no puede leer `invitacion.token_hash` (permisos por columna).
 - **Altas con código de empresa (A4/C2, 2e):** `registro_pendiente` guarda la solicitud; el perfil nace al aprobarla, siempre como `empleado`.
-  - Las rutas con `@AdmiteSinPerfil()` aceptan una sesión sin perfil y usan `@CuentaActual()`. Solo lo lleva `/auth/alta`.
+  - Las rutas con `@AdmiteSinPerfil()` aceptan una sesión sin perfil y usan `@CuentaActual()`. Solo lo llevan `/auth/alta` y `/auth/correo`.
   - Una pendiente por cuenta: enviar otra la sustituye (con otro id, para que nadie apruebe algo que cambió). Las rechazadas se conservan.
   - `app_alta_solicitar` exige que la sesión siga viva con la cuenta bloqueada. Al verificar o cambiar el correo de la cuenta se descarta lo no aprobado: pudo pedirlo quien la registró antes.
   - Al aprobar se completan las sesiones que no tenían perfil, así que la persona entra sin volver a iniciar sesión. `ResolutorSesion` mira dos veces antes de revocar una sesión obsoleta, por si la aprobación cae entre sus dos lecturas.
-  - El correo puede estar sin verificar; la bandeja lo indica (`emailVerificado`) y decide el admin.
+  - Solicitarla exige el correo confirmado (`alta_correo_verificado`).
+- **Confirmar el correo (2f):** el registro envía un enlace (24 horas, un solo uso, como mucho 5 por cuenta y día) y `POST /auth/correo/enlace` envía otro.
+  - `POST /auth/correo/confirmar` exige la sesión de la misma cuenta, nunca solo el token: si no, quien registra un correo ajeno se lo haría validar a su dueño al pulsar. La pantalla web debe conservar el token mientras la persona inicia sesión, mostrar el correo de la cuenta y confirmar con un clic, no sola al abrirse.
+  - Cuenta como prueba de posesión del correo, igual que la recuperación, una invitación aceptada o Google como autoridad.
 - **Rutas de admin:** `@AdminActual()` da el usuario o responde 403. La base de datos lo comprueba igualmente.
 - **Orden de bloqueo:** las funciones que tocan una cuenta y lo que cuelga de ella bloquean primero la fila de `cuenta`.
 
