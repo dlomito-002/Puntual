@@ -1,4 +1,5 @@
-import { type InputHTMLAttributes, useId } from "react";
+import type { InputHTMLAttributes } from "react";
+import { ConEtiqueta } from "./ConEtiqueta.js";
 
 interface Propiedades extends Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "value" | "id"> {
   etiqueta: string;
@@ -7,25 +8,10 @@ interface Propiedades extends Omit<InputHTMLAttributes<HTMLInputElement>, "onCha
   alCambiar: (valor: string) => void;
 }
 
-export function Campo({ etiqueta, ayuda, valor, alCambiar, ...resto }: Propiedades) {
-  const id = useId();
-  const idAyuda = `${id}-ayuda`;
-  return (
-    <div className="campo">
-      <label htmlFor={id}>{etiqueta}</label>
-      <input
-        required
-        {...resto}
-        id={id}
-        value={valor}
-        aria-describedby={ayuda ? idAyuda : undefined}
-        onChange={(evento) => alCambiar(evento.target.value)}
-      />
-      {ayuda && (
-        <p className="ayuda" id={idAyuda}>
-          {ayuda}
-        </p>
-      )}
-    </div>
-  );
-}
+export const Campo = ({ etiqueta, ayuda, valor, alCambiar, ...resto }: Propiedades) => (
+  <ConEtiqueta etiqueta={etiqueta} ayuda={ayuda}>
+    {(enlace) => (
+      <input required {...resto} {...enlace} value={valor} onChange={(evento) => alCambiar(evento.target.value)} />
+    )}
+  </ConEtiqueta>
+);

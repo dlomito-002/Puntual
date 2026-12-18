@@ -9,5 +9,7 @@ export const RUTAS = {
   recuperar: "/recuperar",
   inicio: "/",
   marcar: "/marcar",
+  altas: "/altas",
+  invitaciones: "/invitaciones",
   perfil: "/perfil",
 } as const;

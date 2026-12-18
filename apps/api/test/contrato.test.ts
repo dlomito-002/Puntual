@@ -1,14 +1,18 @@
 import { randomUUID } from "node:crypto";
 import {
+  esquemaAltasPendientes,
+  esquemaCentros,
   esquemaEnlaceCorreo,
   esquemaEstado,
   esquemaGoogleDisponible,
+  esquemaInvitaciones,
   esquemaInvitacionRecibida,
   esquemaMiAlta,
   esquemaMiPerfil,
   esquemaJornada,
   esquemaMiSolicitud,
   esquemaParques,
+  esquemaPuestos,
   esquemaResumen,
 } from "@carrousel/esquemas";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
@@ -153,5 +157,31 @@ describe("RNF-22: las respuestas reales cumplen los esquemas que usa la app", ()
     const salida = await pedir(esquemaJornada, "POST", "/jornadas/salida", { cookie, cuerpo: posicion });
     expect(salida.salidaEn).toBeInstanceOf(Date);
     expect((await pedir(esquemaResumen, "GET", "/jornadas/resumen", { cookie })).ultimas).toEqual([salida]);
+  });
+
+  it("bandejas y selectores del admin (C2 y C3)", async () => {
+    const propio = await crearEquipo(su);
+    const cookie = await crearSesion(su, propio.admin);
+    const solicitante = await registrar();
+    await su.query("UPDATE cuenta SET email_verificado_en = now() WHERE email = $1", [solicitante.email]);
+    const { rows } = await su.query<{ codigo: string }>("SELECT codigo FROM empresa WHERE id = $1", [propio.empresa]);
+    await pedir(esquemaMiSolicitud, "POST", "/auth/alta", {
+      cookie: solicitante.cookie,
+      cuerpo: { codigoEmpresa: rows[0]?.codigo, nombre: "Ana", puesto: "Jardinera" },
+    });
+    expect(await pedir(esquemaAltasPendientes, "GET", "/altas", { cookie })).toMatchObject([
+      { email: solicitante.email, nombre: "Ana", puesto: "Jardinera" },
+    ]);
+
+    const invitada = { email: nuevoEmail(), nombre: "Luis", rol: "admin", centroCostoId: propio.rama };
+    await app.inject({ method: "POST", url: "/invitaciones", headers: { cookie }, payload: invitada });
+    expect(await pedir(esquemaInvitaciones, "GET", "/invitaciones", { cookie })).toMatchObject([{ ...invitada, caducada: false }]);
+
+    expect((await pedir(esquemaCentros, "GET", "/centros", { cookie })).map(({ id, padreId }) => [id, padreId])).toEqual([
+      [propio.raiz, null],
+      [propio.rama, propio.raiz],
+    ]);
+    await su.query("INSERT INTO puesto (empresa_id, nombre) VALUES ($1, 'Supervisor')", [propio.empresa]);
+    expect(await pedir(esquemaPuestos, "GET", "/puestos", { cookie })).toMatchObject([{ nombre: "Supervisor" }]);
   });
 });

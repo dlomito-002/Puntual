@@ -82,6 +82,31 @@ export const esquemaResumen = z.object({
   ultimas: z.array(esquemaJornada),
 });
 
+/** C2: bandeja de altas del admin. */
+export const esquemaAltasPendientes = z.array(
+  z.object({ id: z.uuid(), email: z.string(), nombre: z.string(), puesto: z.string(), creadaEn: instante }),
+);
+
+/** C3: invitaciones sin aceptar, también las caducadas. */
+export const esquemaInvitaciones = z.array(
+  z.object({
+    id: z.uuid(),
+    email: z.string(),
+    nombre: z.string(),
+    rol,
+    centroCostoId: z.uuid(),
+    expiraEn: instante,
+    caducada: z.boolean(),
+  }),
+);
+
+/** Centros que gestiona el admin; el padre de la raíz de su alcance puede no estar en la lista. */
+export const esquemaCentros = z.array(
+  z.object({ id: z.uuid(), codigo: z.string(), nombre: z.string(), padreId: z.uuid().nullable() }),
+);
+
+export const esquemaPuestos = z.array(z.object({ id: z.uuid(), nombre: z.string() }));
+
 export type Estado = z.infer<typeof esquemaEstado>;
 export type MiSolicitud = z.infer<typeof esquemaMiSolicitud>;
 export type MiAlta = z.infer<typeof esquemaMiAlta>;
@@ -90,3 +115,8 @@ export type MiPerfil = z.infer<typeof esquemaMiPerfil>;
 export type Parque = z.infer<typeof esquemaParques>[number];
 export type Jornada = z.infer<typeof esquemaJornada>;
 export type Resumen = z.infer<typeof esquemaResumen>;
+export type AltaPendiente = z.infer<typeof esquemaAltasPendientes>[number];
+export type InvitacionPendiente = z.infer<typeof esquemaInvitaciones>[number];
+export type Centro = z.infer<typeof esquemaCentros>[number];
+export type Puesto = z.infer<typeof esquemaPuestos>[number];
+export type Rol = z.infer<typeof rol>;

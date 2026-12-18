@@ -46,14 +46,15 @@ async function leerCuerpo(respuesta: Response): Promise<z.infer<typeof esquemaRe
 /** Única puerta a la API: valida lo que llega y convierte cualquier fallo en ErrorServidor. */
 export async function pedir<E extends z.ZodType>(
   esquema: E,
-  metodo: "GET" | "POST",
+  metodo: "GET" | "POST" | "DELETE",
   ruta: string,
   cuerpo?: object,
+  esperaMaximaMs: number = ESPERA_MAXIMA_MS,
 ): Promise<z.infer<E>> {
   const respuesta = await fetch(`${RUTA_API}${ruta}`, {
     method: metodo,
     cache: "no-store",
-    signal: AbortSignal.timeout(ESPERA_MAXIMA_MS),
+    signal: AbortSignal.timeout(esperaMaximaMs),
     ...(cuerpo ? { headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) } : {}),
   }).catch(() => {
     throw new ErrorServidor("SIN_CONEXION", MENSAJE_SIN_CONEXION);

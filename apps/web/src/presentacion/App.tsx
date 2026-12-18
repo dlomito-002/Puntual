@@ -7,6 +7,8 @@ import { Invitacion } from "./acceso/Invitacion.js";
 import { Recuperar } from "./acceso/Recuperar.js";
 import { Registro } from "./acceso/Registro.js";
 import { Restablecer } from "./acceso/Restablecer.js";
+import { Altas } from "./admin/Altas.js";
+import { Invitaciones } from "./admin/Invitaciones.js";
 import { Armazon } from "./Armazon.js";
 import { Cargando, FalloDeCarga } from "./componentes/Cargando.js";
 import { PaginaSimple } from "./componentes/PaginaSimple.js";
@@ -66,9 +68,15 @@ function SegunEstado() {
     case "activo":
       return token === null ? (
         <Routes>
-          <Route element={<Armazon />}>
+          <Route element={<Armazon rol={estado.data.rol} />}>
             <Route path={RUTAS.inicio} element={<Inicio />} />
             <Route path={RUTAS.marcar} element={<Marcar />} />
+            {estado.data.rol === "admin" && (
+              <>
+                <Route path={RUTAS.altas} element={<Altas />} />
+                <Route path={RUTAS.invitaciones} element={<Invitaciones />} />
+              </>
+            )}
             <Route path={RUTAS.perfil} element={<Perfil />} />
           </Route>
           <Route path="*" element={<Navigate to={RUTAS.inicio} replace />} />

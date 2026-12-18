@@ -4,14 +4,14 @@ import { Link, useLocation } from "react-router";
 import { Aviso } from "../componentes/Aviso.js";
 import { Cargando, FalloDeCarga } from "../componentes/Cargando.js";
 import { Formulario } from "../componentes/Formulario.js";
-import { SelectorParque } from "./SelectorParque.js";
+import { Selector } from "../componentes/Selector.js";
 import { Titulo } from "../componentes/Titulo.js";
 import type { Posicion } from "../../datos/ubicacion.js";
 import { useMiPerfil } from "../cuenta/useMiPerfil.js";
 import { RUTAS } from "../rutas.js";
 import { useParques, useResumen } from "./consultas.js";
 import { Croquis } from "./Croquis.js";
-import { dia, hora } from "./formato.js";
+import { dia, hora } from "../formato.js";
 import { type MarcajeHecho, type Marcaje, useMarcar } from "./useMarcar.js";
 
 /** B2: marcar entrada y salida. */
@@ -126,11 +126,13 @@ function PantallaMarcar({ actual, parques, zona }: PropiedadesPantalla) {
         }}
       >
         {!jornada && (
-          <SelectorParque
-            parques={parques}
-            elegido={elegido}
-            alElegir={setElegido}
-            bloqueado={marcado.ocupado !== null}
+          <Selector
+            etiqueta="Parque"
+            vacio="Elige un parque"
+            opciones={parques.map(({ id, nombre }) => ({ valor: id, texto: nombre }))}
+            valor={elegido}
+            alCambiar={setElegido}
+            disabled={marcado.ocupado !== null}
           />
         )}
       </Formulario>

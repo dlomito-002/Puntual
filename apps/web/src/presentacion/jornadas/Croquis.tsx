@@ -1,7 +1,7 @@
 import { desplazamientoMetros, distanciaMetros } from "@carrousel/dominio";
 import type { Parque } from "@carrousel/esquemas";
 import type { Posicion } from "../../datos/ubicacion.js";
-import { distancia } from "./formato.js";
+import { distancia } from "../formato.js";
 
 /** El dibujo va de -100 a 100, con el parque en el centro y el norte arriba. */
 const MITAD = 100;

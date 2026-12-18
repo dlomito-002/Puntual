@@ -43,6 +43,10 @@ export function simularApi(iniciales: Respuestas) {
       throw new Error(`petición no prevista: ${ruta}`);
     }
     const respuesta = respuestas[ruta];
+    // Una promesa deja la petición en vuelo hasta que la prueba la resuelva.
+    if (respuesta instanceof Promise) {
+      return respuesta.then((cuerpo) => Response.json(cuerpo));
+    }
     // Un Error simula que se corta la red.
     return respuesta instanceof Error ? Promise.reject(respuesta) : Promise.resolve(Response.json(respuesta));
   });

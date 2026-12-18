@@ -7,3 +7,4 @@ export {
   type PorPeriodo,
 } from "./jornadas/horas-por-periodo.js";
 export { type Coordenadas, desplazamientoMetros, distanciaMetros } from "./ubicacion/distancia.js";
+export { type NodoCentro, ordenarArbol } from "./centros/arbol.js";

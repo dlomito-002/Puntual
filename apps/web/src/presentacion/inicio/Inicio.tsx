@@ -4,7 +4,7 @@ import { Cargando, FalloDeCarga } from "../componentes/Cargando.js";
 import { Titulo } from "../componentes/Titulo.js";
 import { useMiPerfil } from "../cuenta/useMiPerfil.js";
 import { useAhora, useResumen } from "../jornadas/consultas.js";
-import { dia, duracion, hora, minutosEntre } from "../jornadas/formato.js";
+import { dia, duracion, hora, minutosEntre } from "../formato.js";
 import { RUTAS } from "../rutas.js";
 
 /** B1. El horario de hoy y las horas extra detectadas llegan con sus fases. */

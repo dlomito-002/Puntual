@@ -1,17 +1,27 @@
+import type { Rol } from "@carrousel/esquemas";
 import { NavLink, Outlet } from "react-router";
 import { Icono, type NombreIcono } from "./componentes/Icono.js";
 import { Marca } from "./componentes/Marca.js";
 import { RUTAS } from "./rutas.js";
 import { seVeOscuro, useTema } from "./tema.js";
 
-const SECCIONES: readonly { ruta: string; texto: string; icono: NombreIcono }[] = [
+interface Seccion {
+  ruta: string;
+  texto: string;
+  icono: NombreIcono;
+  soloAdmin?: boolean;
+}
+
+const SECCIONES: readonly Seccion[] = [
   { ruta: RUTAS.inicio, texto: "Inicio", icono: "inicio" },
   { ruta: RUTAS.marcar, texto: "Marcar", icono: "marcar" },
+  { ruta: RUTAS.altas, texto: "Altas", icono: "altas", soloAdmin: true },
+  { ruta: RUTAS.invitaciones, texto: "Invitar", icono: "invitar", soloAdmin: true },
   { ruta: RUTAS.perfil, texto: "Perfil", icono: "perfil" },
 ];
 
 /** D: barra inferior en el móvil y menú lateral en pantallas anchas (lo decide el CSS). */
-export function Armazon() {
+export function Armazon({ rol }: { rol: Rol }) {
   const { tema, elegir } = useTema();
   const oscuro = seVeOscuro(tema);
   return (
@@ -28,7 +38,7 @@ export function Armazon() {
         </button>
       </header>
       <nav className="menu" aria-label="Secciones">
-        {SECCIONES.map(({ ruta, texto, icono }) => (
+        {SECCIONES.filter(({ soloAdmin }) => !soloAdmin || rol === "admin").map(({ ruta, texto, icono }) => (
           <NavLink key={ruta} to={ruta} end>
             <Icono nombre={icono} />
             <span>{texto}</span>
