@@ -28,5 +28,7 @@ jobs:
         run: pnpm lint
       - name: Tipos
         run: pnpm typecheck
+      - name: Compilar la web
+        run: pnpm build
       - name: Pruebas (con Postgres real vía Testcontainers) y cobertura
         run: pnpm test:coverage

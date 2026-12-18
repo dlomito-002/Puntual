@@ -1,0 +1,133 @@
+# Carrousel: guía para agentes
+
+Control de asistencia con geocerca y horas extras, SaaS multiempresa. Lee esto antes de tocar código.
+
+## Fuentes de verdad
+1. `docs/01..07`: especificación funcional. Manda sobre todo lo demás.
+2. Bloque "Decisiones confirmadas" al inicio de `docs/carrousel-stack-e-implementacion.md`. El resto de ese documento es orientativo y en parte obsoleto.
+3. `docs/07-plan-de-reconstruccion.md`: fases y criterios de aceptación.
+
+Si algo de dominio no está claro, pregunta al usuario. No inventes reglas.
+
+## Idioma
+Todo en español: identificadores, mensajes de error, nombres de pruebas, commits y PRs. Los términos técnicos inevitables (`guard`, `token`, `trigger`) se quedan en inglés.
+
+## Comandos
+`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:coverage` (umbral del 80 %). `pnpm db:up` levanta Postgres de desarrollo. Para migrar: `DATABASE_URL=postgres://carrousel:carrousel_dev@127.0.0.1:5432/carrousel pnpm db:migrate`. Las pruebas usan Testcontainers (requieren Docker) y no necesitan `db:up`.
+
+## Estructura
+- `packages/dominio`: reglas puras, sin I/O. El lint prohíbe importar cualquier cosa que no sea relativa (RNF-19).
+- `packages/db`: migraciones SQL, RLS y arnés de pruebas (`@carrousel/db/pruebas`).
+- `packages/esquemas`: contrato entre la API y la web (respuestas en Zod, códigos de error y límites compartidos).
+- `apps/api`: NestJS 12 (ESM) + Fastify.
+- `apps/web`: React 19 + Vite + TanStack Query + React Router.
+
+## Modelo de seguridad (no romper)
+- **RN-01:** toda relación entre entidades lleva una FK compuesta `(empresa_id, x_id) → (empresa_id, id)`.
+- **RLS:** ENABLE + FORCE en toda tabla de negocio. La API se conecta con un rol de login miembro de `carrousel_app`, que es NOLOGIN, no es dueño de nada y no tiene BYPASSRLS.
+- **Contexto por transacción:** la API solo fija `set_config('app.usuario_id', $1, true)`. Empresa, rol, centro y alcance los derivan funciones SECURITY DEFINER (`app_contexto()`, `app_centro_en_subarbol`, `app_parque_en_alcance`, …) a partir del perfil vigente.
+- **Escrituras:** hoy `carrousel_app` solo tiene SELECT. Cada escritura nueva se concede explícitamente y con política RLS, o va por una función SECURITY DEFINER con `SET search_path = public, pg_temp` y `REVOKE … FROM PUBLIC`.
+- **Triggers que reparan datos:** son SECURITY DEFINER (por ejemplo RN-05 y RN-06), para no depender del RLS de quien escribe.
+- **Marcas internas (RN-21):** `pg_trigger_depth() > 1`, es decir, que la escritura venga de otro trigger. El cliente no puede fijarla.
+- **Alcance:**
+  - Un admin ve su subárbol.
+  - Un empleado ve los parques donde su CECO está habilitado (como principal o como adicional activo) y nada más de su subárbol.
+
+### Frontera de confianza y autenticación
+- **El rol de la API es de confianza.** Quien ejecute SQL como `carrousel_app` puede fijar `app.usuario_id` a cualquier identidad, crear sesiones (`app_sesion_crear`) y leer hashes de contraseña. Las contraseñas se verifican en la API (argon2id); la base de datos solo acepta hashes `$argon2id$`. Ningún repositorio construye SQL concatenando texto.
+- **Un correo no verificado nunca enlaza identidades.** Cualquiera puede registrar una cuenta con un correo ajeno (A2). Las invitaciones (C3), Google (2c) y la recuperación (2b) no deben dar un perfil ni vincular una cuenta existente solo porque el correo coincida, sin una prueba de posesión del correo.
+- **Defensas de `/auth`:**
+  - Límite por IP y ruta registrada.
+  - Límite de fallos por cuenta (en memoria, por proceso).
+  - `trustProxy` solo por número exacto de saltos.
+  - Solo cuerpos JSON.
+  - Cabecera `Origin` contrastada con `ORIGENES_PERMITIDOS` en las escrituras.
+  - Cookie HttpOnly y SameSite=Lax, con prefijo `__Host-` salvo en desarrollo sin TLS (`nombreCookie`).
+- **Recuperación (A3):**
+  - `POST /auth/recuperacion` responde 202 sin consultar nada. La búsqueda de la cuenta y el envío van en segundo plano (`Cartero`, con un máximo de envíos en curso), así que ni la respuesta ni su duración revelan si el correo existe.
+  - Como mucho 3 enlaces por correo cada 15 minutos. Pedir otro no anula los anteriores (un tercero podría anular el de la víctima); se conservan los 3 más recientes y gastar uno gasta todos.
+  - El token va en el fragmento del enlace (`#token=`) y la base de datos solo guarda su SHA-256. La pantalla web que lo reciba debe borrarlo de la URL (`history.replaceState`), servir `Referrer-Policy: no-referrer` y no cargar scripts de terceros.
+  - Consumirlo cierra todas las sesiones de la cuenta, avisa por correo del cambio y fija `cuenta.email_verificado_en`. Esa es la prueba de posesión del correo que exigen 2c y 2d, y se anula si cambia el correo de la cuenta.
+  - Los correos son de texto plano y no incluyen datos que haya escrito quien registró la cuenta.
+  - SMTP fuera de la máquina local exige TLS (`smtps://` o STARTTLS obligatorio) y `URL_APP` exige https, salvo en local.
+- **Sesión ligada a la credencial:** `app_sesion_crear` recibe el hash de contraseña que la API acaba de verificar, bloquea la fila de la cuenta y no crea la sesión si ese hash ya no es el vigente. Así un login en curso no sobrevive a un restablecimiento o cambio de contraseña simultáneo. `app_cambiar_mi_contrasena` exige lo mismo, y además que la sesión siga viva. Toda escritura que dependa de una credencial verificada en otra transacción debe hacer esta comprobación.
+- **Google (A1, 2c):** `openid-client` con PKCE, `state` y `nonce`. Sin `GOOGLE_*` las rutas dan 404.
+  - La identidad es el `sub` de Google (`identidad_google`); el correo solo sirve para encontrar la cuenta la primera vez.
+  - Solo se enlaza a una cuenta existente si Google es la autoridad del correo (`googleEsAutoridadDelCorreo`: `@gmail.com` o Workspace). Con otros correos, la persona entra con contraseña.
+  - Si la cuenta no tenía el correo verificado, pudo registrarla otra persona: pierde contraseña, nombre, sesiones, enlaces y códigos, y se avisa por correo.
+  - Riesgo aceptado: quien se haga con un dominio caducado puede entrar en las cuentas de ese dominio, igual que con la recuperación por correo.
+  - Web: `GET /auth/google` → Google → `GET /auth/google/retorno` → `URL_APP/` con la cookie, o `URL_APP/acceso#error=CODIGO`.
+  - APK: Google no permite entrar en un webview. La app abre `/auth/google?destino=app&reto=<S256>` en el navegador del sistema, recibe `URL_APP_MOVIL#codigo=…` (2 minutos, un solo uso) y lo canjea en `POST /auth/google/canje` con su `verificador`.
+- **Invitaciones (C3, 2d):** `invitacion` es solo una fila pendiente; la cuenta y el perfil se crean juntos al aceptar, así que un fallo nunca deja una cuenta huérfana.
+  - Aceptar (`POST /auth/invitacion/aceptar`) prueba la posesión del correo, como la recuperación: si la cuenta no estaba verificada exige contraseña y expulsa a quien la registró antes. El enlace dura 3 días.
+  - Al aceptar se vuelve a exigir que quien invitó sea admin activo, de una empresa activa y con ese centro en su subárbol (`admin_alcanza_centro`).
+  - `POST /invitaciones` espera al correo (`Cartero.enviar`); si no sale, anula la invitación y responde `CORREO_NO_ENVIADO`.
+  - La app no puede leer `invitacion.token_hash` (permisos por columna).
+- **Altas con código de empresa (A4/C2, 2e):** `registro_pendiente` guarda la solicitud; el perfil nace al aprobarla, siempre como `empleado`.
+  - Las rutas con `@AdmiteSinPerfil()` aceptan una sesión sin perfil y usan `@CuentaActual()`. Solo lo llevan `/auth/alta` y `/auth/correo`.
+  - Una pendiente por cuenta: enviar otra la sustituye (con otro id, para que nadie apruebe algo que cambió). Las rechazadas se conservan.
+  - `app_alta_solicitar` exige que la sesión siga viva con la cuenta bloqueada. Al verificar o cambiar el correo de la cuenta se descarta lo no aprobado: pudo pedirlo quien la registró antes.
+  - Al aprobar se completan las sesiones que no tenían perfil, así que la persona entra sin volver a iniciar sesión. `ResolutorSesion` mira dos veces antes de revocar una sesión obsoleta, por si la aprobación cae entre sus dos lecturas.
+  - Solicitarla exige el correo confirmado (`alta_correo_verificado`).
+- **Confirmar el correo (2f):** el registro envía un enlace (24 horas, un solo uso, como mucho 5 por cuenta y día) y `POST /auth/correo/enlace` envía otro.
+  - `POST /auth/correo/confirmar` exige la sesión de la misma cuenta, nunca solo el token: si no, quien registra un correo ajeno se lo haría validar a su dueño al pulsar. La pantalla web debe conservar el token mientras la persona inicia sesión, mostrar el correo de la cuenta y confirmar con un clic, no sola al abrirse.
+  - Cuenta como prueba de posesión del correo, igual que la recuperación, una invitación aceptada o Google como autoridad.
+- **Rutas de admin:** `@AdminActual()` da el usuario o responde 403. La base de datos lo comprueba igualmente.
+- **Orden de bloqueo:** las funciones que tocan una cuenta y lo que cuelga de ella bloquean primero la fila de `cuenta`.
+
+### Jornadas (3a)
+- `jornada` solo se escribe con `app_jornada_entrar` y `app_jornada_salir`. El cliente envía la posición y, al entrar, el parque; la persona, la hora (`clock_timestamp()` tras el bloqueo) y la geocerca (`dentro_de_geocerca`, distancia esférica) los pone la base de datos.
+- Un marcaje fuera de la geocerca se acepta y queda señalado. La salida vale con la geocerca actual o con la copiada al entrar (RN-14), sin mirar el alcance ni si el parque sigue activo (RN-17).
+- Orden de bloqueo: primero la fila de `perfil` de quien marca, después `jornada` y `parque`.
+- `app_personas_en_alcance()` es la regla de lectura «propio o subárbol». Úsala en las tablas que cuelgan de una persona como `empleado_id IN (SELECT app_personas_en_alcance())`: así se calcula una vez por consulta.
+- Hay un tope de entradas por persona (en memoria); nunca se limita la salida.
+- El nombre del parque de una jornada se lee con `app_jornada_parque(id)`: el parque puede haber salido del alcance.
+- Las jornadas no se borran (RNF-09).
+- Los totales de hoy, la semana (desde el lunes) y el mes los calcula `minutosPorPeriodo` en `packages/dominio`, en la zona de la empresa (RN-33). Solo suman jornadas cerradas, y un turno que cruza la medianoche se reparte entre sus dos días.
+- Usa `Intl`: cuando la zona horaria sea editable (Fase 5), valida que `Intl` también la acepte, además de Postgres.
+
+## Migraciones (`packages/db/migrations`)
+- SQL plano de node-pg-migrate, con las secciones `-- Up Migration` y `-- Down Migration`. El nombre sigue el patrón `AAAAMMDDhhmmss_tema.sql`.
+- **Nunca edites una migración ya publicada.** Cada cambio va en una migración nueva, y su Down debe restaurar el estado anterior exacto.
+- Errores de regla: `RAISE EXCEPTION 'RN-xx: …' USING ERRCODE = 'check_violation', CONSTRAINT = '<nombre>'`.
+- Los triggers se nombran `<tabla>_NN_<qué>`. El número ordena la ejecución; `00` es la auditoría.
+- Verifica up → `down 1` → up contra la base de desarrollo antes de abrir el PR.
+
+## Pruebas
+- TDD: primero la prueba en rojo y después la implementación. Cada regla se prueba **saltándose la app**, con SQL directo o como `carrousel_app`.
+- Cada prueba cita su regla en el nombre: `it("RN-15: …")`.
+- Ayudas en `packages/db/test/apoyo.ts`:
+  - Creación de datos: `crearEmpresa`, `crearCentro`, `crearPerfil`, `crearParque`, `insertar`.
+  - Ejecutar como un usuario: `comoUsuario`, que siempre hace ROLLBACK, e `idsVisibles`.
+- El escenario multiempresa está en `test/seguridad/escenario.ts`. El CECO principal de un parque lo crea el sistema; no lo insertes a mano.
+- Al endurecer una política, comprueba que relajarla rompe al menos una prueba (prueba de mutación manual).
+- En la API, el arnés está en `apps/api/test/apoyo.ts` (`levantarApp`, `crearSesion`) y las peticiones se hacen con `app.inject`. Para probar correos, pasa un `transporteCorreo` propio a `levantarApp` y espera con `app.get(Cartero).vaciar()`.
+
+## Convenciones de la API
+- Inyecta siempre con `@Inject(Token)` explícito; no hay `emitDecoratorMetadata`.
+- Respuestas: `{ ok: true, datos }` o `{ ok: false, error: { codigo, mensaje } }`. Lanza `ErrorApi(estado, CODIGOS_ERROR.X)`. Los errores 500 no muestran detalles.
+- El guard de sesión es global y está cerrado por defecto. Las rutas públicas llevan `@Publica()`, y el usuario se obtiene con `@UsuarioActual()`.
+- Los repositorios usan `BaseDatos.enTransaccion(usuarioId, fn)`; nunca abras consultas fuera de una transacción con contexto.
+- Valida la entrada con Zod en el borde. La configuración se lee solo en `cargarConfiguracion`.
+
+## Convenciones de la web
+- Capas (RNF-19, las vigila el lint): `src/datos` habla con la API y no conoce React; `src/presentacion` nunca usa `fetch` ni Zod. Los cálculos van en `packages/dominio`.
+- La web llama a la API en `/api` de su mismo origen (proxy). `pedir` valida cada respuesta y convierte cualquier fallo en `ErrorServidor`, cuyo mensaje se puede mostrar.
+- **Contrato (RNF-22):** si la web usa un campo nuevo, añádelo a `packages/esquemas` y compruébalo en `apps/api/test/contrato.test.ts`.
+- `App.tsx` decide la pantalla con `GET /auth/estado` (A5). Un error de sesión o de permisos en cualquier consulta vuelve a pedir ese estado.
+- Al entrar o salir usa `useFijarEstado`: borra lo cargado para la persona anterior.
+- Los tokens de los correos se leen del fragmento y se borran de la URL (`useTokenDelEnlace`). Solo el de confirmar el correo pasa por `sessionStorage`, porque hay que iniciar sesión antes.
+- De la URL nunca se muestran textos, solo códigos conocidos (`#error=`).
+- La política de contenido prohíbe scripts, estilos y recursos externos. Si hace falta uno, se decide antes de abrirla.
+- Lo que la app pide al abrirse y al salir (`AUTH_SIN_LIMITE_ESTRICTO` en `crear-app.ts`) usa el límite general por IP: una cuadrilla comparte wifi.
+- **Marcar (B2):** `useMarcar` pide la posición al tocar el botón, nunca antes, y sin usar una guardada. El aviso de «fuera» es orientativo (`distanciaMetros`, la misma fórmula que el servidor) y nunca impide marcar. La salida no depende de la lista de parques (RN-17).
+- Lo que se marca se fija al tocar el botón y viaja con el intento: los datos de la pantalla pueden cambiar mientras el GPS busca. Si la persona sale de la pantalla antes de enviar, no se marca. Si se corta la red al enviar, la app comprueba si llegó antes de ofrecer otro marcaje.
+- **Pantallas del admin (3e, `presentacion/admin`):** las rutas solo se registran para el rol admin. Lo que cierra una pantalla al responder va en `mutate(datos, { onSuccess })`, no en las opciones de `useMutation`: esas se ejecutan aunque la persona ya esté en otra solicitud. Lo que borra algo usa `BotonConfirmar`.
+- El croquis se dibuja en la app: un mapa con calles enviaría la ubicación a un tercero.
+- Las horas y fechas se muestran en la zona de la empresa, no en la del teléfono.
+- Pruebas: `simularApi` y `abrir` en `apps/web/test/apoyo.tsx`; se busca por rol y etiqueta, como lo haría una persona.
+
+## Git
+- Una rama por fase o subfase (`fase-2a-…`). Los PRs van apilados: la base de cada uno es la rama anterior.
+- Commits convencionales en español (`feat(db): …`), sin trailer `Co-Authored-By`.
+- Haz commit o push solo cuando el usuario lo pida o lo haya aprobado para la fase.

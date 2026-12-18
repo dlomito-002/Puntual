@@ -1,0 +1,122 @@
+import { z } from "zod";
+
+/**
+ * Respuestas de la API que usa la app (RNF-22). La app las valida al recibirlas
+ * y `apps/api/test/contrato.test.ts` comprueba que la API real las cumple.
+ * Son tolerantes a campos nuevos: una app instalada puede ir por detrás de la API.
+ */
+const instante = z.iso.datetime().transform((texto) => new Date(texto));
+const rol = z.enum(["empleado", "admin"]);
+
+/** A5: adónde enviar a la persona al abrir la app. */
+export const esquemaEstado = z.discriminatedUnion("estado", [
+  z.object({ estado: z.literal("sin_sesion") }),
+  z.object({ estado: z.literal("sin_perfil") }),
+  z.object({ estado: z.literal("perfil_inactivo") }),
+  z.object({ estado: z.literal("empresa_inactiva") }),
+  z.object({ estado: z.literal("activo"), rol }),
+]);
+
+export const esquemaGoogleDisponible = z.object({ disponible: z.boolean() });
+
+export const esquemaMiSolicitud = z.object({
+  id: z.uuid(),
+  estado: z.enum(["pendiente", "aprobado", "rechazado"]),
+  nombre: z.string(),
+  puesto: z.string(),
+  motivoRechazo: z.string().nullable(),
+  creadaEn: instante,
+});
+
+/** A4: correo de la cuenta y última solicitud de alta. */
+export const esquemaMiAlta = z.object({
+  email: z.string(),
+  emailVerificado: z.boolean(),
+  solicitud: esquemaMiSolicitud.nullable(),
+});
+
+export const esquemaEnlaceCorreo = z.object({ estado: z.enum(["enviado", "ya_confirmado"]) });
+
+/** C3: lo que ve la persona invitada antes de aceptar. */
+export const esquemaInvitacionRecibida = z.object({
+  empresa: z.string(),
+  email: z.string(),
+  nombre: z.string(),
+  rol,
+  requiereContrasena: z.boolean(),
+});
+
+/** A6. */
+export const esquemaMiPerfil = z.object({
+  id: z.uuid(),
+  email: z.string(),
+  nombreCompleto: z.string(),
+  rol,
+  empresa: z.object({ id: z.uuid(), nombre: z.string(), zonaHoraria: z.string() }),
+});
+
+/** B2: parques donde se puede marcar la entrada. La geocerca es solo para el mapa. */
+export const esquemaParques = z.array(
+  z.object({
+    id: z.uuid(),
+    nombre: z.string(),
+    latitud: z.number(),
+    longitud: z.number(),
+    radioMetros: z.number(),
+  }),
+);
+
+export const esquemaJornada = z.object({
+  id: z.uuid(),
+  parque: z.object({ id: z.uuid(), nombre: z.string() }),
+  entradaEn: instante,
+  entradaDentro: z.boolean(),
+  salidaEn: instante.nullable(),
+  salidaDentro: z.boolean().nullable(),
+});
+
+/** B1. La jornada en curso no suma en los minutos. */
+export const esquemaResumen = z.object({
+  minutos: z.object({ hoy: z.number(), semana: z.number(), mes: z.number() }),
+  actual: esquemaJornada.nullable(),
+  ultimas: z.array(esquemaJornada),
+});
+
+/** C2: bandeja de altas del admin. */
+export const esquemaAltasPendientes = z.array(
+  z.object({ id: z.uuid(), email: z.string(), nombre: z.string(), puesto: z.string(), creadaEn: instante }),
+);
+
+/** C3: invitaciones sin aceptar, también las caducadas. */
+export const esquemaInvitaciones = z.array(
+  z.object({
+    id: z.uuid(),
+    email: z.string(),
+    nombre: z.string(),
+    rol,
+    centroCostoId: z.uuid(),
+    expiraEn: instante,
+    caducada: z.boolean(),
+  }),
+);
+
+/** Centros que gestiona el admin; el padre de la raíz de su alcance puede no estar en la lista. */
+export const esquemaCentros = z.array(
+  z.object({ id: z.uuid(), codigo: z.string(), nombre: z.string(), padreId: z.uuid().nullable() }),
+);
+
+export const esquemaPuestos = z.array(z.object({ id: z.uuid(), nombre: z.string() }));
+
+export type Estado = z.infer<typeof esquemaEstado>;
+export type MiSolicitud = z.infer<typeof esquemaMiSolicitud>;
+export type MiAlta = z.infer<typeof esquemaMiAlta>;
+export type InvitacionRecibida = z.infer<typeof esquemaInvitacionRecibida>;
+export type MiPerfil = z.infer<typeof esquemaMiPerfil>;
+export type Parque = z.infer<typeof esquemaParques>[number];
+export type Jornada = z.infer<typeof esquemaJornada>;
+export type Resumen = z.infer<typeof esquemaResumen>;
+export type AltaPendiente = z.infer<typeof esquemaAltasPendientes>[number];
+export type InvitacionPendiente = z.infer<typeof esquemaInvitaciones>[number];
+export type Centro = z.infer<typeof esquemaCentros>[number];
+export type Puesto = z.infer<typeof esquemaPuestos>[number];
+export type Rol = z.infer<typeof rol>;

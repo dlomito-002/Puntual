@@ -1,3 +1,10 @@
-// Reglas de negocio puras de Carrousel (sin I/O). Ver docs/05-reglas-de-negocio.md.
-// RNF-19: este paquete solo importa módulos relativos propios.
-export {};
+export { normalizarEmail, type ResultadoEmail } from "./cuentas/email.js";
+export { type CorreoDeGoogle, googleEsAutoridadDelCorreo } from "./cuentas/autoridad-google.js";
+export {
+  iniciosDePeriodo,
+  type JornadaCerrada,
+  minutosPorPeriodo,
+  type PorPeriodo,
+} from "./jornadas/horas-por-periodo.js";
+export { type Coordenadas, desplazamientoMetros, distanciaMetros } from "./ubicacion/distancia.js";
+export { type NodoCentro, ordenarArbol } from "./centros/arbol.js";

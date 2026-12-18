@@ -1,24 +1,23 @@
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import type { TestProject } from "vitest/node";
-import { migrar } from "../src/migrar.js";
-import { IMAGEN_POSTGRES } from "./imagen.js";
+import { levantarBaseDePruebas, type BaseDePruebas } from "../pruebas/arnes.js";
 
 declare module "vitest" {
   export interface ProvidedContext {
+    /** Superusuario: solo para preparar datos de prueba. */
     urlBaseDatos: string;
+    /** Usuario de login miembro de carrousel_app: como se conecta la API. */
+    urlApp: string;
   }
 }
 
-let contenedor: StartedPostgreSqlContainer | undefined;
+let base: BaseDePruebas | undefined;
 
-/** Arnés: levanta un Postgres real (vacío), aplica las migraciones y comparte la URL. */
 export async function setup(proyecto: TestProject): Promise<void> {
-  contenedor = await new PostgreSqlContainer(IMAGEN_POSTGRES).start();
-  const url = contenedor.getConnectionUri();
-  await migrar(url);
-  proyecto.provide("urlBaseDatos", url);
+  base = await levantarBaseDePruebas();
+  proyecto.provide("urlBaseDatos", base.urlBaseDatos);
+  proyecto.provide("urlApp", base.urlApp);
 }
 
 export async function teardown(): Promise<void> {
-  await contenedor?.stop();
+  await base?.detener();
 }

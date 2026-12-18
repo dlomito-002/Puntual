@@ -9,6 +9,14 @@
 > - **Sin Redis, BullMQ, Web Push ni XLSX** por ahora. Tiempo real con `LISTEN/NOTIFY` de Postgres → SSE.
 > - Zona horaria: solo la de la empresa. Los marcajes fuera de la geocerca se aceptan y quedan marcados (RN-13); la precisión GPS genera la incidencia `gps_impreciso`, no bloquea.
 > - Revisa solicitudes cualquier admin del subárbol, nunca la propia (RN-30).
+> - Alcance de parques: un **empleado** solo ve los parques donde su CECO está habilitado (principal o adicional activo); un **admin**, además, los de su subárbol.
+> - Autorizador (RN-04): si la persona es jefa de su propio centro, su autorizador es el jefe del ancestro más cercano.
+> - Invitaciones (C3): la cuenta y el perfil se crean cuando la persona acepta el enlace del correo (3 días, un solo uso), no al invitar. El admin puede ver y anular las pendientes de su subárbol.
+> - Correo confirmado: para solicitar el alta (A4) hay que confirmar antes el correo con un enlace, abierto con la sesión iniciada. Una invitación aceptada, la recuperación de contraseña y Google (Gmail o Workspace) también lo confirman.
+> - Altas (A4, C2): hay como mucho una solicitud pendiente por cuenta y enviar otra la sustituye. Cualquier admin de la empresa ve las pendientes y puede resolverlas, asignando un centro de su subárbol.
+> - Horas trabajadas (B1): la semana empieza en lunes, un turno que cruza la medianoche se reparte entre los dos días y la jornada en curso no suma hasta cerrarla.
+> - Mapa de marcaje (B2): croquis propio con la geocerca y la posición a escala, sin calles, para no enviar la ubicación a un proveedor externo.
+> - Jornada abierta de una persona desactivada: la cierra un admin con un ajuste y su motivo (Fase 5).
 > - No hay sistema anterior: no se migran datos (se descarta la sección 5.15).
 > - Imagen de Postgres: `imresamu/postgis` (multi-arquitectura).
 

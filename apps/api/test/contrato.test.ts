@@ -1,0 +1,187 @@
+import { randomUUID } from "node:crypto";
+import {
+  esquemaAltasPendientes,
+  esquemaCentros,
+  esquemaEnlaceCorreo,
+  esquemaEstado,
+  esquemaGoogleDisponible,
+  esquemaInvitaciones,
+  esquemaInvitacionRecibida,
+  esquemaMiAlta,
+  esquemaMiPerfil,
+  esquemaJornada,
+  esquemaMiSolicitud,
+  esquemaParques,
+  esquemaPuestos,
+  esquemaResumen,
+} from "@carrousel/esquemas";
+import type { NestFastifyApplication } from "@nestjs/platform-fastify";
+import type pg from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { z } from "zod";
+import type { MensajeCorreo } from "../src/correo/correo.js";
+import { NOMBRE_COOKIE_SESION, conectarSuperusuario, crearEquipo, crearSesion, type Equipo, levantarApp } from "./apoyo.js";
+
+const CONTRASENA = "una-clave-larga-1";
+const nuevoEmail = (): string => `contrato-${randomUUID().slice(0, 8)}@ejemplo.test`;
+const tokenDe = (mensaje: MensajeCorreo | undefined): string => /#token=(\S+)/.exec(mensaje?.texto ?? "")?.[1] ?? "";
+
+describe("RNF-22: las respuestas reales cumplen los esquemas que usa la app", () => {
+  let app: NestFastifyApplication;
+  let su: pg.Client;
+  let equipo: Equipo;
+  let correos: MensajeCorreo[] = [];
+
+  beforeAll(async () => {
+    app = await levantarApp(
+      {},
+      {
+        transporteCorreo: {
+          enviar: (mensaje) => {
+            correos = [...correos, mensaje];
+            return Promise.resolve();
+          },
+        },
+      },
+    );
+    su = await conectarSuperusuario();
+    equipo = await crearEquipo(su);
+  });
+
+  afterAll(async () => {
+    await su.end();
+    await app.close();
+  });
+
+  /** Pide y valida; devuelve los datos ya convertidos. */
+  async function pedir<E extends z.ZodType>(
+    esquema: E,
+    method: "GET" | "POST",
+    url: string,
+    { cookie, cuerpo }: { cookie?: string; cuerpo?: object } = {},
+  ): Promise<z.infer<E>> {
+    const r = await app.inject({
+      method,
+      url,
+      ...(cookie ? { headers: { cookie } } : {}),
+      ...(cuerpo ? { payload: cuerpo } : {}),
+    });
+    const respuesta = r.json<{ ok: boolean; datos: unknown }>();
+    expect(respuesta.ok, JSON.stringify(respuesta)).toBe(true);
+    return esquema.parse(respuesta.datos);
+  }
+
+  async function registrar(): Promise<{ email: string; cookie: string }> {
+    const email = nuevoEmail();
+    const r = await app.inject({
+      method: "POST",
+      url: "/auth/registro",
+      payload: { email, contrasena: CONTRASENA, nombre: "Ana" },
+    });
+    expect(esquemaEstado.parse(r.json<{ datos: unknown }>().datos)).toEqual({ estado: "sin_perfil" });
+    const valor = r.cookies.find((c) => c.name === NOMBRE_COOKIE_SESION)?.value ?? "";
+    return { email, cookie: `${NOMBRE_COOKIE_SESION}=${valor}` };
+  }
+
+  it("estado inicial en cada situación (A5)", async () => {
+    expect(await pedir(esquemaEstado, "GET", "/auth/estado")).toEqual({ estado: "sin_sesion" });
+    const activo = await crearSesion(su, equipo.admin);
+    expect(await pedir(esquemaEstado, "GET", "/auth/estado", { cookie: activo })).toEqual({ estado: "activo", rol: "admin" });
+
+    const baja = await crearEquipo(su);
+    const inactivo = await crearSesion(su, baja.empleado);
+    await su.query("UPDATE perfil SET activo = false WHERE id = $1", [baja.empleado]);
+    expect(await pedir(esquemaEstado, "GET", "/auth/estado", { cookie: inactivo })).toEqual({ estado: "perfil_inactivo" });
+    const sinEmpresa = await crearSesion(su, baja.admin);
+    await su.query("UPDATE empresa SET activa = false WHERE id = $1", [baja.empresa]);
+    expect(await pedir(esquemaEstado, "GET", "/auth/estado", { cookie: sinEmpresa })).toEqual({ estado: "empresa_inactiva" });
+  });
+
+  it("perfil propio y disponibilidad de Google", async () => {
+    const cookie = await crearSesion(su, equipo.empleado);
+    const perfil = await pedir(esquemaMiPerfil, "GET", "/yo", { cookie });
+    expect(perfil.empresa.id).toBe(equipo.empresa);
+    expect(await pedir(esquemaGoogleDisponible, "GET", "/auth/google/disponible")).toEqual({ disponible: false });
+  });
+
+  it("alta con código de empresa, desde el registro (A4)", async () => {
+    const { email, cookie } = await registrar();
+    expect(await pedir(esquemaMiAlta, "GET", "/auth/alta", { cookie })).toEqual({
+      email,
+      emailVerificado: false,
+      solicitud: null,
+    });
+    expect(await pedir(esquemaEnlaceCorreo, "POST", "/auth/correo/enlace", { cookie })).toEqual({ estado: "enviado" });
+
+    await su.query("UPDATE cuenta SET email_verificado_en = now() WHERE email = $1", [email]);
+    const { rows } = await su.query<{ codigo: string }>("SELECT codigo FROM empresa WHERE id = $1", [equipo.empresa]);
+    const cuerpo = { codigoEmpresa: rows[0]?.codigo, nombre: "Ana", puesto: "Especialista" };
+    const enviada = await pedir(esquemaMiSolicitud, "POST", "/auth/alta", { cookie, cuerpo });
+    expect(enviada.creadaEn).toBeInstanceOf(Date);
+    expect((await pedir(esquemaMiAlta, "GET", "/auth/alta", { cookie })).solicitud).toEqual(enviada);
+  });
+
+  it("invitación recibida y aceptada (C3)", async () => {
+    const email = nuevoEmail();
+    const r = await app.inject({
+      method: "POST",
+      url: "/invitaciones",
+      headers: { cookie: await crearSesion(su, equipo.admin) },
+      payload: { email, nombre: "Luis", rol: "empleado", centroCostoId: equipo.rama },
+    });
+    expect(r.statusCode).toBe(201);
+    const token = tokenDe(correos.find((c) => c.para === email));
+    expect(await pedir(esquemaInvitacionRecibida, "POST", "/auth/invitacion/consultar", { cuerpo: { token } })).toMatchObject({
+      email,
+      requiereContrasena: true,
+    });
+    expect(
+      await pedir(esquemaEstado, "POST", "/auth/invitacion/aceptar", { cuerpo: { token, contrasena: CONTRASENA } }),
+    ).toEqual({ estado: "activo", rol: "empleado" });
+  });
+
+  it("parques, marcajes y resumen de horas (B1 y B2)", async () => {
+    const { rows } = await su.query<{ id: string }>(
+      `INSERT INTO parque (empresa_id, codigo, nombre, latitud, longitud, centro_costo_id)
+       VALUES ($1, $2, 'Parque Central', 14.6349, -90.5069, $3) RETURNING id`,
+      [equipo.empresa, `PQ-${randomUUID().slice(0, 8)}`, equipo.rama],
+    );
+    const parqueId = rows[0]?.id;
+    const cookie = await crearSesion(su, equipo.empleado);
+    const [parque] = await pedir(esquemaParques, "GET", "/parques", { cookie });
+    expect(parque).toMatchObject({ id: parqueId, latitud: 14.6349, longitud: -90.5069 });
+
+    const posicion = { latitud: 14.6349, longitud: -90.5069, precisionMetros: 10 };
+    const entrada = await pedir(esquemaJornada, "POST", "/jornadas/entrada", { cookie, cuerpo: { parqueId, ...posicion } });
+    expect((await pedir(esquemaResumen, "GET", "/jornadas/resumen", { cookie })).actual).toEqual(entrada);
+    const salida = await pedir(esquemaJornada, "POST", "/jornadas/salida", { cookie, cuerpo: posicion });
+    expect(salida.salidaEn).toBeInstanceOf(Date);
+    expect((await pedir(esquemaResumen, "GET", "/jornadas/resumen", { cookie })).ultimas).toEqual([salida]);
+  });
+
+  it("bandejas y selectores del admin (C2 y C3)", async () => {
+    const propio = await crearEquipo(su);
+    const cookie = await crearSesion(su, propio.admin);
+    const solicitante = await registrar();
+    await su.query("UPDATE cuenta SET email_verificado_en = now() WHERE email = $1", [solicitante.email]);
+    const { rows } = await su.query<{ codigo: string }>("SELECT codigo FROM empresa WHERE id = $1", [propio.empresa]);
+    await pedir(esquemaMiSolicitud, "POST", "/auth/alta", {
+      cookie: solicitante.cookie,
+      cuerpo: { codigoEmpresa: rows[0]?.codigo, nombre: "Ana", puesto: "Jardinera" },
+    });
+    expect(await pedir(esquemaAltasPendientes, "GET", "/altas", { cookie })).toMatchObject([
+      { email: solicitante.email, nombre: "Ana", puesto: "Jardinera" },
+    ]);
+
+    const invitada = { email: nuevoEmail(), nombre: "Luis", rol: "admin", centroCostoId: propio.rama };
+    await app.inject({ method: "POST", url: "/invitaciones", headers: { cookie }, payload: invitada });
+    expect(await pedir(esquemaInvitaciones, "GET", "/invitaciones", { cookie })).toMatchObject([{ ...invitada, caducada: false }]);
+
+    expect((await pedir(esquemaCentros, "GET", "/centros", { cookie })).map(({ id, padreId }) => [id, padreId])).toEqual([
+      [propio.raiz, null],
+      [propio.rama, propio.raiz],
+    ]);
+    await su.query("INSERT INTO puesto (empresa_id, nombre) VALUES ($1, 'Supervisor')", [propio.empresa]);
+    expect(await pedir(esquemaPuestos, "GET", "/puestos", { cookie })).toMatchObject([{ nombre: "Supervisor" }]);
+  });
+});
