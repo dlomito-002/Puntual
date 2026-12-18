@@ -314,6 +314,18 @@ describe("Límite de intentos en /auth (seguridad)", () => {
     }
   });
 
+  it("consultar el estado y salir no usan el límite estricto: una cuadrilla comparte IP", async () => {
+    for (const url of ["/auth/estado", "/auth/google/disponible"]) {
+      for (let i = 0; i < 5; i++) {
+        expect((await app.inject({ method: "GET", url })).statusCode).toBe(200);
+      }
+    }
+    for (let i = 0; i < 5; i++) {
+      expect((await app.inject({ method: "GET", url: "/auth/alta" })).statusCode).toBe(401);
+      expect((await app.inject({ method: "POST", url: "/auth/logout" })).statusCode).toBe(200);
+    }
+  });
+
   it("el resto de rutas no usa el límite estricto de /auth", async () => {
     for (let i = 0; i < 5; i++) {
       expect((await app.inject({ method: "GET", url: "/salud" })).statusCode).toBe(200);

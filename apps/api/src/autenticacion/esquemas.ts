@@ -1,11 +1,8 @@
 import { normalizarEmail } from "@carrousel/dominio";
+import { CONTRASENA_MAXIMA, CONTRASENA_MINIMA } from "@carrousel/esquemas";
 import { z } from "zod";
 import { ErrorApi } from "../comun/error-api.js";
 
-/** Mínimo de longitud de una contraseña nueva. */
-export const CONTRASENA_MINIMA = 10;
-/** Máximo: acota el coste de argon2 frente a cuerpos enormes. */
-export const CONTRASENA_MAXIMA = 128;
 const NOMBRE_MAXIMO = 160;
 /** Corte previo a la normalización, para no procesar textos enormes. */
 const EMAIL_MAXIMO_BRUTO = 320;

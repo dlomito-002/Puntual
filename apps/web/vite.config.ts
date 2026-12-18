@@ -1,0 +1,50 @@
+import react from "@vitejs/plugin-react";
+import type { Plugin } from "vite";
+import { defineConfig } from "vitest/config";
+
+/** Para convivir con otros proyectos: `URL_API_LOCAL=http://127.0.0.1:3100 pnpm dev --port 5273`. */
+const URL_API_LOCAL = process.env["URL_API_LOCAL"] ?? "http://127.0.0.1:3000";
+const PREFIJO_API = "/api";
+
+/** Solo en la versión compilada: en desarrollo, Vite inyecta scripts propios. */
+const POLITICA_CONTENIDO = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self'",
+  "manifest-src 'self'",
+  "connect-src 'self'",
+  "base-uri 'none'",
+  "form-action 'self'",
+].join("; ");
+
+const politicaContenido = (): Plugin => ({
+  name: "politica-contenido",
+  apply: "build",
+  transformIndexHtml: () => [
+    { tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: POLITICA_CONTENIDO }, injectTo: "head-prepend" },
+  ],
+});
+
+/** La API vive en el mismo origen que la web, bajo /api: así la cookie es de primera parte. */
+const proxy = {
+  [PREFIJO_API]: { target: URL_API_LOCAL, rewrite: (ruta: string) => ruta.slice(PREFIJO_API.length) },
+};
+
+export default defineConfig({
+  plugins: [react(), politicaContenido()],
+  server: { port: 5173, strictPort: true, proxy },
+  preview: { port: 5173, strictPort: true, proxy },
+  test: {
+    environment: "jsdom",
+    include: ["test/**/*.test.{ts,tsx}"],
+    setupFiles: ["test/preparar.ts"],
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      // main.tsx solo monta la app en la página.
+      exclude: ["src/main.tsx"],
+      thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
+    },
+  },
+});
