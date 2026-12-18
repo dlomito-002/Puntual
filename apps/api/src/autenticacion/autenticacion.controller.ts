@@ -10,6 +10,7 @@ import type { UsuarioAutenticado } from "./decidir-acceso.js";
 import { HashSesionActual, Publica, UsuarioActual } from "./decoradores.js";
 import { esquemaCambioContrasena, esquemaLogin, esquemaRegistro, validar } from "./esquemas.js";
 import { LIMITADOR_INTENTOS, type LimitadorIntentos } from "./limitador-intentos.js";
+import { VerificadorCorreo } from "../verificacion/verificador-correo.js";
 import { aEstadoPublico, type EstadoPublico, ResolutorSesion } from "./resolutor-sesion.js";
 import { SesionesRepositorio } from "./sesiones.repositorio.js";
 import { emitirToken } from "./token-sesion.js";
@@ -23,9 +24,10 @@ export class AutenticacionController {
     @Inject(ResolutorSesion) private readonly resolutor: ResolutorSesion,
     @Inject(Contrasenas) private readonly contrasenas: Contrasenas,
     @Inject(LIMITADOR_INTENTOS) private readonly limitador: LimitadorIntentos,
+    @Inject(VerificadorCorreo) private readonly verificador: VerificadorCorreo,
   ) {}
 
-  /** A2: crea la cuenta (sin perfil) e inicia sesión. */
+  /** A2: crea la cuenta (sin perfil), inicia sesión y envía el enlace que confirma el correo. */
   @Publica()
   @Post("registro")
   @HttpCode(201)
@@ -45,6 +47,7 @@ export class AutenticacionController {
     if (registrada.tipo === "correo_invalido") {
       throw new ErrorApi(400, "SOLICITUD_INVALIDA");
     }
+    this.verificador.enviarEnSegundoPlano(registrada.id, token.hash);
     ponerCookieSesion(respuesta, token.valor, registrada.expiraEn, this.configuracion.cookieSegura);
     return { estado: "sin_perfil" };
   }

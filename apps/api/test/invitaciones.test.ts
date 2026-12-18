@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { INVITACIONES_POR_ADMIN } from "../src/autenticacion/limitador-intentos.js";
 import { Cartero } from "../src/correo/cartero.js";
 import type { MensajeCorreo } from "../src/correo/correo.js";
+import { ASUNTO_VERIFICACION } from "../src/verificacion/correo-verificacion.js";
 import { conectarSuperusuario, crearEquipo, crearSesion, type Equipo, levantarApp, NOMBRE_COOKIE_SESION } from "./apoyo.js";
 
 const CONTRASENA = "una-clave-larga-1";
@@ -36,7 +37,8 @@ describe("Invitar usuarios (C3)", () => {
             if (smtpCaido) {
               return Promise.reject(new Error("sin conexión"));
             }
-            correos = [...correos, mensaje];
+            // Sin el que se envía al registrarse, que se prueba aparte.
+            correos = mensaje.asunto === ASUNTO_VERIFICACION ? correos : [...correos, mensaje];
             return Promise.resolve();
           },
         },

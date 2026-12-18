@@ -7,6 +7,7 @@ import { Contrasenas } from "../src/autenticacion/contrasenas.js";
 import { CredencialCambiada, CuentasRepositorio } from "../src/autenticacion/cuentas.repositorio.js";
 import { Cartero } from "../src/correo/cartero.js";
 import type { MensajeCorreo, TransporteCorreo } from "../src/correo/correo.js";
+import { ASUNTO_VERIFICACION } from "../src/verificacion/correo-verificacion.js";
 import { asignarPerfil, crearEquipo, NOMBRE_COOKIE_SESION, conectarSuperusuario, levantarApp } from "./apoyo.js";
 
 const CONTRASENA = "una-clave-larga-1";
@@ -35,8 +36,9 @@ class BuzonMemoria implements TransporteCorreo {
     return Promise.resolve();
   }
 
+  /** Sin el que se envía al registrarse, que se prueba aparte. */
   para(email: string): MensajeCorreo[] {
-    return this.mensajes.filter((m) => m.para === email);
+    return this.mensajes.filter((m) => m.para === email && m.asunto !== ASUNTO_VERIFICACION);
   }
 }
 

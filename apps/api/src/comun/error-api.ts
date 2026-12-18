@@ -19,6 +19,8 @@ export const CODIGOS_ERROR = {
   DEMASIADAS_INVITACIONES: "Demasiadas invitaciones seguidas. Espera unos minutos e inténtalo de nuevo.",
   YA_TIENES_PERFIL: "Tu cuenta ya tiene un perfil.",
   CODIGO_EMPRESA_INVALIDO: "El código de empresa no es válido. Revísalo con tu administrador.",
+  CORREO_SIN_CONFIRMAR: "Confirma tu correo antes de solicitar el alta. Te enviamos un enlace.",
+  ENLACE_NO_ENVIADO: "No se pudo enviar el correo. Inténtalo de nuevo.",
   ALTA_NO_PENDIENTE: "Esa solicitud ya no está pendiente.",
   PUESTO_INVALIDO: "El puesto elegido no está disponible.",
   ENLACE_INVALIDO: "El enlace no es válido o caducó. Pide uno nuevo.",

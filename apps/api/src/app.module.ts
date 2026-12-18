@@ -10,6 +10,7 @@ import { GuardSesion } from "./autenticacion/guard-sesion.js";
 import {
   CODIGOS_EMPRESA_FALLIDOS,
   ENLACES_RECUPERACION_POR_VENTANA,
+  ENLACES_VERIFICACION_POR_DIA,
   INVITACIONES_POR_ADMIN,
   INVITACIONES_POR_CORREO,
   LIMITADOR_CODIGOS_EMPRESA,
@@ -17,7 +18,9 @@ import {
   LIMITADOR_INVITACIONES_ADMIN,
   LIMITADOR_INVITACIONES_CORREO,
   LIMITADOR_RECUPERACION,
+  LIMITADOR_VERIFICACION,
   LimitadorIntentos,
+  VENTANA_VERIFICACION_MS,
 } from "./autenticacion/limitador-intentos.js";
 import { RecuperacionController } from "./autenticacion/recuperacion.controller.js";
 import { RecuperacionRepositorio } from "./autenticacion/recuperacion.repositorio.js";
@@ -39,6 +42,9 @@ import { InvitacionesController } from "./invitaciones/invitaciones.controller.j
 import { InvitacionesRepositorio } from "./invitaciones/invitaciones.repositorio.js";
 import { PuestosController } from "./puestos/puestos.controller.js";
 import { SaludController } from "./salud/salud.controller.js";
+import { VerificacionController } from "./verificacion/verificacion.controller.js";
+import { VerificacionRepositorio } from "./verificacion/verificacion.repositorio.js";
+import { VerificadorCorreo } from "./verificacion/verificador-correo.js";
 import { YoController } from "./yo/yo.controller.js";
 import { YoRepositorio } from "./yo/yo.repositorio.js";
 
@@ -67,6 +73,7 @@ export class AppModule implements OnApplicationShutdown {
         CentrosController,
         PuestosController,
         SolicitarAltaController,
+        VerificacionController,
         AltasController,
       ],
       providers: [
@@ -88,6 +95,9 @@ export class AppModule implements OnApplicationShutdown {
         InvitacionesRepositorio,
         { provide: LIMITADOR_CODIGOS_EMPRESA, useValue: new LimitadorIntentos(CODIGOS_EMPRESA_FALLIDOS) },
         AltasRepositorio,
+        { provide: LIMITADOR_VERIFICACION, useValue: new LimitadorIntentos(ENLACES_VERIFICACION_POR_DIA, VENTANA_VERIFICACION_MS) },
+        VerificacionRepositorio,
+        VerificadorCorreo,
         YoRepositorio,
         { provide: APP_GUARD, useClass: GuardSesion },
         { provide: APP_FILTER, useClass: FiltroErrores },

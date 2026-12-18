@@ -23,7 +23,7 @@ export async function levantarApp(
     intentosFallidosPorCuenta: 1000,
     proxiesConfiables: 0,
     origenesPermitidos: [],
-    // Nadie escucha aquí: las pruebas que envían correo pasan su propio transporte.
+    // Nadie escucha aquí: por defecto los correos se descartan sin enviarse.
     smtpUrl: "smtp://127.0.0.1:9",
     correoRemitente: "no-responder@carrousel.test",
     urlApp: "https://app.carrousel.test",
@@ -32,7 +32,7 @@ export async function levantarApp(
     urlAppMovil: null,
     ...ajustes,
   };
-  return crearApp(configuracion, opciones);
+  return crearApp(configuracion, { transporteCorreo: { enviar: () => Promise.resolve() }, ...opciones });
 }
 
 export async function conectarSuperusuario(): Promise<pg.Client> {
