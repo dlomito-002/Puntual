@@ -1,5 +1,11 @@
-import type { FastifyReply } from "fastify";
-import { NOMBRE_COOKIE_SESION } from "./token-sesion.js";
+import type { FastifyReply, FastifyRequest } from "fastify";
+import { nombreCookie } from "../comun/nombre-cookie.js";
+
+export const nombreCookieSesion = (segura: boolean): string => nombreCookie("carrousel_sesion", segura);
+
+export function leerCookieSesion(peticion: FastifyRequest, segura: boolean): string | undefined {
+  return peticion.cookies[nombreCookieSesion(segura)];
+}
 
 /**
  * Cookie de sesión: HttpOnly (el JavaScript de la página no la lee), Secure
@@ -8,7 +14,7 @@ import { NOMBRE_COOKIE_SESION } from "./token-sesion.js";
  */
 export function ponerCookieSesion(respuesta: FastifyReply, valor: string, expiraEn: Date, segura: boolean): void {
   const segundos = Math.max(0, Math.round((expiraEn.getTime() - Date.now()) / 1000));
-  void respuesta.setCookie(NOMBRE_COOKIE_SESION, valor, {
+  void respuesta.setCookie(nombreCookieSesion(segura), valor, {
     httpOnly: true,
     secure: segura,
     sameSite: "lax",
@@ -18,5 +24,5 @@ export function ponerCookieSesion(respuesta: FastifyReply, valor: string, expira
 }
 
 export function borrarCookieSesion(respuesta: FastifyReply, segura: boolean): void {
-  void respuesta.clearCookie(NOMBRE_COOKIE_SESION, { httpOnly: true, secure: segura, sameSite: "lax", path: "/" });
+  void respuesta.clearCookie(nombreCookieSesion(segura), { httpOnly: true, secure: segura, sameSite: "lax", path: "/" });
 }

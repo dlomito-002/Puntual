@@ -1,6 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
 
-export const NOMBRE_COOKIE_SESION = "carrousel_sesion";
 
 /** Bytes de entropía de un token de sesión. */
 export const BYTES_TOKEN = 32;

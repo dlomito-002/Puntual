@@ -2,9 +2,11 @@ import { type CanActivate, type ExecutionContext, Inject, Injectable } from "@ne
 import { Reflector } from "@nestjs/core";
 import type { FastifyRequest } from "fastify";
 import { ErrorApi } from "../comun/error-api.js";
+import type { Configuracion } from "../configuracion/configuracion.js";
+import { CONFIGURACION } from "../configuracion/token.js";
+import { leerCookieSesion } from "./cookie-sesion.js";
 import { CLAVE_PUBLICA } from "./decoradores.js";
 import { ResolutorSesion } from "./resolutor-sesion.js";
-import { NOMBRE_COOKIE_SESION } from "./token-sesion.js";
 
 /**
  * Guard global (RP-01: cerrado por defecto). En cada petición:
@@ -18,6 +20,7 @@ export class GuardSesion implements CanActivate {
   constructor(
     @Inject(Reflector) private readonly reflector: Reflector,
     @Inject(ResolutorSesion) private readonly resolutor: ResolutorSesion,
+    @Inject(CONFIGURACION) private readonly configuracion: Configuracion,
   ) {}
 
   async canActivate(contexto: ExecutionContext): Promise<boolean> {
@@ -30,7 +33,7 @@ export class GuardSesion implements CanActivate {
     }
 
     const peticion = contexto.switchToHttp().getRequest<FastifyRequest>();
-    const resolucion = await this.resolutor.resolver(peticion.cookies[NOMBRE_COOKIE_SESION]);
+    const resolucion = await this.resolutor.resolver(leerCookieSesion(peticion, this.configuracion.cookieSegura));
     switch (resolucion.tipo) {
       case "sin_cookie":
         throw new ErrorApi(401, "SIN_SESION");

@@ -29,8 +29,13 @@ export type ResultadoRegistro =
 const codigoDe = (error: unknown): unknown =>
   typeof error === "object" && error !== null ? (error as { code?: unknown }).code : undefined;
 
+function traducirCredencial(error: unknown): never {
+  const cambiada = codigoDe(error) === VIOLACION_CHECK && restriccionDe(error) === "sesion_credencial_vigente";
+  throw cambiada ? new CredencialCambiada() : error;
+}
+
 /** Crea la sesión solo si `hashVerificado` sigue siendo la contraseña vigente de la cuenta. */
-async function crearSesion(
+export async function crearSesion(
   c: Consultor,
   hashToken: Buffer,
   usuarioId: string,
@@ -97,14 +102,9 @@ export class CuentasRepositorio {
 
   /** Lanza CredencialCambiada si la contraseña cambió después de verificarla. */
   async iniciarSesion(hashToken: Buffer, usuarioId: string, horas: number, hashVerificado: string): Promise<Date> {
-    try {
-      return await this.db.enTransaccion(null, (c) => crearSesion(c, hashToken, usuarioId, horas, hashVerificado));
-    } catch (error) {
-      if (codigoDe(error) === VIOLACION_CHECK && restriccionDe(error) === "sesion_credencial_vigente") {
-        throw new CredencialCambiada();
-      }
-      throw error;
-    }
+    return this.db
+      .enTransaccion(null, (c) => crearSesion(c, hashToken, usuarioId, horas, hashVerificado))
+      .catch(traducirCredencial);
   }
 
   async miContrasenaHash(usuarioId: string): Promise<string | null> {
@@ -114,10 +114,17 @@ export class CuentasRepositorio {
     });
   }
 
-  /** A3: cambia la contraseña de la cuenta en curso y cierra sus otras sesiones. */
-  async cambiarMiContrasena(usuarioId: string, nuevoHash: string, conservar: Buffer): Promise<void> {
-    await this.db.enTransaccion(usuarioId, (c) =>
-      c.query("SELECT app_cambiar_mi_contrasena($1, $2)", [nuevoHash, conservar]),
-    );
+  /** A3: cierra las otras sesiones. Lanza CredencialCambiada si la sesión o la contraseña verificada ya no valen. */
+  async cambiarMiContrasena(
+    usuarioId: string,
+    nuevoHash: string,
+    conservar: Buffer,
+    hashVerificado: string,
+  ): Promise<void> {
+    await this.db
+      .enTransaccion(usuarioId, (c) =>
+        c.query("SELECT app_cambiar_mi_contrasena($1, $2, $3)", [nuevoHash, conservar, hashVerificado]),
+      )
+      .catch(traducirCredencial);
   }
 }

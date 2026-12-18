@@ -2,8 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { NOMBRE_COOKIE_SESION } from "../src/autenticacion/token-sesion.js";
-import { conectarSuperusuario, crearEquipo, crearSesion, levantarApp, type Equipo } from "./apoyo.js";
+import { NOMBRE_COOKIE_SESION, conectarSuperusuario, crearEquipo, crearSesion, levantarApp, type Equipo } from "./apoyo.js";
 
 describe("Guard de sesión y GET /yo", () => {
   let app: NestFastifyApplication;

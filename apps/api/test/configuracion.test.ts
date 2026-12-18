@@ -24,6 +24,8 @@ describe("Configuración (RNF-06: secretos validados al arrancar)", () => {
       correoRemitente: "no-responder@carrousel.test",
       urlApp: "https://app.carrousel.test",
       vigenciaRecuperacionMinutos: 60,
+      google: null,
+      urlAppMovil: null,
     });
   });
 
@@ -113,5 +115,46 @@ describe("Configuración (RNF-06: secretos validados al arrancar)", () => {
 
   it.each(["4", "1441", "x"])("A3: rechaza una vigencia de recuperación de %s minutos", (minutos) => {
     expect(() => cargarConfiguracion({ ...MINIMA, RECUPERACION_MINUTOS: minutos })).toThrow(/RECUPERACION_MINUTOS/);
+  });
+
+  describe("Google (RNF-08)", () => {
+    const GOOGLE = {
+      GOOGLE_CLIENT_ID: "cliente",
+      GOOGLE_CLIENT_SECRET: "secreto",
+      GOOGLE_URL_RETORNO: "https://api.test/api/auth/google/retorno",
+    };
+
+    it("RNF-08: lee el cliente de Google y el enlace del APK", () => {
+      expect(cargarConfiguracion({ ...MINIMA, ...GOOGLE, URL_APP_MOVIL: "https://app.test/abrir" })).toMatchObject({
+        google: { clienteId: "cliente", secreto: "secreto", urlRetorno: GOOGLE.GOOGLE_URL_RETORNO },
+        urlAppMovil: "https://app.test/abrir",
+      });
+    });
+
+    it("RNF-08: el APK solo admite un esquema propio en local", () => {
+      const movil = { ...MINIMA, URL_APP_MOVIL: "com.carrousel.app://acceso" };
+      expect(() => cargarConfiguracion(movil)).toThrow(/App Link/);
+      expect(cargarConfiguracion({ ...movil, URL_APP: "http://localhost:5173" })).toMatchObject({
+        urlAppMovil: "com.carrousel.app://acceso",
+      });
+    });
+
+    it.each(Object.keys(GOOGLE))("RNF-06: no arranca si falta %s y están las demás", (variable) => {
+      expect(() => cargarConfiguracion({ ...MINIMA, ...GOOGLE, [variable]: undefined })).toThrow(/van juntas/);
+    });
+
+    it.each(["http://api.test/retorno", "https://api.test/retorno?x=1", "https://u:p@api.test/r", "retorno"])(
+      "RNF-08: rechaza la URL de retorno %s",
+      (url) => {
+        expect(() => cargarConfiguracion({ ...MINIMA, ...GOOGLE, GOOGLE_URL_RETORNO: url })).toThrow(/GOOGLE_URL_RETORNO/);
+      },
+    );
+
+    it.each(["javascript://x", "http://app.test", "intent://x", "com.app://x#y", "acceso"])(
+      "RNF-08: rechaza el enlace del APK %s",
+      (url) => {
+        expect(() => cargarConfiguracion({ ...MINIMA, URL_APP_MOVIL: url })).toThrow(/URL_APP_MOVIL/);
+      },
+    );
   });
 });

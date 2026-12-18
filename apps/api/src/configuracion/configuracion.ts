@@ -41,6 +41,17 @@ const esCorreo = (valor: string): boolean => {
   return resultado.ok && resultado.email === valor;
 };
 
+/** El retorno de OAuth va por https; http solo en la máquina local. Admite ruta, no query ni fragmento. */
+const esUrlRetorno = (valor: string): boolean =>
+  URL.canParse(valor) && esUrlApp(new URL(valor).origin) && !/[?#\\\s@]/.test(valor);
+
+/**
+ * Enlace que abre el APK: esquema propio con punto (com.empresa.app://acceso) o
+ * App Link https. El punto descarta esquemas del navegador (javascript:, data:…).
+ */
+const esUrlAppMovil = (valor: string): boolean =>
+  /^(https|[a-z][a-z0-9+-]*(\.[a-z0-9+-]+)+):\/\/[^?#\s]+$/.test(valor);
+
 const esquemaEntorno = z.object({
   DATABASE_URL: z
     .string({ error: "DATABASE_URL es obligatoria" })
@@ -98,7 +109,25 @@ const esquemaEntorno = z.object({
     .min(VIGENCIA_RECUPERACION_MINIMA, RANGO_RECUPERACION)
     .max(VIGENCIA_RECUPERACION_MAXIMA, RANGO_RECUPERACION)
     .default(VIGENCIA_RECUPERACION_POR_DEFECTO),
+  GOOGLE_CLIENT_ID: z.string().min(1, "GOOGLE_CLIENT_ID no puede estar vacío").optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(1, "GOOGLE_CLIENT_SECRET no puede estar vacío").optional(),
+  GOOGLE_URL_RETORNO: z
+    .string()
+    .refine(esUrlRetorno, "GOOGLE_URL_RETORNO debe ser una URL https sin parámetros (http solo en local)")
+    .optional(),
+  URL_APP_MOVIL: z
+    .string()
+    .refine(esUrlAppMovil, "URL_APP_MOVIL debe ser un enlace como com.empresa.app://acceso o https://…")
+    .optional(),
 });
+
+/** Cliente OAuth de Google (consola de Google Cloud, tipo "Aplicación web"). */
+export interface ConfiguracionGoogle {
+  clienteId: string;
+  secreto: string;
+  /** URL pública de /auth/google/retorno, tal como está registrada en Google. */
+  urlRetorno: string;
+}
 
 export interface Configuracion {
   urlBaseDatos: string;
@@ -123,6 +152,37 @@ export interface Configuracion {
   urlApp: string;
   /** Duración de un enlace de recuperación de contraseña. */
   vigenciaRecuperacionMinutos: number;
+  /** Acceso con Google; null lo desactiva. */
+  google: ConfiguracionGoogle | null;
+  /** Enlace que devuelve al APK tras entrar con Google; null si no hay app móvil. */
+  urlAppMovil: string | null;
+}
+
+type Entorno = z.infer<typeof esquemaEntorno>;
+
+/**
+ * Otra app instalada puede registrar el mismo esquema propio, pero no un App
+ * Link https verificado: en producción solo se admite este último.
+ */
+function enlaceAppMovil({ URL_APP: urlApp, URL_APP_MOVIL: urlAppMovil }: Entorno): string | null {
+  if (urlAppMovil && urlApp.startsWith("https://") && !urlAppMovil.startsWith("https://")) {
+    throw new Error("Configuración inválida: URL_APP_MOVIL debe ser un App Link https (esquema propio solo en local)");
+  }
+  return urlAppMovil ?? null;
+}
+
+/** Las tres variables de Google van juntas: con solo alguna, la API no arranca. */
+function configuracionGoogle(datos: Entorno): ConfiguracionGoogle | null {
+  const { GOOGLE_CLIENT_ID: clienteId, GOOGLE_CLIENT_SECRET: secreto, GOOGLE_URL_RETORNO: urlRetorno } = datos;
+  if (clienteId && secreto && urlRetorno) {
+    return { clienteId, secreto, urlRetorno };
+  }
+  if (clienteId || secreto || urlRetorno) {
+    throw new Error(
+      "Configuración inválida: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET y GOOGLE_URL_RETORNO van juntas o ninguna",
+    );
+  }
+  return null;
 }
 
 /**
@@ -149,5 +209,7 @@ export function cargarConfiguracion(entorno: Record<string, string | undefined>)
     correoRemitente: datos.CORREO_REMITENTE,
     urlApp: datos.URL_APP,
     vigenciaRecuperacionMinutos: datos.RECUPERACION_MINUTOS,
+    google: configuracionGoogle(datos),
+    urlAppMovil: enlaceAppMovil(datos),
   };
 }

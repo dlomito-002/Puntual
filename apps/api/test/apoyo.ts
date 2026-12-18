@@ -4,7 +4,10 @@ import pg from "pg";
 import { inject } from "vitest";
 import type { Configuracion } from "../src/configuracion/configuracion.js";
 import { crearApp, type OpcionesApp } from "../src/crear-app.js";
-import { NOMBRE_COOKIE_SESION } from "../src/autenticacion/token-sesion.js";
+import { nombreCookieSesion } from "../src/autenticacion/cookie-sesion.js";
+
+/** Las pruebas usan cookies seguras, como en producción. */
+export const NOMBRE_COOKIE_SESION = nombreCookieSesion(true);
 
 /** Límite alto por defecto: las pruebas comparten IP; el límite se prueba aparte. */
 export async function levantarApp(
@@ -25,6 +28,8 @@ export async function levantarApp(
     correoRemitente: "no-responder@carrousel.test",
     urlApp: "https://app.carrousel.test",
     vigenciaRecuperacionMinutos: 60,
+    google: null,
+    urlAppMovil: null,
     ...ajustes,
   };
   return crearApp(configuracion, opciones);

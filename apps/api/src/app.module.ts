@@ -21,6 +21,9 @@ import type { Configuracion } from "./configuracion/configuracion.js";
 import { CONFIGURACION } from "./configuracion/token.js";
 import { Cartero } from "./correo/cartero.js";
 import { TRANSPORTE_CORREO, type TransporteCorreo } from "./correo/correo.js";
+import { GoogleController } from "./google/google.controller.js";
+import { GoogleRepositorio } from "./google/google.repositorio.js";
+import { PROVEEDOR_GOOGLE, type ProveedorGoogle } from "./google/proveedor.js";
 import { SaludController } from "./salud/salud.controller.js";
 import { YoController } from "./yo/yo.controller.js";
 import { YoRepositorio } from "./yo/yo.repositorio.js";
@@ -32,10 +35,14 @@ export class AppModule implements OnApplicationShutdown {
     @Inject(Cartero) private readonly cartero: Cartero,
   ) {}
 
-  static con(configuracion: Configuracion, transporteCorreo: TransporteCorreo): DynamicModule {
+  static con(
+    configuracion: Configuracion,
+    transporteCorreo: TransporteCorreo,
+    proveedorGoogle: ProveedorGoogle | null,
+  ): DynamicModule {
     return {
       module: AppModule,
-      controllers: [SaludController, YoController, AutenticacionController, RecuperacionController],
+      controllers: [SaludController, YoController, AutenticacionController, RecuperacionController, GoogleController],
       providers: [
         { provide: CONFIGURACION, useValue: configuracion },
         { provide: BASE_DATOS, useValue: new BaseDatos(configuracion.urlBaseDatos) },
@@ -48,6 +55,8 @@ export class AppModule implements OnApplicationShutdown {
         RecuperacionRepositorio,
         { provide: TRANSPORTE_CORREO, useValue: transporteCorreo },
         Cartero,
+        { provide: PROVEEDOR_GOOGLE, useValue: proveedorGoogle },
+        GoogleRepositorio,
         YoRepositorio,
         { provide: APP_GUARD, useClass: GuardSesion },
         { provide: APP_FILTER, useClass: FiltroErrores },

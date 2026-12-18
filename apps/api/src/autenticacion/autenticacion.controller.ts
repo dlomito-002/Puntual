@@ -4,7 +4,7 @@ import { ErrorApi } from "../comun/error-api.js";
 import type { Configuracion } from "../configuracion/configuracion.js";
 import { CONFIGURACION } from "../configuracion/token.js";
 import { Contrasenas } from "./contrasenas.js";
-import { borrarCookieSesion, ponerCookieSesion } from "./cookie-sesion.js";
+import { borrarCookieSesion, leerCookieSesion, ponerCookieSesion } from "./cookie-sesion.js";
 import { CredencialCambiada, CuentasRepositorio } from "./cuentas.repositorio.js";
 import type { UsuarioAutenticado } from "./decidir-acceso.js";
 import { HashSesionActual, Publica, UsuarioActual } from "./decoradores.js";
@@ -12,7 +12,7 @@ import { esquemaCambioContrasena, esquemaLogin, esquemaRegistro, validar } from 
 import { LIMITADOR_INTENTOS, type LimitadorIntentos } from "./limitador-intentos.js";
 import { aEstadoPublico, type EstadoPublico, ResolutorSesion } from "./resolutor-sesion.js";
 import { SesionesRepositorio } from "./sesiones.repositorio.js";
-import { emitirToken, hashDelToken, NOMBRE_COOKIE_SESION } from "./token-sesion.js";
+import { emitirToken } from "./token-sesion.js";
 
 @Controller("auth")
 export class AutenticacionController {
@@ -74,7 +74,7 @@ export class AutenticacionController {
     }
     this.limitador.reiniciar(email);
 
-    await this.revocarCookieRecibida(peticion);
+    await this.sesiones.revocarCookie(leerCookieSesion(peticion, this.configuracion.cookieSegura));
     const token = emitirToken();
     const expiraEn = await this.cuentas
       .iniciarSesion(token.hash, credenciales.id, this.configuracion.vigenciaSesionHoras, hashVerificado)
@@ -94,7 +94,7 @@ export class AutenticacionController {
     @Req() peticion: FastifyRequest,
     @Res({ passthrough: true }) respuesta: FastifyReply,
   ): Promise<{ cerrada: true }> {
-    await this.revocarCookieRecibida(peticion);
+    await this.sesiones.revocarCookie(leerCookieSesion(peticion, this.configuracion.cookieSegura));
     borrarCookieSesion(respuesta, this.configuracion.cookieSegura);
     return { cerrada: true };
   }
@@ -103,7 +103,7 @@ export class AutenticacionController {
   @Publica()
   @Get("estado")
   async estado(@Req() peticion: FastifyRequest): Promise<EstadoPublico> {
-    return aEstadoPublico(await this.resolutor.resolver(peticion.cookies[NOMBRE_COOKIE_SESION]));
+    return aEstadoPublico(await this.resolutor.resolver(leerCookieSesion(peticion, this.configuracion.cookieSegura)));
   }
 
   /** A3: cambia la contraseña y cierra las demás sesiones de la cuenta. */
@@ -116,19 +116,15 @@ export class AutenticacionController {
   ): Promise<{ cambiada: true }> {
     const { actual, nueva } = validar(esquemaCambioContrasena, cuerpo);
     const hashGuardado = await this.cuentas.miContrasenaHash(usuario.id);
-    if (!(await this.contrasenas.verificar(hashGuardado, actual))) {
+    if (!(await this.contrasenas.verificar(hashGuardado, actual)) || !hashGuardado) {
       throw new ErrorApi(400, "CONTRASENA_INCORRECTA");
     }
-    await this.cuentas.cambiarMiContrasena(usuario.id, await this.contrasenas.hashear(nueva), hashSesion);
+    await this.cuentas
+      .cambiarMiContrasena(usuario.id, await this.contrasenas.hashear(nueva), hashSesion, hashGuardado)
+      .catch((error: unknown) => {
+        // La cuenta se recuperó mientras tanto: esta sesión ya no existe.
+        throw error instanceof CredencialCambiada ? new ErrorApi(401, "SESION_INVALIDA") : error;
+      });
     return { cambiada: true };
-  }
-
-  /** M3: una sesión anterior en el mismo navegador no queda viva tras entrar o salir. */
-  private async revocarCookieRecibida(peticion: FastifyRequest): Promise<void> {
-    const valor = peticion.cookies[NOMBRE_COOKIE_SESION];
-    const hash = valor ? hashDelToken(valor) : null;
-    if (hash) {
-      await this.sesiones.revocar(hash);
-    }
   }
 }

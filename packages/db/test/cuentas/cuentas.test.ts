@@ -253,7 +253,7 @@ describe("Cuentas de acceso (A1, A2, A3, RNF-08)", () => {
     const miHash = (usuario: string | null) =>
       comoApp(usuario, async (c) => (await c.query("SELECT app_mi_contrasena_hash() AS h")).rows[0]?.h);
     const cambiar = (usuario: string | null, nuevo: string, conservar: Buffer) =>
-      comoApp(usuario, (c) => c.query("SELECT app_cambiar_mi_contrasena($1, $2)", [nuevo, hashDe(conservar)]));
+      comoApp(usuario, (c) => c.query("SELECT app_cambiar_mi_contrasena($1, $2, $3)", [nuevo, hashDe(conservar), HASH]));
 
     it("A3: lee el hash solo de la cuenta en curso", async () => {
       const cuenta = (await crearCuenta(su, { contrasena_hash: HASH })).id;
@@ -272,13 +272,26 @@ describe("Cuentas de acceso (A1, A2, A3, RNF-08)", () => {
       }
 
       await comoAppConfirmando(cuenta, (c) =>
-        c.query("SELECT app_cambiar_mi_contrasena($1, $2)", [OTRO_HASH, hashDe(actual)]),
+        c.query("SELECT app_cambiar_mi_contrasena($1, $2, $3)", [OTRO_HASH, hashDe(actual), HASH]),
       );
 
       const { rows } = await su.query("SELECT contrasena_hash FROM cuenta WHERE id = $1", [cuenta]);
       expect(rows[0]?.contrasena_hash).toBe(OTRO_HASH);
       const vivas = await su.query("SELECT token_hash FROM sesion WHERE usuario_id = $1", [cuenta]);
       expect(vivas.rows.map((r: { token_hash: Buffer }) => r.token_hash)).toEqual([hashDe(actual)]);
+    });
+
+    it("A3: no cambia la contraseña si la sesión ya se cerró o la verificada ya no es la vigente", async () => {
+      const cuenta = (await crearCuenta(su, { contrasena_hash: HASH })).id;
+      const vencida = { ...violaCheck, constraint: "sesion_credencial_vigente" };
+      await expect(cambiar(cuenta, OTRO_HASH, randomBytes(32))).rejects.toMatchObject(vencida);
+
+      const token = randomBytes(32);
+      await comoAppConfirmando(null, (c) =>
+        c.query("SELECT app_sesion_crear($1, $2, '1 hour', $3)", [hashDe(token), cuenta, HASH]),
+      );
+      await su.query("UPDATE cuenta SET contrasena_hash = $1 WHERE id = $2", [OTRO_HASH, cuenta]);
+      await expect(cambiar(cuenta, HASH, token)).rejects.toMatchObject(vencida);
     });
 
     it("A3: sin identidad no se puede cambiar ninguna contraseña", async () => {
