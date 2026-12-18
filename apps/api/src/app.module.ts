@@ -1,13 +1,18 @@
 import { type DynamicModule, Inject, Module, type OnApplicationShutdown } from "@nestjs/common";
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
+import { AltasController } from "./altas/altas.controller.js";
+import { AltasRepositorio } from "./altas/altas.repositorio.js";
+import { SolicitarAltaController } from "./altas/solicitar-alta.controller.js";
 import { AutenticacionController } from "./autenticacion/autenticacion.controller.js";
 import { Contrasenas } from "./autenticacion/contrasenas.js";
 import { CuentasRepositorio } from "./autenticacion/cuentas.repositorio.js";
 import { GuardSesion } from "./autenticacion/guard-sesion.js";
 import {
+  CODIGOS_EMPRESA_FALLIDOS,
   ENLACES_RECUPERACION_POR_VENTANA,
   INVITACIONES_POR_ADMIN,
   INVITACIONES_POR_CORREO,
+  LIMITADOR_CODIGOS_EMPRESA,
   LIMITADOR_INTENTOS,
   LIMITADOR_INVITACIONES_ADMIN,
   LIMITADOR_INVITACIONES_CORREO,
@@ -32,6 +37,7 @@ import { PROVEEDOR_GOOGLE, type ProveedorGoogle } from "./google/proveedor.js";
 import { AceptarInvitacionController } from "./invitaciones/aceptar-invitacion.controller.js";
 import { InvitacionesController } from "./invitaciones/invitaciones.controller.js";
 import { InvitacionesRepositorio } from "./invitaciones/invitaciones.repositorio.js";
+import { PuestosController } from "./puestos/puestos.controller.js";
 import { SaludController } from "./salud/salud.controller.js";
 import { YoController } from "./yo/yo.controller.js";
 import { YoRepositorio } from "./yo/yo.repositorio.js";
@@ -50,7 +56,19 @@ export class AppModule implements OnApplicationShutdown {
   ): DynamicModule {
     return {
       module: AppModule,
-      controllers: [SaludController, YoController, AutenticacionController, RecuperacionController, GoogleController, InvitacionesController, AceptarInvitacionController, CentrosController],
+      controllers: [
+        SaludController,
+        YoController,
+        AutenticacionController,
+        RecuperacionController,
+        GoogleController,
+        InvitacionesController,
+        AceptarInvitacionController,
+        CentrosController,
+        PuestosController,
+        SolicitarAltaController,
+        AltasController,
+      ],
       providers: [
         { provide: CONFIGURACION, useValue: configuracion },
         { provide: BASE_DATOS, useValue: new BaseDatos(configuracion.urlBaseDatos) },
@@ -68,6 +86,8 @@ export class AppModule implements OnApplicationShutdown {
         { provide: LIMITADOR_INVITACIONES_CORREO, useValue: new LimitadorIntentos(INVITACIONES_POR_CORREO) },
         { provide: LIMITADOR_INVITACIONES_ADMIN, useValue: new LimitadorIntentos(INVITACIONES_POR_ADMIN) },
         InvitacionesRepositorio,
+        { provide: LIMITADOR_CODIGOS_EMPRESA, useValue: new LimitadorIntentos(CODIGOS_EMPRESA_FALLIDOS) },
+        AltasRepositorio,
         YoRepositorio,
         { provide: APP_GUARD, useClass: GuardSesion },
         { provide: APP_FILTER, useClass: FiltroErrores },

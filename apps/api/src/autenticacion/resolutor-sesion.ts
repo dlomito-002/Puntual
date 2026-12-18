@@ -9,7 +9,7 @@ type Permiso = Extract<DecisionAcceso, { tipo: "permitir" }>;
 export type ResolucionSesion =
   | { tipo: "sin_cookie" }
   | { tipo: "invalida" }
-  | { tipo: "denegada"; hash: Buffer; estado: EstadoAcceso; decision: Denegacion }
+  | { tipo: "denegada"; hash: Buffer; cuentaId: string; estado: EstadoAcceso; decision: Denegacion }
   | { tipo: "permitida"; hash: Buffer; usuario: Permiso["usuario"] };
 
 /**
@@ -25,8 +25,25 @@ export class ResolutorSesion {
       return { tipo: "sin_cookie" };
     }
     const hash = hashDelToken(valorCookie);
-    const sesion = hash ? await this.sesiones.validar(hash) : null;
-    if (!hash || !sesion) {
+    if (!hash) {
+      return { tipo: "invalida" };
+    }
+    const resolucion = await this.contrastar(hash);
+    if (resolucion.tipo !== "denegada" || !resolucion.decision.revocarSesion) {
+      return resolucion;
+    }
+    // La sesión y el perfil se leen por separado: si el alta se aprobó entre
+    // ambas lecturas (A4), la sesión ya está al día. Se mira otra vez antes de revocar.
+    const segunda = await this.contrastar(hash);
+    if (segunda.tipo === "denegada" && segunda.decision.revocarSesion) {
+      await this.sesiones.revocar(hash);
+    }
+    return segunda;
+  }
+
+  private async contrastar(hash: Buffer): Promise<ResolucionSesion> {
+    const sesion = await this.sesiones.validar(hash);
+    if (!sesion) {
       return { tipo: "invalida" };
     }
 
@@ -35,10 +52,7 @@ export class ResolutorSesion {
     if (decision.tipo === "permitir") {
       return { tipo: "permitida", hash, usuario: decision.usuario };
     }
-    if (decision.revocarSesion) {
-      await this.sesiones.revocar(hash);
-    }
-    return { tipo: "denegada", hash, estado, decision };
+    return { tipo: "denegada", hash, cuentaId: sesion.usuarioId, estado, decision };
   }
 }
 

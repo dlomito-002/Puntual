@@ -25,7 +25,10 @@ export const email = z
 export const contrasenaNueva = z.string().min(CONTRASENA_MINIMA).max(CONTRASENA_MAXIMA);
 const contrasenaExistente = z.string().min(1).max(CONTRASENA_MAXIMA);
 
-export const nombrePersona = z.string().trim().min(1).max(NOMBRE_MAXIMO);
+/** Texto recortado, no vacío y sin caracteres de control (Postgres rechaza el nulo con un error interno). */
+export const textoDeUnaLinea = (maximo: number) => z.string().trim().min(1).max(maximo).regex(/^\P{Cc}*$/u);
+
+export const nombrePersona = textoDeUnaLinea(NOMBRE_MAXIMO);
 
 export const esquemaRegistro = z.strictObject({
   email,

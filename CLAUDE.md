@@ -61,6 +61,12 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
   - Al aceptar se vuelve a exigir que quien invitó sea admin activo, de una empresa activa y con ese centro en su subárbol (`admin_alcanza_centro`).
   - `POST /invitaciones` espera al correo (`Cartero.enviar`); si no sale, anula la invitación y responde `CORREO_NO_ENVIADO`.
   - La app no puede leer `invitacion.token_hash` (permisos por columna).
+- **Altas con código de empresa (A4/C2, 2e):** `registro_pendiente` guarda la solicitud; el perfil nace al aprobarla, siempre como `empleado`.
+  - Las rutas con `@AdmiteSinPerfil()` aceptan una sesión sin perfil y usan `@CuentaActual()`. Solo lo lleva `/auth/alta`.
+  - Una pendiente por cuenta: enviar otra la sustituye (con otro id, para que nadie apruebe algo que cambió). Las rechazadas se conservan.
+  - `app_alta_solicitar` exige que la sesión siga viva con la cuenta bloqueada. Al verificar o cambiar el correo de la cuenta se descarta lo no aprobado: pudo pedirlo quien la registró antes.
+  - Al aprobar se completan las sesiones que no tenían perfil, así que la persona entra sin volver a iniciar sesión. `ResolutorSesion` mira dos veces antes de revocar una sesión obsoleta, por si la aprobación cae entre sus dos lecturas.
+  - El correo puede estar sin verificar; la bandeja lo indica (`emailVerificado`) y decide el admin.
 - **Rutas de admin:** `@AdminActual()` da el usuario o responde 403. La base de datos lo comprueba igualmente.
 - **Orden de bloqueo:** las funciones que tocan una cuenta y lo que cuelga de ella bloquean primero la fila de `cuenta`.
 
