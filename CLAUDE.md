@@ -73,6 +73,15 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - **Rutas de admin:** `@AdminActual()` da el usuario o responde 403. La base de datos lo comprueba igualmente.
 - **Orden de bloqueo:** las funciones que tocan una cuenta y lo que cuelga de ella bloquean primero la fila de `cuenta`.
 
+### Jornadas (3a)
+- `jornada` solo se escribe con `app_jornada_entrar` y `app_jornada_salir`. El cliente envía la posición y, al entrar, el parque; la persona, la hora (`clock_timestamp()` tras el bloqueo) y la geocerca (`dentro_de_geocerca`, distancia esférica) los pone la base de datos.
+- Un marcaje fuera de la geocerca se acepta y queda señalado. La salida vale con la geocerca actual o con la copiada al entrar (RN-14), sin mirar el alcance ni si el parque sigue activo (RN-17).
+- Orden de bloqueo: primero la fila de `perfil` de quien marca, después `jornada` y `parque`.
+- `app_personas_en_alcance()` es la regla de lectura «propio o subárbol». Úsala en las tablas que cuelgan de una persona como `empleado_id IN (SELECT app_personas_en_alcance())`: así se calcula una vez por consulta.
+- Hay un tope de entradas por persona (en memoria); nunca se limita la salida.
+- El nombre del parque de una jornada se lee con `app_jornada_parque(id)`: el parque puede haber salido del alcance.
+- Las jornadas no se borran (RNF-09).
+
 ## Migraciones (`packages/db/migrations`)
 - SQL plano de node-pg-migrate, con las secciones `-- Up Migration` y `-- Down Migration`. El nombre sigue el patrón `AAAAMMDDhhmmss_tema.sql`.
 - **Nunca edites una migración ya publicada.** Cada cambio va en una migración nueva, y su Down debe restaurar el estado anterior exacto.
