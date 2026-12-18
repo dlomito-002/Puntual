@@ -66,6 +66,14 @@ dd {
   outline-offset: 2px;
 }
 
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .pila,
 form,
 section,
@@ -114,7 +122,8 @@ section,
 .opciones legend {
   font-weight: 600;
 }
-.campo input {
+.campo input,
+.campo select {
   min-height: 3rem;
   padding: 0.5rem 0.8rem;
   border: 1px solid var(--borde);
@@ -234,6 +243,86 @@ section,
 }
 .datos dt {
   color: var(--texto-suave);
+}
+
+.jornada-actual {
+  padding: 1.1rem;
+  border-radius: var(--radio);
+  background: var(--superficie);
+  box-shadow: inset 0 0 0 1px var(--linea);
+}
+.transcurrido {
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.horas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.6rem, 1fr));
+  gap: 0.75rem;
+}
+.horas dt {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+.horas dd {
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.marcajes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.marcajes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--linea);
+  font-variant-numeric: tabular-nums;
+}
+.marcajes li > span {
+  white-space: nowrap;
+}
+.marcajes div {
+  display: flex;
+  flex-direction: column;
+}
+.fuera {
+  color: var(--error);
+  font-size: 0.9rem;
+}
+
+.croquis {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+}
+.croquis svg {
+  width: 100%;
+  max-width: 15rem;
+  margin: 0 auto;
+  border-radius: var(--radio);
+  background: var(--superficie);
+  box-shadow: inset 0 0 0 1px var(--linea);
+}
+.croquis-geocerca {
+  fill: var(--exito-fondo);
+  stroke: var(--acento);
+  stroke-width: 2;
+}
+.croquis-precision {
+  fill: var(--texto);
+  opacity: 0.12;
+}
+.croquis-persona {
+  fill: var(--texto);
+  stroke: var(--superficie);
+  stroke-width: 2;
 }
 
 .cargando {

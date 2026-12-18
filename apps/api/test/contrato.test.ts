@@ -6,7 +6,10 @@ import {
   esquemaInvitacionRecibida,
   esquemaMiAlta,
   esquemaMiPerfil,
+  esquemaJornada,
   esquemaMiSolicitud,
+  esquemaParques,
+  esquemaResumen,
 } from "@carrousel/esquemas";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import type pg from "pg";
@@ -131,5 +134,24 @@ describe("RNF-22: las respuestas reales cumplen los esquemas que usa la app", ()
     expect(
       await pedir(esquemaEstado, "POST", "/auth/invitacion/aceptar", { cuerpo: { token, contrasena: CONTRASENA } }),
     ).toEqual({ estado: "activo", rol: "empleado" });
+  });
+
+  it("parques, marcajes y resumen de horas (B1 y B2)", async () => {
+    const { rows } = await su.query<{ id: string }>(
+      `INSERT INTO parque (empresa_id, codigo, nombre, latitud, longitud, centro_costo_id)
+       VALUES ($1, $2, 'Parque Central', 14.6349, -90.5069, $3) RETURNING id`,
+      [equipo.empresa, `PQ-${randomUUID().slice(0, 8)}`, equipo.rama],
+    );
+    const parqueId = rows[0]?.id;
+    const cookie = await crearSesion(su, equipo.empleado);
+    const [parque] = await pedir(esquemaParques, "GET", "/parques", { cookie });
+    expect(parque).toMatchObject({ id: parqueId, latitud: 14.6349, longitud: -90.5069 });
+
+    const posicion = { latitud: 14.6349, longitud: -90.5069, precisionMetros: 10 };
+    const entrada = await pedir(esquemaJornada, "POST", "/jornadas/entrada", { cookie, cuerpo: { parqueId, ...posicion } });
+    expect((await pedir(esquemaResumen, "GET", "/jornadas/resumen", { cookie })).actual).toEqual(entrada);
+    const salida = await pedir(esquemaJornada, "POST", "/jornadas/salida", { cookie, cuerpo: posicion });
+    expect(salida.salidaEn).toBeInstanceOf(Date);
+    expect((await pedir(esquemaResumen, "GET", "/jornadas/resumen", { cookie })).ultimas).toEqual([salida]);
   });
 });

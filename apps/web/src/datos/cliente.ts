@@ -3,6 +3,8 @@ import { z } from "zod";
 
 export const RUTA_API = "/api";
 
+/** Con mala cobertura una petición puede quedarse colgada. */
+const ESPERA_MAXIMA_MS = 20_000;
 const MENSAJE_SIN_CONEXION = "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.";
 
 const esquemaRespuesta = z.discriminatedUnion("ok", [
@@ -51,6 +53,7 @@ export async function pedir<E extends z.ZodType>(
   const respuesta = await fetch(`${RUTA_API}${ruta}`, {
     method: metodo,
     cache: "no-store",
+    signal: AbortSignal.timeout(ESPERA_MAXIMA_MS),
     ...(cuerpo ? { headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) } : {}),
   }).catch(() => {
     throw new ErrorServidor("SIN_CONEXION", MENSAJE_SIN_CONEXION);

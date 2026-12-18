@@ -105,6 +105,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@carrousel/dominio':
+        specifier: workspace:*
+        version: link:../../packages/dominio
       '@carrousel/esquemas':
         specifier: workspace:*
         version: link:../../packages/esquemas

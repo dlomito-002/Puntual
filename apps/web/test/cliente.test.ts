@@ -18,6 +18,18 @@ describe("Cliente de la API", () => {
     await expect(pedir(esquema, "GET", "/algo")).rejects.toMatchObject({ codigo: "SIN_PERMISO", message: "No." });
   });
 
+  it("no espera para siempre a una conexión colgada", async () => {
+    const reloj = new AbortController();
+    const limite = vi.spyOn(AbortSignal, "timeout").mockReturnValue(reloj.signal);
+    vi.stubGlobal("fetch", (_url: string, { signal }: RequestInit) =>
+      new Promise((_bien, mal) => signal?.addEventListener("abort", () => mal(new Error("agotado")))),
+    );
+    const colgada = pedir(esquema, "GET", "/algo");
+    reloj.abort();
+    await expect(colgada).rejects.toMatchObject({ codigo: "SIN_CONEXION" });
+    limite.mockRestore();
+  });
+
   it.each([
     ["no hay red", () => Promise.reject(new TypeError("Failed to fetch")), "SIN_CONEXION"],
     ["responde un proxy con HTML", () => Promise.resolve(new Response("<html>", { status: 502 })), "SIN_CONEXION"],
