@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@carrousel/dominio": "workspace:*",
+    "@carrousel/esquemas": "workspace:*",
     "@fastify/cookie": "^11.1.6",
     "@fastify/rate-limit": "^11.3.0",
     "@nestjs/common": "^12.7.2",

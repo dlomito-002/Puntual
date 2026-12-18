@@ -57,6 +57,13 @@ export class GoogleController {
     @Inject(Cartero) private readonly cartero: Cartero,
   ) {}
 
+  /** Para que la app muestre el botón solo si funciona. */
+  @Publica()
+  @Get("disponible")
+  disponible(): { disponible: boolean } {
+    return { disponible: this.proveedor !== null };
+  }
+
   /** Envía a la página de Google. */
   @Publica()
   @Get()

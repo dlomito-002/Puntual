@@ -16,13 +16,27 @@ import { ProveedorGoogleOidc } from "./google/proveedor-oidc.js";
 /** Límite general por IP y minuto; /auth usa el de la configuración (fuerza bruta). */
 const LIMITE_GENERAL_POR_MINUTO = 300;
 const PREFIJO_AUTH = "/auth/";
+/**
+ * Lo que la app pide al abrirse y al salir. No prueba credenciales (el token de
+ * sesión son 256 bits) y muchas personas comparten IP en un parque: al acabar
+ * el turno todas deben poder cerrar sesión.
+ */
+const AUTH_SIN_LIMITE_ESTRICTO = new Set([
+  "GET /auth/estado",
+  "GET /auth/alta",
+  "GET /auth/google/disponible",
+  "POST /auth/logout",
+]);
 
 /**
  * Ruta registrada que atendió la petición (p. ej. "/auth/login"), no la URL
  * tal como llegó: así "/%61uth/login" cuenta igual que "/auth/login" (H1).
  */
 const rutaDe = (peticion: FastifyRequest): string | undefined => peticion.routeOptions.url;
-const esAuth = (peticion: FastifyRequest): boolean => rutaDe(peticion)?.startsWith(PREFIJO_AUTH) ?? false;
+const esAuth = (peticion: FastifyRequest): boolean => {
+  const ruta = rutaDe(peticion) ?? "";
+  return ruta.startsWith(PREFIJO_AUTH) && !AUTH_SIN_LIMITE_ESTRICTO.has(`${peticion.method} ${ruta}`);
+};
 
 export interface OpcionesApp {
   /** Sustituye al SMTP de la configuración (pruebas). */

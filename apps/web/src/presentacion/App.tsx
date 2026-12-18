@@ -1,0 +1,78 @@
+import { Navigate, Route, Routes } from "react-router";
+import { Acceso } from "./acceso/Acceso.js";
+import { Alta } from "./acceso/Alta.js";
+import { Bloqueado } from "./acceso/Bloqueado.js";
+import { ConfirmarCorreo } from "./acceso/ConfirmarCorreo.js";
+import { Invitacion } from "./acceso/Invitacion.js";
+import { Recuperar } from "./acceso/Recuperar.js";
+import { Registro } from "./acceso/Registro.js";
+import { Restablecer } from "./acceso/Restablecer.js";
+import { Armazon } from "./Armazon.js";
+import { Cargando, FalloDeCarga } from "./componentes/Cargando.js";
+import { PaginaSimple } from "./componentes/PaginaSimple.js";
+import { useEstado } from "./consultas.js";
+import { Perfil } from "./cuenta/Perfil.js";
+import { Inicio } from "./inicio/Inicio.js";
+import { RUTAS } from "./rutas.js";
+import { useTokenCorreo } from "./useTokenDelEnlace.js";
+
+/** Los enlaces de correo que no dependen de la sesión van aparte. */
+export const App = () => (
+  <Routes>
+    <Route path={RUTAS.invitacion} element={<Invitacion />} />
+    <Route path={RUTAS.restablecer} element={<Restablecer />} />
+    <Route path="*" element={<SegunEstado />} />
+  </Routes>
+);
+
+/** A5: el servidor dice en qué situación está la persona y la app muestra lo que corresponde. */
+function SegunEstado() {
+  const estado = useEstado();
+  const { token, olvidar } = useTokenCorreo();
+
+  if (estado.isPending) {
+    return <Cargando />;
+  }
+  if (!estado.data) {
+    return (
+      <PaginaSimple titulo="No se pudo abrir la app">
+        <FalloDeCarga error={estado.error} reintentar={() => void estado.refetch()} />
+      </PaginaSimple>
+    );
+  }
+  switch (estado.data.estado) {
+    case "sin_sesion":
+      return (
+        <Routes>
+          <Route path={RUTAS.acceso} element={<Acceso confirmandoCorreo={token !== null} />} />
+          <Route path={RUTAS.registro} element={<Registro />} />
+          <Route path={RUTAS.recuperar} element={<Recuperar />} />
+          <Route path="*" element={<Navigate to={RUTAS.acceso} replace />} />
+        </Routes>
+      );
+    case "perfil_inactivo":
+    case "empresa_inactiva":
+      return <Bloqueado motivo={estado.data.estado} />;
+    case "sin_perfil":
+      return token === null ? (
+        <Routes>
+          <Route path={RUTAS.inicio} element={<Alta />} />
+          <Route path="*" element={<Navigate to={RUTAS.inicio} replace />} />
+        </Routes>
+      ) : (
+        <ConfirmarCorreo token={token} alTerminar={olvidar} />
+      );
+    case "activo":
+      return token === null ? (
+        <Routes>
+          <Route element={<Armazon />}>
+            <Route path={RUTAS.inicio} element={<Inicio />} />
+            <Route path={RUTAS.perfil} element={<Perfil />} />
+          </Route>
+          <Route path="*" element={<Navigate to={RUTAS.inicio} replace />} />
+        </Routes>
+      ) : (
+        <ConfirmarCorreo token={token} alTerminar={olvidar} />
+      );
+  }
+}

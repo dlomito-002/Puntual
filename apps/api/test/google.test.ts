@@ -93,7 +93,12 @@ describe("Entrar con Google (A1, RNF-08)", () => {
   }
 
   describe("Desde la web", () => {
-    it("RNF-08: envía a Google y guarda el acceso en una cookie HttpOnly breve", async () => {
+    it("dice a la app que Google está disponible", async () => {
+    const r = await app.inject({ method: "GET", url: "/auth/google/disponible" });
+    expect(r.json()).toEqual({ ok: true, datos: { disponible: true } });
+  });
+
+  it("RNF-08: envía a Google y guarda el acceso en una cookie HttpOnly breve", async () => {
       const r = await get("/auth/google");
       expect(r.statusCode).toBe(302);
       expect(r.headers).toMatchObject({ location: URL_GOOGLE, "cache-control": "no-store", "referrer-policy": "no-referrer" });

@@ -18,7 +18,9 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 ## Estructura
 - `packages/dominio`: reglas puras, sin I/O. El lint prohíbe importar cualquier cosa que no sea relativa (RNF-19).
 - `packages/db`: migraciones SQL, RLS y arnés de pruebas (`@carrousel/db/pruebas`).
+- `packages/esquemas`: contrato entre la API y la web (respuestas en Zod, códigos de error y límites compartidos).
 - `apps/api`: NestJS 12 (ESM) + Fastify.
+- `apps/web`: React 19 + Vite + TanStack Query + React Router.
 
 ## Modelo de seguridad (no romper)
 - **RN-01:** toda relación entre entidades lleva una FK compuesta `(empresa_id, x_id) → (empresa_id, id)`.
@@ -107,6 +109,18 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - El guard de sesión es global y está cerrado por defecto. Las rutas públicas llevan `@Publica()`, y el usuario se obtiene con `@UsuarioActual()`.
 - Los repositorios usan `BaseDatos.enTransaccion(usuarioId, fn)`; nunca abras consultas fuera de una transacción con contexto.
 - Valida la entrada con Zod en el borde. La configuración se lee solo en `cargarConfiguracion`.
+
+## Convenciones de la web
+- Capas (RNF-19, las vigila el lint): `src/datos` habla con la API y no conoce React; `src/presentacion` nunca usa `fetch` ni Zod. Los cálculos van en `packages/dominio`.
+- La web llama a la API en `/api` de su mismo origen (proxy). `pedir` valida cada respuesta y convierte cualquier fallo en `ErrorServidor`, cuyo mensaje se puede mostrar.
+- **Contrato (RNF-22):** si la web usa un campo nuevo, añádelo a `packages/esquemas` y compruébalo en `apps/api/test/contrato.test.ts`.
+- `App.tsx` decide la pantalla con `GET /auth/estado` (A5). Un error de sesión o de permisos en cualquier consulta vuelve a pedir ese estado.
+- Al entrar o salir usa `useFijarEstado`: borra lo cargado para la persona anterior.
+- Los tokens de los correos se leen del fragmento y se borran de la URL (`useTokenDelEnlace`). Solo el de confirmar el correo pasa por `sessionStorage`, porque hay que iniciar sesión antes.
+- De la URL nunca se muestran textos, solo códigos conocidos (`#error=`).
+- La política de contenido prohíbe scripts, estilos y recursos externos. Si hace falta uno, se decide antes de abrirla.
+- Lo que la app pide al abrirse y al salir (`AUTH_SIN_LIMITE_ESTRICTO` en `crear-app.ts`) usa el límite general por IP: una cuadrilla comparte wifi.
+- Pruebas: `simularApi` y `abrir` en `apps/web/test/apoyo.tsx`; se busca por rol y etiqueta, como lo haría una persona.
 
 ## Git
 - Una rama por fase o subfase (`fase-2a-…`). Los PRs van apilados: la base de cada uno es la rama anterior.
