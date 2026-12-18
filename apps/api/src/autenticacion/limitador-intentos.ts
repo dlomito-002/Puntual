@@ -15,6 +15,10 @@ export const LIMITADOR_INVITACIONES_ADMIN = Symbol("LIMITADOR_INVITACIONES_ADMIN
 export const INVITACIONES_POR_CORREO = 3;
 export const INVITACIONES_POR_ADMIN = 100;
 
+/** Códigos de empresa que no valen, por cuenta (A4): evita tantear cuáles existen. */
+export const LIMITADOR_CODIGOS_EMPRESA = Symbol("LIMITADOR_CODIGOS_EMPRESA");
+export const CODIGOS_EMPRESA_FALLIDOS = 10;
+
 /** Ventana de bloqueo tras agotar los intentos. */
 export const VENTANA_BLOQUEO_MS = 15 * 60 * 1000;
 /** Tope de claves en memoria, para que un ataque con correos aleatorios no la agote. */

@@ -5,7 +5,7 @@ import { ErrorApi } from "../comun/error-api.js";
 import type { Configuracion } from "../configuracion/configuracion.js";
 import { CONFIGURACION } from "../configuracion/token.js";
 import { leerCookieSesion } from "./cookie-sesion.js";
-import { CLAVE_PUBLICA } from "./decoradores.js";
+import { CLAVE_PUBLICA, CLAVE_SIN_PERFIL } from "./decoradores.js";
 import { ResolutorSesion } from "./resolutor-sesion.js";
 
 /**
@@ -24,11 +24,7 @@ export class GuardSesion implements CanActivate {
   ) {}
 
   async canActivate(contexto: ExecutionContext): Promise<boolean> {
-    const esPublica = this.reflector.getAllAndOverride<boolean | undefined>(CLAVE_PUBLICA, [
-      contexto.getHandler(),
-      contexto.getClass(),
-    ]);
-    if (esPublica) {
+    if (this.tieneMarca(contexto, CLAVE_PUBLICA)) {
       return true;
     }
 
@@ -40,11 +36,21 @@ export class GuardSesion implements CanActivate {
       case "invalida":
         throw new ErrorApi(401, "SESION_INVALIDA");
       case "denegada":
+        if (resolucion.decision.codigo === "SIN_PERFIL" && this.tieneMarca(contexto, CLAVE_SIN_PERFIL)) {
+          peticion.cuentaId = resolucion.cuentaId;
+          peticion.hashSesion = resolucion.hash;
+          return true;
+        }
         throw new ErrorApi(resolucion.decision.estadoHttp, resolucion.decision.codigo);
       case "permitida":
         peticion.usuario = resolucion.usuario;
+        peticion.cuentaId = resolucion.usuario.id;
         peticion.hashSesion = resolucion.hash;
         return true;
     }
+  }
+
+  private tieneMarca(contexto: ExecutionContext, clave: string): boolean {
+    return this.reflector.getAllAndOverride<boolean | undefined>(clave, [contexto.getHandler(), contexto.getClass()]) === true;
   }
 }
