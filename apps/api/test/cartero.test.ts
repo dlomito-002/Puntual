@@ -50,6 +50,7 @@ describe("Cartero: envío de correos en segundo plano", () => {
 
     expect(transporte.enviados).toBe(ENVIOS_SIMULTANEOS_MAXIMOS);
     expect(aviso).toHaveBeenCalledTimes(1);
+    expect(await cartero.enviar(MENSAJE)).toBe(false);
     transporte.liberar();
     await cartero.vaciar();
 

@@ -35,4 +35,16 @@ describe("LimitadorIntentos (H2)", () => {
     expect(limitador.estaBloqueada("c0")).toBe(false);
     expect(limitador.estaBloqueada("c100000")).toBe(true);
   });
+
+  it("un intento devuelto deja de contar, sin bajar de cero", () => {
+    const limitador = new LimitadorIntentos(1);
+    limitador.descontar("a");
+    limitador.registrarFallo("a");
+    expect(limitador.estaBloqueada("a")).toBe(true);
+    limitador.descontar("a");
+    limitador.descontar("a");
+    expect(limitador.estaBloqueada("a")).toBe(false);
+    limitador.registrarFallo("a");
+    expect(limitador.estaBloqueada("a")).toBe(true);
+  });
 });

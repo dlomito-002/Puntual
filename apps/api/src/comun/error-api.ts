@@ -11,6 +11,12 @@ export const CODIGOS_ERROR = {
   CREDENCIALES_INVALIDAS: "El correo o la contraseña no son correctos.",
   CORREO_EN_USO: "Ya existe una cuenta con ese correo. Inicia sesión o recupera tu contraseña.",
   CONTRASENA_INCORRECTA: "La contraseña actual no es correcta.",
+  CONTRASENA_REQUERIDA: "Elige una contraseña para activar tu acceso.",
+  SIN_PERMISO: "No tienes permiso para hacer esto.",
+  CENTRO_NO_PERMITIDO: "El centro de costo no está dentro de tu alcance.",
+  PERFIL_EXISTENTE: "Ese correo ya pertenece a una persona registrada.",
+  CORREO_NO_ENVIADO: "No se pudo enviar el correo, así que la invitación no se creó. Inténtalo de nuevo.",
+  DEMASIADAS_INVITACIONES: "Demasiadas invitaciones seguidas. Espera unos minutos e inténtalo de nuevo.",
   ENLACE_INVALIDO: "El enlace no es válido o caducó. Pide uno nuevo.",
   // Los GOOGLE_* llegan en la redirección (#error=CODIGO), no en un cuerpo JSON.
   GOOGLE_CANCELADO: "Cancelaste el acceso con Google.",

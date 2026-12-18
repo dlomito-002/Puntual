@@ -10,7 +10,7 @@ const NOMBRE_MAXIMO = 160;
 /** Corte previo a la normalización, para no procesar textos enormes. */
 const EMAIL_MAXIMO_BRUTO = 320;
 
-const email = z
+export const email = z
   .string()
   .max(EMAIL_MAXIMO_BRUTO)
   .transform((valor, ctx) => {
@@ -22,13 +22,15 @@ const email = z
     return resultado.email;
   });
 
-const contrasenaNueva = z.string().min(CONTRASENA_MINIMA).max(CONTRASENA_MAXIMA);
+export const contrasenaNueva = z.string().min(CONTRASENA_MINIMA).max(CONTRASENA_MAXIMA);
 const contrasenaExistente = z.string().min(1).max(CONTRASENA_MAXIMA);
+
+export const nombrePersona = z.string().trim().min(1).max(NOMBRE_MAXIMO);
 
 export const esquemaRegistro = z.strictObject({
   email,
   contrasena: contrasenaNueva,
-  nombre: z.string().trim().min(1).max(NOMBRE_MAXIMO),
+  nombre: nombrePersona,
 });
 
 export const esquemaLogin = z.strictObject({ email, contrasena: contrasenaExistente });
@@ -38,7 +40,7 @@ export const esquemaCambioContrasena = z.strictObject({ actual: contrasenaExiste
 export const esquemaPedirRecuperacion = z.strictObject({ email });
 
 /** Token del enlace: 32 bytes en base64url, sin relleno. */
-const tokenEnlace = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+export const tokenEnlace = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 
 export const esquemaConfirmarRecuperacion = z.strictObject({ token: tokenEnlace, contrasena: contrasenaNueva });
 

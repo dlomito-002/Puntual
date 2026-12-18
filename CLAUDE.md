@@ -56,6 +56,12 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
   - Riesgo aceptado: quien se haga con un dominio caducado puede entrar en las cuentas de ese dominio, igual que con la recuperación por correo.
   - Web: `GET /auth/google` → Google → `GET /auth/google/retorno` → `URL_APP/` con la cookie, o `URL_APP/acceso#error=CODIGO`.
   - APK: Google no permite entrar en un webview. La app abre `/auth/google?destino=app&reto=<S256>` en el navegador del sistema, recibe `URL_APP_MOVIL#codigo=…` (2 minutos, un solo uso) y lo canjea en `POST /auth/google/canje` con su `verificador`.
+- **Invitaciones (C3, 2d):** `invitacion` es solo una fila pendiente; la cuenta y el perfil se crean juntos al aceptar, así que un fallo nunca deja una cuenta huérfana.
+  - Aceptar (`POST /auth/invitacion/aceptar`) prueba la posesión del correo, como la recuperación: si la cuenta no estaba verificada exige contraseña y expulsa a quien la registró antes. El enlace dura 3 días.
+  - Al aceptar se vuelve a exigir que quien invitó sea admin activo, de una empresa activa y con ese centro en su subárbol (`admin_alcanza_centro`).
+  - `POST /invitaciones` espera al correo (`Cartero.enviar`); si no sale, anula la invitación y responde `CORREO_NO_ENVIADO`.
+  - La app no puede leer `invitacion.token_hash` (permisos por columna).
+- **Rutas de admin:** `@AdminActual()` da el usuario o responde 403. La base de datos lo comprueba igualmente.
 - **Orden de bloqueo:** las funciones que tocan una cuenta y lo que cuelga de ella bloquean primero la fila de `cuenta`.
 
 ## Migraciones (`packages/db/migrations`)
