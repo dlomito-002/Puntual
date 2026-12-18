@@ -9,6 +9,11 @@ export const LIMITADOR_INTENTOS = Symbol("LIMITADOR_INTENTOS");
 export const LIMITADOR_RECUPERACION = Symbol("LIMITADOR_RECUPERACION");
 /** Enlaces por correo y ventana. */
 export const ENLACES_RECUPERACION_POR_VENTANA = 3;
+/** Invitaciones enviadas (C3), por destinatario y por admin: evita usar la API para enviar correo masivo. */
+export const LIMITADOR_INVITACIONES_CORREO = Symbol("LIMITADOR_INVITACIONES_CORREO");
+export const LIMITADOR_INVITACIONES_ADMIN = Symbol("LIMITADOR_INVITACIONES_ADMIN");
+export const INVITACIONES_POR_CORREO = 3;
+export const INVITACIONES_POR_ADMIN = 100;
 
 /** Ventana de bloqueo tras agotar los intentos. */
 export const VENTANA_BLOQUEO_MS = 15 * 60 * 1000;
@@ -39,6 +44,14 @@ export class LimitadorIntentos {
     this.registros.delete(clave);
     this.registros.set(clave, { fallos: (registro?.fallos ?? 0) + 1, desde: registro?.desde ?? this.ahora() });
     this.acotar();
+  }
+
+  /** Devuelve un intento reservado que al final no cuenta. */
+  descontar(clave: string): void {
+    const registro = this.vigente(clave);
+    if (registro && registro.fallos > 0) {
+      this.registros.set(clave, { ...registro, fallos: registro.fallos - 1 });
+    }
   }
 
   reiniciar(clave: string): void {

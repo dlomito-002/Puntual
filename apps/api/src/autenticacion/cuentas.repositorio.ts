@@ -1,8 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { BASE_DATOS, type BaseDatos, type Consultor } from "../base-datos/base-datos.js";
-
-const VIOLACION_UNICA = "23505";
-const VIOLACION_CHECK = "23514";
+import { codigoDe, reglaIncumplida, VIOLACION_CHECK, VIOLACION_UNICA } from "../base-datos/errores-pg.js";
 
 export interface Credenciales {
   id: string;
@@ -17,21 +15,14 @@ export class CredencialCambiada extends Error {
   }
 }
 
-const restriccionDe = (error: unknown): unknown =>
-  typeof error === "object" && error !== null ? (error as { constraint?: unknown }).constraint : undefined;
-
 export type ResultadoRegistro =
   | { tipo: "creada"; id: string; expiraEn: Date }
   | { tipo: "correo_en_uso" }
   /** El correo pasó la normalización de la API pero no la de la base de datos (Unicode raro). */
   | { tipo: "correo_invalido" };
 
-const codigoDe = (error: unknown): unknown =>
-  typeof error === "object" && error !== null ? (error as { code?: unknown }).code : undefined;
-
 function traducirCredencial(error: unknown): never {
-  const cambiada = codigoDe(error) === VIOLACION_CHECK && restriccionDe(error) === "sesion_credencial_vigente";
-  throw cambiada ? new CredencialCambiada() : error;
+  throw reglaIncumplida(error) === "sesion_credencial_vigente" ? new CredencialCambiada() : error;
 }
 
 /** Crea la sesión solo si `hashVerificado` sigue siendo la contraseña vigente de la cuenta. */

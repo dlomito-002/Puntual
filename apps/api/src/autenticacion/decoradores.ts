@@ -16,11 +16,22 @@ export const CLAVE_PUBLICA = "carrousel:publica";
 /** Marca una ruta como accesible sin sesión. Todo lo demás exige sesión (RP-01). */
 export const Publica = (): MethodDecorator & ClassDecorator => SetMetadata(CLAVE_PUBLICA, true);
 
-/** Usuario autenticado por el guard. Falla cerrado si no existe. */
-export const UsuarioActual = createParamDecorator((_dato: unknown, contexto: ExecutionContext): UsuarioAutenticado => {
+function usuarioDe(contexto: ExecutionContext): UsuarioAutenticado {
   const usuario = contexto.switchToHttp().getRequest<FastifyRequest>().usuario;
   if (!usuario) {
     throw new ErrorApi(401, "SIN_SESION");
+  }
+  return usuario;
+}
+
+/** Usuario autenticado por el guard. Falla cerrado si no existe. */
+export const UsuarioActual = createParamDecorator((_dato: unknown, contexto: ExecutionContext) => usuarioDe(contexto));
+
+/** Como UsuarioActual, pero 403 si no es admin. La base de datos lo comprueba igualmente. */
+export const AdminActual = createParamDecorator((_dato: unknown, contexto: ExecutionContext): UsuarioAutenticado => {
+  const usuario = usuarioDe(contexto);
+  if (usuario.rol !== "admin") {
+    throw new ErrorApi(403, "SIN_PERMISO");
   }
   return usuario;
 });

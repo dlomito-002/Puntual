@@ -11,6 +11,7 @@
 > - Revisa solicitudes cualquier admin del subárbol, nunca la propia (RN-30).
 > - Alcance de parques: un **empleado** solo ve los parques donde su CECO está habilitado (principal o adicional activo); un **admin**, además, los de su subárbol.
 > - Autorizador (RN-04): si la persona es jefa de su propio centro, su autorizador es el jefe del ancestro más cercano.
+> - Invitaciones (C3): la cuenta y el perfil se crean cuando la persona acepta el enlace del correo (3 días, un solo uso), no al invitar. El admin puede ver y anular las pendientes de su subárbol.
 > - No hay sistema anterior: no se migran datos (se descarta la sección 5.15).
 > - Imagen de Postgres: `imresamu/postgis` (multi-arquitectura).
 

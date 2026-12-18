@@ -6,7 +6,11 @@ import { CuentasRepositorio } from "./autenticacion/cuentas.repositorio.js";
 import { GuardSesion } from "./autenticacion/guard-sesion.js";
 import {
   ENLACES_RECUPERACION_POR_VENTANA,
+  INVITACIONES_POR_ADMIN,
+  INVITACIONES_POR_CORREO,
   LIMITADOR_INTENTOS,
+  LIMITADOR_INVITACIONES_ADMIN,
+  LIMITADOR_INVITACIONES_CORREO,
   LIMITADOR_RECUPERACION,
   LimitadorIntentos,
 } from "./autenticacion/limitador-intentos.js";
@@ -15,6 +19,7 @@ import { RecuperacionRepositorio } from "./autenticacion/recuperacion.repositori
 import { ResolutorSesion } from "./autenticacion/resolutor-sesion.js";
 import { SesionesRepositorio } from "./autenticacion/sesiones.repositorio.js";
 import { BASE_DATOS, BaseDatos } from "./base-datos/base-datos.js";
+import { CentrosController } from "./centros/centros.controller.js";
 import { EnvolverRespuesta } from "./comun/envolver-respuesta.js";
 import { FiltroErrores } from "./comun/filtro-errores.js";
 import type { Configuracion } from "./configuracion/configuracion.js";
@@ -24,6 +29,9 @@ import { TRANSPORTE_CORREO, type TransporteCorreo } from "./correo/correo.js";
 import { GoogleController } from "./google/google.controller.js";
 import { GoogleRepositorio } from "./google/google.repositorio.js";
 import { PROVEEDOR_GOOGLE, type ProveedorGoogle } from "./google/proveedor.js";
+import { AceptarInvitacionController } from "./invitaciones/aceptar-invitacion.controller.js";
+import { InvitacionesController } from "./invitaciones/invitaciones.controller.js";
+import { InvitacionesRepositorio } from "./invitaciones/invitaciones.repositorio.js";
 import { SaludController } from "./salud/salud.controller.js";
 import { YoController } from "./yo/yo.controller.js";
 import { YoRepositorio } from "./yo/yo.repositorio.js";
@@ -42,7 +50,7 @@ export class AppModule implements OnApplicationShutdown {
   ): DynamicModule {
     return {
       module: AppModule,
-      controllers: [SaludController, YoController, AutenticacionController, RecuperacionController, GoogleController],
+      controllers: [SaludController, YoController, AutenticacionController, RecuperacionController, GoogleController, InvitacionesController, AceptarInvitacionController, CentrosController],
       providers: [
         { provide: CONFIGURACION, useValue: configuracion },
         { provide: BASE_DATOS, useValue: new BaseDatos(configuracion.urlBaseDatos) },
@@ -57,6 +65,9 @@ export class AppModule implements OnApplicationShutdown {
         Cartero,
         { provide: PROVEEDOR_GOOGLE, useValue: proveedorGoogle },
         GoogleRepositorio,
+        { provide: LIMITADOR_INVITACIONES_CORREO, useValue: new LimitadorIntentos(INVITACIONES_POR_CORREO) },
+        { provide: LIMITADOR_INVITACIONES_ADMIN, useValue: new LimitadorIntentos(INVITACIONES_POR_ADMIN) },
+        InvitacionesRepositorio,
         YoRepositorio,
         { provide: APP_GUARD, useClass: GuardSesion },
         { provide: APP_FILTER, useClass: FiltroErrores },
