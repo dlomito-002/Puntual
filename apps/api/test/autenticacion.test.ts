@@ -2,8 +2,7 @@ import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import type pg from "pg";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { NOMBRE_COOKIE_SESION } from "../src/autenticacion/token-sesion.js";
-import { asignarPerfil, conectarSuperusuario, crearEquipo, type Equipo, levantarApp } from "./apoyo.js";
+import { NOMBRE_COOKIE_SESION, asignarPerfil, conectarSuperusuario, crearEquipo, type Equipo, levantarApp } from "./apoyo.js";
 
 const CONTRASENA = "una-clave-larga-1";
 const nuevoEmail = (): string => `auth-${randomUUID().slice(0, 8)}@ejemplo.test`;
@@ -65,6 +64,7 @@ describe("Autenticación con correo y contraseña (A1, A2, A3, A5)", () => {
       expect(r.statusCode).toBe(201);
       expect(r.json()).toEqual({ ok: true, datos: { estado: "sin_perfil" } });
       const cookie = r.cookies.find((c) => c.name === NOMBRE_COOKIE_SESION);
+      expect(cookie?.name).toBe("__Host-carrousel_sesion");
       expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax", path: "/" });
       expect(cookie?.maxAge).toBe(24 * 3600);
     });

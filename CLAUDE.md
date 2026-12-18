@@ -40,7 +40,7 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
   - `trustProxy` solo por número exacto de saltos.
   - Solo cuerpos JSON.
   - Cabecera `Origin` contrastada con `ORIGENES_PERMITIDOS` en las escrituras.
-  - Cookie HttpOnly y SameSite=Lax.
+  - Cookie HttpOnly y SameSite=Lax, con prefijo `__Host-` salvo en desarrollo sin TLS (`nombreCookie`).
 - **Recuperación (A3):**
   - `POST /auth/recuperacion` responde 202 sin consultar nada. La búsqueda de la cuenta y el envío van en segundo plano (`Cartero`, con un máximo de envíos en curso), así que ni la respuesta ni su duración revelan si el correo existe.
   - Como mucho 3 enlaces por correo cada 15 minutos. Pedir otro no anula los anteriores (un tercero podría anular el de la víctima); se conservan los 3 más recientes y gastar uno gasta todos.
@@ -48,7 +48,15 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
   - Consumirlo cierra todas las sesiones de la cuenta, avisa por correo del cambio y fija `cuenta.email_verificado_en`. Esa es la prueba de posesión del correo que exigen 2c y 2d, y se anula si cambia el correo de la cuenta.
   - Los correos son de texto plano y no incluyen datos que haya escrito quien registró la cuenta.
   - SMTP fuera de la máquina local exige TLS (`smtps://` o STARTTLS obligatorio) y `URL_APP` exige https, salvo en local.
-- **Sesión ligada a la credencial:** `app_sesion_crear` recibe el hash de contraseña que la API acaba de verificar, bloquea la fila de la cuenta y no crea la sesión si ese hash ya no es el vigente. Así un login en curso no sobrevive a un restablecimiento o cambio de contraseña simultáneo.
+- **Sesión ligada a la credencial:** `app_sesion_crear` recibe el hash de contraseña que la API acaba de verificar, bloquea la fila de la cuenta y no crea la sesión si ese hash ya no es el vigente. Así un login en curso no sobrevive a un restablecimiento o cambio de contraseña simultáneo. `app_cambiar_mi_contrasena` exige lo mismo, y además que la sesión siga viva. Toda escritura que dependa de una credencial verificada en otra transacción debe hacer esta comprobación.
+- **Google (A1, 2c):** `openid-client` con PKCE, `state` y `nonce`. Sin `GOOGLE_*` las rutas dan 404.
+  - La identidad es el `sub` de Google (`identidad_google`); el correo solo sirve para encontrar la cuenta la primera vez.
+  - Solo se enlaza a una cuenta existente si Google es la autoridad del correo (`googleEsAutoridadDelCorreo`: `@gmail.com` o Workspace). Con otros correos, la persona entra con contraseña.
+  - Si la cuenta no tenía el correo verificado, pudo registrarla otra persona: pierde contraseña, nombre, sesiones, enlaces y códigos, y se avisa por correo.
+  - Riesgo aceptado: quien se haga con un dominio caducado puede entrar en las cuentas de ese dominio, igual que con la recuperación por correo.
+  - Web: `GET /auth/google` → Google → `GET /auth/google/retorno` → `URL_APP/` con la cookie, o `URL_APP/acceso#error=CODIGO`.
+  - APK: Google no permite entrar en un webview. La app abre `/auth/google?destino=app&reto=<S256>` en el navegador del sistema, recibe `URL_APP_MOVIL#codigo=…` (2 minutos, un solo uso) y lo canjea en `POST /auth/google/canje` con su `verificador`.
+- **Orden de bloqueo:** las funciones que tocan una cuenta y lo que cuelga de ella bloquean primero la fila de `cuenta`.
 
 ## Migraciones (`packages/db/migrations`)
 - SQL plano de node-pg-migrate, con las secciones `-- Up Migration` y `-- Down Migration`. El nombre sigue el patrón `AAAAMMDDhhmmss_tema.sql`.

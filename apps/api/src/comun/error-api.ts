@@ -12,6 +12,11 @@ export const CODIGOS_ERROR = {
   CORREO_EN_USO: "Ya existe una cuenta con ese correo. Inicia sesión o recupera tu contraseña.",
   CONTRASENA_INCORRECTA: "La contraseña actual no es correcta.",
   ENLACE_INVALIDO: "El enlace no es válido o caducó. Pide uno nuevo.",
+  // Los GOOGLE_* llegan en la redirección (#error=CODIGO), no en un cuerpo JSON.
+  GOOGLE_CANCELADO: "Cancelaste el acceso con Google.",
+  GOOGLE_FALLIDO: "No se pudo entrar con Google. Inténtalo de nuevo.",
+  GOOGLE_CORREO_NO_VERIFICADO: "Tu cuenta de Google no tiene el correo verificado.",
+  GOOGLE_NO_VINCULABLE: "Ya existe una cuenta con ese correo. Entra con tu contraseña o recupérala.",
   NO_ENCONTRADO: "El recurso no existe.",
   SOLICITUD_INVALIDA: "La solicitud no es válida.",
   ORIGEN_NO_PERMITIDO: "La solicitud viene de un origen no permitido.",

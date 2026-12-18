@@ -3,11 +3,11 @@ import { randomBytes, randomUUID } from "node:crypto";
 import type pg from "pg";
 import { Logger } from "@nestjs/common";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { Contrasenas } from "../src/autenticacion/contrasenas.js";
 import { CredencialCambiada, CuentasRepositorio } from "../src/autenticacion/cuentas.repositorio.js";
-import { NOMBRE_COOKIE_SESION } from "../src/autenticacion/token-sesion.js";
 import { Cartero } from "../src/correo/cartero.js";
 import type { MensajeCorreo, TransporteCorreo } from "../src/correo/correo.js";
-import { conectarSuperusuario, levantarApp } from "./apoyo.js";
+import { asignarPerfil, crearEquipo, NOMBRE_COOKIE_SESION, conectarSuperusuario, levantarApp } from "./apoyo.js";
 
 const CONTRASENA = "una-clave-larga-1";
 const NUEVA = "otra-clave-larga-2";
@@ -223,6 +223,31 @@ describe("Recuperación de contraseña por correo (A3)", () => {
       const aviso = buzon.para(email).at(-1);
       expect(aviso).toMatchObject({ de: REMITENTE, asunto: "Tu contraseña de Carrousel cambió" });
       expect(aviso?.texto).not.toContain("#token=");
+    });
+
+    it("A3: un cambio de contraseña en curso no sobrevive a la recuperación", async () => {
+      const { email, cookie } = await registrar();
+      const { rows } = await su.query<{ id: string }>("SELECT id FROM cuenta WHERE email = $1", [email]);
+      const equipo = await crearEquipo(su);
+      await asignarPerfil(su, rows[0]?.id ?? "", { empresa: equipo.empresa, centro: equipo.rama, rol: "empleado", email });
+      const entrada = await post("/auth/login", { email, contrasena: CONTRASENA }, cookie);
+      const sesion = `${NOMBRE_COOKIE_SESION}=${entrada.cookies.find((c) => c.name === NOMBRE_COOKIE_SESION)?.value}`;
+      const token = await tokenPara(email);
+      // La recuperación ocurre justo después de verificar la contraseña actual.
+      const contrasenas = app.get(Contrasenas);
+      const verificar = contrasenas.verificar.bind(contrasenas);
+      vi.spyOn(contrasenas, "verificar").mockImplementationOnce(async (hash, contrasena) => {
+        const valida = await verificar(hash, contrasena);
+        await confirmar(token);
+        return valida;
+      });
+
+      const r = await post("/auth/contrasena", { actual: CONTRASENA, nueva: "clave-del-intruso-9" }, sesion);
+
+      expect(r.statusCode).toBe(401);
+      expect(r.json()).toMatchObject({ error: { codigo: "SESION_INVALIDA" } });
+      expect((await post("/auth/login", { email, contrasena: "clave-del-intruso-9" })).statusCode).toBe(401);
+      expect((await post("/auth/login", { email, contrasena: NUEVA })).statusCode).toBe(200);
     });
 
     it("A1: no crea la sesión si la contraseña cambió después de verificarla", async () => {

@@ -10,6 +10,8 @@ import { verificarOrigen } from "./comun/origen.js";
 import type { Configuracion } from "./configuracion/configuracion.js";
 import type { TransporteCorreo } from "./correo/correo.js";
 import { transporteSmtp } from "./correo/smtp.js";
+import type { ProveedorGoogle } from "./google/proveedor.js";
+import { ProveedorGoogleOidc } from "./google/proveedor-oidc.js";
 
 /** Límite general por IP y minuto; /auth usa el de la configuración (fuerza bruta). */
 const LIMITE_GENERAL_POR_MINUTO = 300;
@@ -25,11 +27,15 @@ const esAuth = (peticion: FastifyRequest): boolean => rutaDe(peticion)?.startsWi
 export interface OpcionesApp {
   /** Sustituye al SMTP de la configuración (pruebas). */
   transporteCorreo?: TransporteCorreo;
+  /** Sustituye a Google (pruebas). */
+  proveedorGoogle?: ProveedorGoogle;
 }
 
 /** Construye la aplicación (la usan main.ts y las pruebas de integración). */
 export async function crearApp(configuracion: Configuracion, opciones: OpcionesApp = {}): Promise<NestFastifyApplication> {
   const transporteCorreo = opciones.transporteCorreo ?? transporteSmtp(configuracion.smtpUrl);
+  const proveedorGoogle =
+    opciones.proveedorGoogle ?? (configuracion.google ? new ProveedorGoogleOidc(configuracion.google) : null);
   // trustProxy: solo el número exacto de saltos; "true" permitiría falsear la IP (H2).
   // Equivale a trustProxy: n (proxy-addr confía en los n saltos más cercanos).
   const saltos = configuracion.proxiesConfiables;
@@ -39,7 +45,7 @@ export async function crearApp(configuracion: Configuracion, opciones: OpcionesA
   // bodyParser: false → Nest no registra el parser de formularios. Se quita
   // también text/plain: solo se aceptan cuerpos JSON, que un formulario de otro
   // sitio no puede enviar sin CORS (defensa CSRF además de SameSite y Origin).
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule.con(configuracion, transporteCorreo), adaptador, {
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule.con(configuracion, transporteCorreo, proveedorGoogle), adaptador, {
     logger: ["error", "warn"],
     bodyParser: false,
   });

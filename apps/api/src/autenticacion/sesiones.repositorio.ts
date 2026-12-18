@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { BASE_DATOS, type BaseDatos } from "../base-datos/base-datos.js";
+import { hashDelToken } from "./token-sesion.js";
 import type { EstadoAcceso, PerfilVigente, SesionValida } from "./decidir-acceso.js";
 
 export interface EstadoDePeticion {
@@ -24,6 +25,14 @@ export class SesionesRepositorio {
 
   async revocar(hash: Buffer): Promise<void> {
     await this.db.enTransaccion(null, (c) => c.query("SELECT app_sesion_revocar($1)", [hash]));
+  }
+
+  /** M3: una sesión anterior en el mismo navegador no queda viva tras entrar o salir. */
+  async revocarCookie(valor: string | undefined): Promise<void> {
+    const hash = valor ? hashDelToken(valor) : null;
+    if (hash) {
+      await this.revocar(hash);
+    }
   }
 
   /** Estado de acceso y perfil vigente, leídos en la misma transacción. */
