@@ -6,3 +6,4 @@ export {
   minutosPorPeriodo,
   type PorPeriodo,
 } from "./jornadas/horas-por-periodo.js";
+export { type Coordenadas, desplazamientoMetros, distanciaMetros } from "./ubicacion/distancia.js";

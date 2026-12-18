@@ -30,7 +30,11 @@ type Respuestas = Record<string, unknown>;
  * puede cambiar a mitad de la prueba. Pedir algo no previsto es un error.
  */
 export function simularApi(iniciales: Respuestas) {
-  const respuestas: Respuestas = { "GET /auth/google/disponible": exito({ disponible: false }), ...iniciales };
+  const respuestas: Respuestas = {
+    "GET /auth/google/disponible": exito({ disponible: false }),
+    "GET /jornadas/resumen": exito({ minutos: { hoy: 0, semana: 0, mes: 0 }, actual: null, ultimas: [] }),
+    ...iniciales,
+  };
   const peticiones: { ruta: string; cuerpo: unknown }[] = [];
   vi.stubGlobal("fetch", (url: string, { method, body }: { method: string; body?: string }) => {
     const ruta = `${method} ${url.replace(/^\/api/, "")}`;
@@ -38,7 +42,9 @@ export function simularApi(iniciales: Respuestas) {
     if (!(ruta in respuestas)) {
       throw new Error(`petición no prevista: ${ruta}`);
     }
-    return Promise.resolve(Response.json(respuestas[ruta]));
+    const respuesta = respuestas[ruta];
+    // Un Error simula que se corta la red.
+    return respuesta instanceof Error ? Promise.reject(respuesta) : Promise.resolve(Response.json(respuesta));
   });
   return {
     responder: (cambios: Respuestas) => Object.assign(respuestas, cambios),

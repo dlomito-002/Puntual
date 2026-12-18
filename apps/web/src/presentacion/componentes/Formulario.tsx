@@ -6,11 +6,12 @@ interface Propiedades {
   enviando: boolean;
   error: Error | null;
   boton: string;
+  textoEnviando?: string;
   children?: ReactNode;
 }
 
 /** Mientras se envía ignora otros envíos: un doble toque no repite la acción. */
-export function Formulario({ alEnviar, enviando, error, boton, children }: Propiedades) {
+export function Formulario({ alEnviar, enviando, error, boton, textoEnviando = "Un momento…", children }: Propiedades) {
   const enviar = (evento: FormEvent): void => {
     evento.preventDefault();
     if (!enviando) {
@@ -22,8 +23,11 @@ export function Formulario({ alEnviar, enviando, error, boton, children }: Propi
       {children}
       <AvisoError error={error} />
       <button type="submit" className="boton" aria-disabled={enviando}>
-        {enviando ? "Un momento…" : boton}
+        {enviando ? textoEnviando : boton}
       </button>
+      <span className="solo-lectores" aria-live="polite">
+        {enviando ? textoEnviando : ""}
+      </span>
     </form>
   );
 }

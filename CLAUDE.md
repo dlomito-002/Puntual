@@ -120,6 +120,10 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - De la URL nunca se muestran textos, solo códigos conocidos (`#error=`).
 - La política de contenido prohíbe scripts, estilos y recursos externos. Si hace falta uno, se decide antes de abrirla.
 - Lo que la app pide al abrirse y al salir (`AUTH_SIN_LIMITE_ESTRICTO` en `crear-app.ts`) usa el límite general por IP: una cuadrilla comparte wifi.
+- **Marcar (B2):** `useMarcar` pide la posición al tocar el botón, nunca antes, y sin usar una guardada. El aviso de «fuera» es orientativo (`distanciaMetros`, la misma fórmula que el servidor) y nunca impide marcar. La salida no depende de la lista de parques (RN-17).
+- Lo que se marca se fija al tocar el botón y viaja con el intento: los datos de la pantalla pueden cambiar mientras el GPS busca. Si la persona sale de la pantalla antes de enviar, no se marca. Si se corta la red al enviar, la app comprueba si llegó antes de ofrecer otro marcaje.
+- El croquis se dibuja en la app: un mapa con calles enviaría la ubicación a un tercero.
+- Las horas y fechas se muestran en la zona de la empresa, no en la del teléfono.
 - Pruebas: `simularApi` y `abrir` en `apps/web/test/apoyo.tsx`; se busca por rol y etiqueta, como lo haría una persona.
 
 ## Git

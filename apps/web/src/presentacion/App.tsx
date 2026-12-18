@@ -13,6 +13,7 @@ import { PaginaSimple } from "./componentes/PaginaSimple.js";
 import { useEstado } from "./consultas.js";
 import { Perfil } from "./cuenta/Perfil.js";
 import { Inicio } from "./inicio/Inicio.js";
+import { Marcar } from "./jornadas/Marcar.js";
 import { RUTAS } from "./rutas.js";
 import { useTokenCorreo } from "./useTokenDelEnlace.js";
 
@@ -67,6 +68,7 @@ function SegunEstado() {
         <Routes>
           <Route element={<Armazon />}>
             <Route path={RUTAS.inicio} element={<Inicio />} />
+            <Route path={RUTAS.marcar} element={<Marcar />} />
             <Route path={RUTAS.perfil} element={<Perfil />} />
           </Route>
           <Route path="*" element={<Navigate to={RUTAS.inicio} replace />} />

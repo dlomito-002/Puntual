@@ -12,6 +12,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@carrousel/dominio": "workspace:*",
     "@carrousel/esquemas": "workspace:*",
     "@tanstack/react-query": "^5.108.8",
     "react": "^19.3.1",

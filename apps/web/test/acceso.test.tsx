@@ -62,7 +62,7 @@ describe("A1: iniciar sesión", () => {
     const api = simularApi({ "GET /auth/estado": estado("sin_sesion"), "POST /auth/login": estado("activo"), "GET /yo": exito(PERFIL) });
     await entrar(abrir());
     expect(await titulo("Inicio")).toBeInTheDocument();
-    expect(await screen.findByText("Parques del Sur")).toBeInTheDocument();
+    expect(await screen.findByText("Hola, Ana López.")).toBeInTheDocument();
     expect(api.enviado("POST /auth/login")).toEqual([{ email: "ana@ejemplo.test", contrasena: CONTRASENA }]);
   });
 

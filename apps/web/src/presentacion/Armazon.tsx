@@ -6,6 +6,7 @@ import { seVeOscuro, useTema } from "./tema.js";
 
 const SECCIONES: readonly { ruta: string; texto: string; icono: NombreIcono }[] = [
   { ruta: RUTAS.inicio, texto: "Inicio", icono: "inicio" },
+  { ruta: RUTAS.marcar, texto: "Marcar", icono: "marcar" },
   { ruta: RUTAS.perfil, texto: "Perfil", icono: "perfil" },
 ];
 

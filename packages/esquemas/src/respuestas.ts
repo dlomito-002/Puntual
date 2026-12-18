@@ -55,8 +55,38 @@ export const esquemaMiPerfil = z.object({
   empresa: z.object({ id: z.uuid(), nombre: z.string(), zonaHoraria: z.string() }),
 });
 
+/** B2: parques donde se puede marcar la entrada. La geocerca es solo para el mapa. */
+export const esquemaParques = z.array(
+  z.object({
+    id: z.uuid(),
+    nombre: z.string(),
+    latitud: z.number(),
+    longitud: z.number(),
+    radioMetros: z.number(),
+  }),
+);
+
+export const esquemaJornada = z.object({
+  id: z.uuid(),
+  parque: z.object({ id: z.uuid(), nombre: z.string() }),
+  entradaEn: instante,
+  entradaDentro: z.boolean(),
+  salidaEn: instante.nullable(),
+  salidaDentro: z.boolean().nullable(),
+});
+
+/** B1. La jornada en curso no suma en los minutos. */
+export const esquemaResumen = z.object({
+  minutos: z.object({ hoy: z.number(), semana: z.number(), mes: z.number() }),
+  actual: esquemaJornada.nullable(),
+  ultimas: z.array(esquemaJornada),
+});
+
 export type Estado = z.infer<typeof esquemaEstado>;
 export type MiSolicitud = z.infer<typeof esquemaMiSolicitud>;
 export type MiAlta = z.infer<typeof esquemaMiAlta>;
 export type InvitacionRecibida = z.infer<typeof esquemaInvitacionRecibida>;
 export type MiPerfil = z.infer<typeof esquemaMiPerfil>;
+export type Parque = z.infer<typeof esquemaParques>[number];
+export type Jornada = z.infer<typeof esquemaJornada>;
+export type Resumen = z.infer<typeof esquemaResumen>;
