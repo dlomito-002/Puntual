@@ -77,11 +77,32 @@ export const esquemaJornada = z.object({
   salidaDentro: z.boolean().nullable(),
 });
 
+/** RN-18. Solo las jornadas cerradas tienen. `minutos`: solo en llegadas tarde y salidas tempranas. */
+export const esquemaIncidencia = z.object({
+  tipo: z.enum(["llegada_tarde", "salida_temprana", "parque_distinto", "gps_impreciso"]),
+  minutos: z.number().nullable(),
+  detalle: z.string().nullable(),
+});
+const jornadaConIncidencias = esquemaJornada.extend({ incidencias: z.array(esquemaIncidencia) });
+
+/** C4: de la más reciente a la más antigua. `siguiente` se manda tal cual en `antes` para pedir más; null si no hay más. */
+export const esquemaCumplimiento = z.object({
+  jornadas: z.array(
+    jornadaConIncidencias.extend({
+      empleado: z.object({ id: z.uuid(), nombre: z.string() }),
+      /** El horario que tenía al entrar, o null si ese día no tenía. */
+      programada: z.object({ entrada: instante, salida: instante }).nullable(),
+      minutosExtra: z.number(),
+    }),
+  ),
+  siguiente: z.string().nullable(),
+});
+
 /** B1. La jornada en curso no suma en los minutos. */
 export const esquemaResumen = z.object({
   minutos: z.object({ hoy: z.number(), semana: z.number(), mes: z.number() }),
   actual: esquemaJornada.nullable(),
-  ultimas: z.array(esquemaJornada),
+  ultimas: z.array(jornadaConIncidencias),
 });
 
 /** B3: centros a los que se pueden imputar horas en un lugar, primero el principal. */
@@ -177,6 +198,9 @@ export type InvitacionRecibida = z.infer<typeof esquemaInvitacionRecibida>;
 export type MiPerfil = z.infer<typeof esquemaMiPerfil>;
 export type Parque = z.infer<typeof esquemaParques>[number];
 export type Jornada = z.infer<typeof esquemaJornada>;
+export type Incidencia = z.infer<typeof esquemaIncidencia>;
+export type Cumplimiento = z.infer<typeof esquemaCumplimiento>;
+export type JornadaDelEquipo = Cumplimiento["jornadas"][number];
 export type Resumen = z.infer<typeof esquemaResumen>;
 export type CentroHabilitado = z.infer<typeof esquemaCentrosHabilitados>[number];
 export type SolicitudHoras = z.infer<typeof esquemaSolicitudHoras>;

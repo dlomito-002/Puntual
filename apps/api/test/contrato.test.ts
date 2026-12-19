@@ -3,6 +3,7 @@ import {
   esquemaAltasPendientes,
   esquemaCentros,
   esquemaCentrosHabilitados,
+  esquemaCumplimiento,
   esquemaEnlaceCorreo,
   esquemaEquipo,
   esquemaEstado,
@@ -162,7 +163,34 @@ describe("RNF-22: las respuestas reales cumplen los esquemas que usa la app", ()
     expect((await pedir(esquemaResumen, "GET", "/jornadas/resumen", { cookie })).actual).toEqual(entrada);
     const salida = await pedir(esquemaJornada, "POST", "/jornadas/salida", { cookie, cuerpo: posicion });
     expect(salida.salidaEn).toBeInstanceOf(Date);
-    expect((await pedir(esquemaResumen, "GET", "/jornadas/resumen", { cookie })).ultimas).toEqual([salida]);
+    expect((await pedir(esquemaResumen, "GET", "/jornadas/resumen", { cookie })).ultimas).toEqual([{ ...salida, incidencias: [] }]);
+  });
+
+  it("cumplimiento del equipo (C4)", async () => {
+    const propio = await crearEquipo(su);
+    const [cookie, admin] = [await crearSesion(su, propio.empleado), await crearSesion(su, propio.admin)];
+    const { rows } = await su.query<{ id: string }>(
+      `INSERT INTO parque (empresa_id, codigo, nombre, latitud, longitud, centro_costo_id)
+       VALUES ($1, $2, 'Parque Central', 14.6349, -90.5069, $3) RETURNING id`,
+      [propio.empresa, `PQ-${randomUUID().slice(0, 8)}`, propio.rama],
+    );
+    // Con turno todos los días, la jornada lleva horario sea cual sea el día de la prueba.
+    await su.query(
+      `INSERT INTO horario (empresa_id, empleado_id, dia_semana, hora_entrada, hora_salida)
+       SELECT $1, $2, dia, '08:00', '17:00' FROM generate_series(1, 7) dia`,
+      [propio.empresa, propio.empleado],
+    );
+    const posicion = { latitud: 14.6349, longitud: -90.5069, precisionMetros: 500 };
+    await pedir(esquemaJornada, "POST", "/jornadas/entrada", { cookie, cuerpo: { parqueId: rows[0]?.id, ...posicion } });
+    const { id } = await pedir(esquemaJornada, "POST", "/jornadas/salida", { cookie, cuerpo: posicion });
+    const { jornadas, siguiente } = await pedir(esquemaCumplimiento, "GET", "/equipo/jornadas", { cookie: admin });
+    expect(siguiente).toBeNull();
+    expect(jornadas).toMatchObject([{ id, empleado: { id: propio.empleado }, programada: { entrada: expect.any(Date) } }]);
+    expect(jornadas[0]?.incidencias).toContainEqual({
+      tipo: "gps_impreciso",
+      minutos: null,
+      detalle: "entrada 500 m, salida 500 m, máximo 100 m",
+    });
   });
 
   it("solicitudes de horas extras y su bandeja (B3, B5 y C1)", async () => {

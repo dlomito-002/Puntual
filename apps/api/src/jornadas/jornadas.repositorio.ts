@@ -14,17 +14,25 @@ export interface Jornada {
   salidaDentro: boolean | null;
 }
 
+/** RN-18. */
+export interface Incidencia {
+  tipo: "llegada_tarde" | "salida_temprana" | "parque_distinto" | "gps_impreciso";
+  minutos: number | null;
+  detalle: string | null;
+}
+export type JornadaConIncidencias = Jornada & { incidencias: Incidencia[] };
+
 /** Tarjetas del inicio (B1). */
 export interface ResumenJornadas {
   /** Solo jornadas cerradas: la que está en curso va aparte. */
   minutos: PorPeriodo<number>;
   actual: Jornada | null;
-  ultimas: Jornada[];
+  ultimas: JornadaConIncidencias[];
 }
 
 const ULTIMAS_JORNADAS = 10;
 
-interface FilaJornada {
+export interface FilaJornada {
   id: string;
   parque_id: string;
   parque_nombre: string;
@@ -37,7 +45,7 @@ interface FilaJornada {
 const COLUMNAS = `id, parque_id, app_jornada_parque(id) AS parque_nombre, entrada_en, entrada_dentro_geocerca,
                   salida_en, salida_dentro_geocerca`;
 
-const aJornada = (fila: FilaJornada): Jornada => ({
+export const aJornada = (fila: FilaJornada): Jornada => ({
   id: fila.id,
   parque: { id: fila.parque_id, nombre: fila.parque_nombre },
   entradaEn: fila.entrada_en,
@@ -117,8 +125,8 @@ export class JornadasRepositorio {
       const { semana, mes } = iniciosDePeriodo(ahora, zona);
       // Una sola consulta: si la jornada se cierra a la vez, sale abierta o sumada, nunca perdida.
       // Por la salida, no por la entrada: una jornada olvidada pudo empezar mucho antes (RN-16).
-      const { rows } = await c.query<FilaJornada>(
-        `SELECT ${COLUMNAS} FROM jornada
+      const { rows } = await c.query<FilaJornada & { incidencias: Incidencia[] }>(
+        `SELECT ${COLUMNAS}, incidencias FROM jornada_cumplimiento
           WHERE empleado_id = $1
             AND (salida_en IS NULL OR salida_en > $2
                  OR id IN (SELECT id FROM jornada WHERE empleado_id = $1 ORDER BY entrada_en DESC, id LIMIT $3))
@@ -129,7 +137,7 @@ export class JornadasRepositorio {
       return {
         minutos: minutosPorPeriodo(jornadas.filter(estaCerrada), ahora, zona),
         actual: jornadas.find((jornada) => !estaCerrada(jornada)) ?? null,
-        ultimas: jornadas.slice(0, ULTIMAS_JORNADAS),
+        ultimas: rows.slice(0, ULTIMAS_JORNADAS).map((fila) => ({ ...aJornada(fila), incidencias: fila.incidencias })),
       };
     });
   }

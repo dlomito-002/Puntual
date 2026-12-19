@@ -1,9 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { consultarAltas, consultarCentros, consultarInvitaciones, consultarPuestos } from "../../datos/admin.js";
 import { consultarSolicitudesPendientes } from "../../datos/horas-extras.js";
+import { consultarCumplimiento, type FiltroCumplimiento } from "../../datos/jornadas.js";
 
 export const CLAVE_ALTAS = ["altas"] as const;
 export const CLAVE_APROBACIONES = ["aprobaciones"] as const;
+export const CLAVE_CUMPLIMIENTO = ["cumplimiento"] as const;
 export const CLAVE_INVITACIONES = ["invitaciones"] as const;
 
 export const useAltas = () => useQuery({ queryKey: CLAVE_ALTAS, queryFn: consultarAltas });
@@ -11,6 +13,15 @@ export const useAprobaciones = () => useQuery({ queryKey: CLAVE_APROBACIONES, qu
 export const useInvitaciones = () => useQuery({ queryKey: CLAVE_INVITACIONES, queryFn: consultarInvitaciones });
 export const useCentros = () => useQuery({ queryKey: ["centros"], queryFn: consultarCentros });
 export const usePuestos = () => useQuery({ queryKey: ["puestos"], queryFn: consultarPuestos });
+
+/** C4: por páginas, de la más reciente a la más antigua. */
+export const useCumplimiento = (filtro: FiltroCumplimiento) =>
+  useInfiniteQuery({
+    queryKey: [...CLAVE_CUMPLIMIENTO, filtro],
+    queryFn: ({ pageParam }) => consultarCumplimiento(filtro, pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: ({ siguiente }) => siguiente,
+  });
 
 /** Cuántas cosas esperan una decisión del admin. */
 export function usePendientes(): { altas: number; aprobaciones: number } {
