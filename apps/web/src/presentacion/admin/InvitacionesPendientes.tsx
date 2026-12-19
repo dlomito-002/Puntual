@@ -3,10 +3,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { anularInvitacion } from "../../datos/admin.js";
 import { ErrorServidor } from "../../datos/cliente.js";
 import { Aviso, AvisoError } from "../componentes/Aviso.js";
+import { BotonConfirmar } from "../componentes/BotonConfirmar.js";
 import { Cargando, FalloDeCarga } from "../componentes/Cargando.js";
 import { useMiPerfil } from "../cuenta/useMiPerfil.js";
 import { dia, hora } from "../formato.js";
-import { BotonConfirmar } from "./BotonConfirmar.js";
 import { CLAVE_INVITACIONES, useCentros, useInvitaciones } from "./consultas.js";
 
 interface Propiedades {

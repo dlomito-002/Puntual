@@ -1,6 +1,6 @@
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { comoUsuario, comoUsuarioConfirmando, conectar, conectarComoApp, crearPerfil, insertar } from "../apoyo.js";
+import { comoUsuario, comoUsuarioConfirmando, conectar, conectarComoApp, crearParque, crearPerfil, insertar } from "../apoyo.js";
 import { crearEscenario, type Escenario } from "../seguridad/escenario.js";
 
 const sinPermiso = { code: "42501" };
@@ -250,6 +250,17 @@ describe("Solicitudes de horas extras (B3, B5, C1, RN-22 a RN-30)", () => {
       for (const caso of casos) {
         await expect(crear({ jornada: caso })).rejects.toMatchObject(viola("solicitud_jornada_valida"));
       }
+    });
+
+    it("RN-25: el lugar es el de la jornada, aunque la persona tenga los dos en su alcance", async () => {
+      const otro = (await crearParque(su, e.a.empresa, e.a.centros.norte1)).id;
+      const enOtro = await jornada({ parque_id: otro });
+      await expect(crear({ jornada: enOtro })).rejects.toMatchObject(viola("solicitud_jornada_valida"));
+      const id = await crear({ parque: otro, jornada: enOtro });
+      // Tampoco se puede cambiar el lugar después, ni escribiendo como el sistema.
+      await expect(
+        su.query("UPDATE solicitud_horas_extras SET parque_id = $2 WHERE id = $1", [id, e.a.parques.pqNorte1]),
+      ).rejects.toMatchObject(viola("solicitud_jornada_valida"));
     });
 
     it("RN-25: el rango cabe entero en la jornada", async () => {

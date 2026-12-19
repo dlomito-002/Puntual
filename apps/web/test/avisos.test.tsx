@@ -64,7 +64,7 @@ describe("RNF-14: la app se actualiza sola", () => {
 
   it("C2: un alta nueva aparece en la bandeja sin recargar", async () => {
     const api = admin();
-    abrir("/altas");
+    abrir("/equipo/altas");
     await screen.findByRole("heading", { level: 1, name: "Altas pendientes" });
     await pasar(1000);
     api.responder({ "GET /altas": exito([ALTA]) });

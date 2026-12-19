@@ -39,6 +39,8 @@ export default defineConfig({
     environment: "jsdom",
     include: ["test/**/*.test.{ts,tsx}"],
     setupFiles: ["test/preparar.ts"],
+    // Otra zona que la de la empresa de las pruebas: usar la del teléfono por error debe notarse (RN-33).
+    env: { TZ: "Europe/Madrid" },
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],

@@ -92,6 +92,8 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - El trigger solo vuelve a validar lo que cambia: deshabilitar el centro, ajustar la jornada o dar de baja al revisor no afecta a lo ya guardado (RN-26, RN-29).
 - Hay un tope de solicitudes por persona (en memoria), solo contra abusos: no es una regla de negocio.
 - Orden de bloqueo: la fila de `perfil` de quien actúa (`jornada_bloquear_persona`) y después la solicitud.
+- Una jornada solo respalda una solicitud de su mismo lugar (RN-25, 4c). La web todavía no permite ligarlas: llega con las horas extra detectadas (Fase 6).
+- `GET /yo` dice en `tieneRevisor` si hay otro admin que pueda revisar las horas extras de la persona (RN-28).
 - Los nombres del lugar y del centro se leen con `app_solicitudes_lugar(ids)`, que calcula el alcance una vez para toda la lista.
 - La bandeja (`GET /solicitudes/pendientes`) no incluye las del propio admin (RN-28): las revisa otro admin que lo tenga en su subárbol.
 
@@ -140,9 +142,10 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - **Tiempo real (4b):** nada de `refetchInterval`. `useAvisos` escucha el canal mientras hay sesión y la app está a la vista, e invalida las consultas de cada tema. En las pruebas, el canal es `canalAbierto()` (`apps/web/test/canal-simulado.ts`).
 - **Marcar (B2):** `useMarcar` pide la posición al tocar el botón, nunca antes, y sin usar una guardada. El aviso de «fuera» es orientativo (`distanciaMetros`, la misma fórmula que el servidor) y nunca impide marcar. La salida no depende de la lista de parques (RN-17).
 - Lo que se marca se fija al tocar el botón y viaja con el intento: los datos de la pantalla pueden cambiar mientras el GPS busca. Si la persona sale de la pantalla antes de enviar, no se marca. Si se corta la red al enviar, la app comprueba si llegó antes de ofrecer otro marcaje.
-- **Pantallas del admin (3e, `presentacion/admin`):** las rutas solo se registran para el rol admin. Lo que cierra una pantalla al responder va en `mutate(datos, { onSuccess })`, no en las opciones de `useMutation`: esas se ejecutan aunque la persona ya esté en otra solicitud. Lo que borra algo usa `BotonConfirmar`.
+- **Pantallas del admin (3e, `presentacion/admin`):** cuelgan de `/equipo` y solo se registran para el rol admin. El menú no pasa de cinco secciones, que es lo que cabe en un móvil: lo nuevo del admin va en `Equipo.tsx`. Las bandejas usan `useResolver`. Lo que cierra una pantalla al responder va en `mutate(datos, { onSuccess })`, no en las opciones de `useMutation`: esas se ejecutan aunque la persona ya esté en otra solicitud. Lo que borra algo usa `BotonConfirmar`.
 - El croquis se dibuja en la app: un mapa con calles enviaría la ubicación a un tercero.
-- Las horas y fechas se muestran en la zona de la empresa, no en la del teléfono.
+- Las horas y fechas se muestran, y se escriben, en la zona de la empresa, no en la del teléfono. Lo que da un campo `datetime-local` se convierte con `instanteDesdeLocal`.
+- `ConDatos` espera a varias consultas y ofrece reintentar las que fallen.
 - Pruebas: `simularApi` y `abrir` en `apps/web/test/apoyo.tsx`; se busca por rol y etiqueta, como lo haría una persona.
 
 ## Git
