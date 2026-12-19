@@ -86,6 +86,15 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - Los totales de hoy, la semana (desde el lunes) y el mes los calcula `minutosPorPeriodo` en `packages/dominio`, en la zona de la empresa (RN-33). Solo suman jornadas cerradas, y un turno que cruza la medianoche se reparte entre sus dos días.
 - Usa `Intl`: cuando la zona horaria sea editable (Fase 5), valida que `Intl` también la acepte, además de Postgres.
 
+### Solicitudes de horas extras (4a)
+- Las invariantes RN-22 a RN-29 están en restricciones y en el trigger `solicitud_validar`: valen aunque escriba el sistema. Quién puede pedir, cancelar o revisar lo deciden `app_solicitud_crear`, `app_solicitud_cancelar` y `app_solicitud_revisar`, el único camino de la app.
+- El lugar debe ser del alcance de quien pide, o el de la jornada propia que la respalda (pudieron trasladarla después).
+- El trigger solo vuelve a validar lo que cambia: deshabilitar el centro, ajustar la jornada o dar de baja al revisor no afecta a lo ya guardado (RN-26, RN-29).
+- Hay un tope de solicitudes por persona (en memoria), solo contra abusos: no es una regla de negocio.
+- Orden de bloqueo: la fila de `perfil` de quien actúa (`jornada_bloquear_persona`) y después la solicitud.
+- Los nombres del lugar y del centro se leen con `app_solicitudes_lugar(ids)`, que calcula el alcance una vez para toda la lista.
+- La bandeja (`GET /solicitudes/pendientes`) no incluye las del propio admin (RN-28): las revisa otro admin que lo tenga en su subárbol.
+
 ## Migraciones (`packages/db/migrations`)
 - SQL plano de node-pg-migrate, con las secciones `-- Up Migration` y `-- Down Migration`. El nombre sigue el patrón `AAAAMMDDhhmmss_tema.sql`.
 - **Nunca edites una migración ya publicada.** Cada cambio va en una migración nueva, y su Down debe restaurar el estado anterior exacto.

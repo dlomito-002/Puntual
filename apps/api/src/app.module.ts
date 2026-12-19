@@ -20,8 +20,10 @@ import {
   LIMITADOR_INVITACIONES_ADMIN,
   LIMITADOR_INVITACIONES_CORREO,
   LIMITADOR_RECUPERACION,
+  LIMITADOR_SOLICITUDES,
   LIMITADOR_VERIFICACION,
   LimitadorIntentos,
+  SOLICITUDES_POR_VENTANA,
   VENTANA_VERIFICACION_MS,
 } from "./autenticacion/limitador-intentos.js";
 import { RecuperacionController } from "./autenticacion/recuperacion.controller.js";
@@ -47,6 +49,8 @@ import { JornadasRepositorio } from "./jornadas/jornadas.repositorio.js";
 import { ParquesController } from "./parques/parques.controller.js";
 import { PuestosController } from "./puestos/puestos.controller.js";
 import { SaludController } from "./salud/salud.controller.js";
+import { SolicitudesController } from "./solicitudes/solicitudes.controller.js";
+import { SolicitudesRepositorio } from "./solicitudes/solicitudes.repositorio.js";
 import { VerificacionController } from "./verificacion/verificacion.controller.js";
 import { VerificacionRepositorio } from "./verificacion/verificacion.repositorio.js";
 import { VerificadorCorreo } from "./verificacion/verificador-correo.js";
@@ -82,6 +86,7 @@ export class AppModule implements OnApplicationShutdown {
         ParquesController,
         JornadasController,
         AltasController,
+        SolicitudesController,
       ],
       providers: [
         { provide: CONFIGURACION, useValue: configuracion },
@@ -107,6 +112,8 @@ export class AppModule implements OnApplicationShutdown {
         VerificadorCorreo,
         { provide: LIMITADOR_ENTRADAS, useValue: new LimitadorIntentos(ENTRADAS_POR_VENTANA) },
         JornadasRepositorio,
+        { provide: LIMITADOR_SOLICITUDES, useValue: new LimitadorIntentos(SOLICITUDES_POR_VENTANA) },
+        SolicitudesRepositorio,
         YoRepositorio,
         { provide: APP_GUARD, useClass: GuardSesion },
         { provide: APP_FILTER, useClass: FiltroErrores },

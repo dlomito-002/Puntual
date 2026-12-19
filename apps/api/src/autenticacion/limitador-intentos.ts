@@ -26,6 +26,10 @@ export const CODIGOS_EMPRESA_FALLIDOS = 10;
 export const LIMITADOR_ENTRADAS = Symbol("LIMITADOR_ENTRADAS");
 export const ENTRADAS_POR_VENTANA = 10;
 
+/** Solicitudes de horas extras por persona (B3): tampoco se borran, y llenarían la bandeja del admin. */
+export const LIMITADOR_SOLICITUDES = Symbol("LIMITADOR_SOLICITUDES");
+export const SOLICITUDES_POR_VENTANA = 20;
+
 /** Ventana de bloqueo tras agotar los intentos. */
 export const VENTANA_BLOQUEO_MS = 15 * 60 * 1000;
 export const VENTANA_VERIFICACION_MS = 24 * 60 * 60 * 1000;
