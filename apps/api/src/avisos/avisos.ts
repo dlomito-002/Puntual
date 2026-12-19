@@ -30,7 +30,7 @@ const CABECERAS = {
 const TODO: Aviso = { tema: "todo", propio: true };
 
 const esquemaCambio = z.object({
-  tema: z.enum(["altas", "jornadas", "solicitudes"]),
+  tema: z.enum(["altas", "horarios", "jornadas", "solicitudes"]),
   persona: z.uuid(),
   empresa: z.uuid(),
 });

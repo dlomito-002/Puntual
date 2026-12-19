@@ -1,42 +1,34 @@
-import type { Jornada, Resumen } from "@carrousel/esquemas";
+import type { Jornada, MiPerfil, Resumen } from "@carrousel/esquemas";
 import { Link } from "react-router";
-import { Cargando, FalloDeCarga } from "../componentes/Cargando.js";
+import { ConDatos } from "../componentes/ConDatos.js";
 import { Titulo } from "../componentes/Titulo.js";
 import { useMiPerfil } from "../cuenta/useMiPerfil.js";
 import { useAhora, useResumen } from "../jornadas/consultas.js";
-import { dia, duracion, hora, minutosEntre } from "../formato.js";
+import { dia, duracion, fueraDelParque, hora, minutosEntre, tramo } from "../formato.js";
+import { HorarioDeHoy } from "../horarios/HorarioDeHoy.js";
+import { SinRevisor } from "../horas-extras/SinRevisor.js";
 import { RUTAS } from "../rutas.js";
 
-/** B1. El horario de hoy y las horas extra detectadas llegan con sus fases. */
+/** B1. Las horas extra detectadas llegan con su fase. */
 export function Inicio() {
   const perfil = useMiPerfil();
   const resumen = useResumen();
-  const fallo = [perfil, resumen].find((consulta) => consulta.isError && !consulta.data);
   return (
     <>
       <Titulo>Inicio</Titulo>
-      {fallo?.error ? (
-        <FalloDeCarga
-          error={fallo.error}
-          reintentar={() => {
-            void perfil.refetch();
-            void resumen.refetch();
-          }}
-        />
-      ) : perfil.data && resumen.data ? (
-        <Panel resumen={resumen.data} nombre={perfil.data.nombreCompleto} zona={perfil.data.empresa.zonaHoraria} />
-      ) : (
-        <Cargando />
-      )}
+      <ConDatos consultas={[perfil, resumen]}>{(mio, horas) => <Panel perfil={mio} resumen={horas} />}</ConDatos>
     </>
   );
 }
 
-function Panel({ resumen: { minutos, actual, ultimas }, nombre, zona }: { resumen: Resumen; nombre: string; zona: string }) {
+function Panel({ perfil, resumen: { minutos, actual, ultimas } }: { perfil: MiPerfil; resumen: Resumen }) {
+  const zona = perfil.empresa.zonaHoraria;
   return (
     <>
-      <p>Hola, {nombre}.</p>
+      <p>Hola, {perfil.nombreCompleto}.</p>
       {actual ? <EnCurso jornada={actual} zona={zona} /> : <SinJornada />}
+      {perfil.rol === "admin" && <SinRevisor perfil={perfil} />}
+      <HorarioDeHoy zona={zona} />
       <section>
         <h2>Horas trabajadas</h2>
         <dl className="horas">
@@ -93,31 +85,14 @@ const Horas = ({ periodo, minutos }: { periodo: string; minutos: number }) => (
   </div>
 );
 
-/** Qué marcajes quedaron fuera del parque, si alguno. */
-function fueraDelParque({ entradaDentro, salidaDentro }: Jornada): string | null {
-  const salidaFuera = salidaDentro === false;
-  if (!entradaDentro && salidaFuera) {
-    return "Entrada y salida fuera del parque";
-  }
-  if (!entradaDentro) {
-    return "Entrada fuera del parque";
-  }
-  return salidaFuera ? "Salida fuera del parque" : null;
-}
-
 function FilaJornada({ jornada, zona }: { jornada: Jornada; zona: string }) {
   const { parque, entradaEn, salidaEn } = jornada;
   const fuera = fueraDelParque(jornada);
-  const diaEntrada = dia(entradaEn, zona);
-  const diaSalida = salidaEn && dia(salidaEn, zona);
   return (
     <li>
       <div>
         <strong>{parque.nombre}</strong>
-        <span>
-          {diaEntrada}, {hora(entradaEn, zona)} –{" "}
-          {salidaEn ? `${diaSalida === diaEntrada ? "" : `${diaSalida}, `}${hora(salidaEn, zona)}` : "en curso"}
-        </span>
+        <span>{tramo(entradaEn, salidaEn, zona)}</span>
         {fuera && <span className="fuera">{fuera}</span>}
       </div>
       {salidaEn && <span>{duracion(minutosEntre(entradaEn, salidaEn))}</span>}

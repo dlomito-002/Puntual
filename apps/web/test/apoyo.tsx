@@ -21,6 +21,7 @@ export const PERFIL = {
   nombreCompleto: "Ana López",
   rol: "empleado",
   empresa: { id: "5b0a7f3e-6f0d-4c57-9d39-0d5f3c1f1a12", nombre: "Parques del Sur", zonaHoraria: "America/Guatemala" },
+  tieneRevisor: true,
 };
 
 type Respuestas = Record<string, unknown>;
@@ -33,6 +34,10 @@ export function simularApi(iniciales: Respuestas) {
   const respuestas: Respuestas = {
     "GET /auth/google/disponible": exito({ disponible: false }),
     "GET /jornadas/resumen": exito({ minutos: { hoy: 0, semana: 0, mes: 0 }, actual: null, ultimas: [] }),
+    "GET /horario": exito([]),
+    // El menú del admin cuenta lo que espera en cada bandeja.
+    "GET /altas": exito([]),
+    "GET /solicitudes/pendientes": exito([]),
     ...iniciales,
   };
   const peticiones: { ruta: string; cuerpo: unknown }[] = [];

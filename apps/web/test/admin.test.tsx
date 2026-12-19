@@ -32,26 +32,21 @@ const titulo = (name: string) => screen.findByRole("heading", { level: 1, name }
 type Persona = ReturnType<typeof abrir>;
 
 describe("D: el menú depende del rol", () => {
-  it("un admin ve sus secciones", async () => {
-    admin();
-    abrir();
-    expect(await screen.findByRole("link", { name: "Altas" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Invitar" })).toBeInTheDocument();
-  });
-
-  it.each(["/altas", "/invitaciones"])("un empleado no ve %s ni escribiendo la dirección", async (ruta) => {
+  it.each([
+    ["/equipo/altas", "GET /altas"],
+    ["/equipo/invitaciones", "GET /invitaciones"],
+  ])("un empleado no ve %s ni escribiendo la dirección", async (ruta, peticion) => {
     const api = simularApi({ "GET /auth/estado": estado("activo"), "GET /yo": exito(PERFIL) });
     abrir(ruta);
     expect(await titulo("Inicio")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Altas" })).not.toBeInTheDocument();
-    expect(api.enviado(`GET ${ruta}`)).toEqual([]);
+    expect(api.enviado(peticion)).toEqual([]);
   });
 });
 
 describe("C2: altas pendientes", () => {
   it("aprueba con un centro del subárbol y un puesto opcional", async () => {
     const api = admin({ [`POST /altas/${ANA.id}/aprobar`]: exito({ aprobada: true }) });
-    const persona = abrir("/altas");
+    const persona = abrir("/equipo/altas");
     await persona.click(await boton("Aprobar a Ana López"));
     expect(await titulo("Aprobar alta")).toBeInTheDocument();
     expect(screen.getByText("Jardinera")).toBeInTheDocument();
@@ -77,7 +72,7 @@ describe("C2: altas pendientes", () => {
 
   it("sin puesto del catálogo no lo envía", async () => {
     const api = admin({ [`POST /altas/${ANA.id}/aprobar`]: exito({ aprobada: true }) });
-    const persona = abrir("/altas");
+    const persona = abrir("/equipo/altas");
     await persona.click(await boton("Aprobar a Ana López"));
     await screen.findByRole("option", { name: /Dirección/ });
     await persona.selectOptions(screen.getByLabelText("Centro de costo"), RAIZ.id);
@@ -88,7 +83,7 @@ describe("C2: altas pendientes", () => {
 
   it("rechaza con un motivo obligatorio", async () => {
     const api = admin({ [`POST /altas/${LUIS.id}/rechazar`]: exito({ rechazada: true }) });
-    const persona = abrir("/altas");
+    const persona = abrir("/equipo/altas");
     await persona.click(await boton("Rechazar a Luis Paz"));
     await persona.click(await boton("Rechazar"));
     expect(api.enviado(`POST /altas/${LUIS.id}/rechazar`)).toEqual([]);
@@ -100,7 +95,7 @@ describe("C2: altas pendientes", () => {
 
   it("si otro admin la resolvió antes, lo explica sin cerrar la pantalla", async () => {
     const api = admin({ [`POST /altas/${ANA.id}/rechazar`]: fallo("ALTA_NO_PENDIENTE") });
-    const persona = abrir("/altas");
+    const persona = abrir("/equipo/altas");
     await persona.click(await boton("Rechazar a Ana López"));
     await persona.type(screen.getByLabelText("Motivo"), "Duplicada");
     api.responder({ "GET /altas": exito([]) });
@@ -116,7 +111,7 @@ describe("C2: altas pendientes", () => {
       responder = resolver;
     });
     const api = admin({ [`POST /altas/${ANA.id}/aprobar`]: enVuelo });
-    const persona = abrir("/altas");
+    const persona = abrir("/equipo/altas");
     await persona.click(await boton("Aprobar a Ana López"));
     await screen.findByRole("option", { name: /Dirección/ });
     await persona.selectOptions(screen.getByLabelText("Centro de costo"), RAIZ.id);
@@ -124,11 +119,11 @@ describe("C2: altas pendientes", () => {
     await persona.click(await boton("Volver"));
     await persona.click(await boton("Rechazar a Luis Paz"));
     await persona.type(screen.getByLabelText("Motivo"), "A medias");
+    api.responder({ "GET /altas": new Promise(() => undefined) });
     await act(async () => responder(exito({ aprobada: true })));
     await act(() => new Promise((seguir) => setTimeout(seguir, 50)));
     expect(screen.getByLabelText("Motivo")).toHaveValue("A medias");
-    // Y la respuesta sí se había procesado: Ana ya no está, aunque la API aún la devolviera.
-    api.responder({ "GET /altas": new Promise(() => undefined) });
+    // Y la respuesta sí se había procesado: Ana ya no está, sin esperar a que la bandeja se vuelva a cargar.
     await persona.click(await boton("Volver"));
     expect(await boton("Aprobar a Luis Paz")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Aprobar a Ana López" })).not.toBeInTheDocument();
@@ -136,7 +131,7 @@ describe("C2: altas pendientes", () => {
 
   it("no se puede aprobar sin centro aunque los centros no carguen", async () => {
     const api = admin({ "GET /centros": fallo("ERROR_INTERNO") });
-    const persona = abrir("/altas");
+    const persona = abrir("/equipo/altas");
     await persona.click(await boton("Aprobar a Ana López"));
     await screen.findByRole("alert");
     await persona.click(await boton("Aprobar"));
@@ -148,7 +143,7 @@ describe("C2: altas pendientes", () => {
 
   it("un motivo hecho de espacios no se envía", async () => {
     const api = admin({});
-    const persona = abrir("/altas");
+    const persona = abrir("/equipo/altas");
     await persona.click(await boton("Rechazar a Ana López"));
     await persona.type(screen.getByLabelText("Motivo"), "   ");
     await persona.click(await boton("Rechazar"));
@@ -157,7 +152,7 @@ describe("C2: altas pendientes", () => {
 
   it("RNF-03: si le quitan el rol con la pantalla abierta, sale de ella", async () => {
     const api = admin({ [`POST /altas/${ANA.id}/rechazar`]: fallo("SESION_OBSOLETA") });
-    const persona = abrir("/altas");
+    const persona = abrir("/equipo/altas");
     await persona.click(await boton("Rechazar a Ana López"));
     await persona.type(screen.getByLabelText("Motivo"), "Motivo");
     api.responder({ "GET /auth/estado": estado("sin_sesion") });
@@ -167,7 +162,7 @@ describe("C2: altas pendientes", () => {
 
   it("si la bandeja no carga, se puede reintentar", async () => {
     const api = admin({ "GET /altas": fallo("ERROR_INTERNO") });
-    const persona = abrir("/altas");
+    const persona = abrir("/equipo/altas");
     await screen.findByRole("alert");
     api.responder({ "GET /altas": exito([]) });
     await persona.click(await boton("Reintentar"));
@@ -187,7 +182,7 @@ describe("C3: invitar", () => {
 
   it("envía la invitación, la muestra como pendiente y vacía el formulario", async () => {
     const api = admin({ "GET /invitaciones": exito([]), "POST /invitaciones": exito({ id: id(20) }) });
-    const persona = abrir("/invitaciones");
+    const persona = abrir("/equipo/invitaciones");
     expect(await screen.findByText("No hay invitaciones pendientes.")).toBeInTheDocument();
     await rellenar(persona);
     expect(screen.getByText(/Gestionará el centro que elijas/)).toBeInTheDocument();
@@ -201,7 +196,7 @@ describe("C3: invitar", () => {
 
   it("si el correo no sale, lo dice y conserva los datos", async () => {
     admin({ "POST /invitaciones": fallo("CORREO_NO_ENVIADO") });
-    const persona = abrir("/invitaciones");
+    const persona = abrir("/equipo/invitaciones");
     await rellenar(persona);
     await persona.click(await boton("Enviar invitación"));
     expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo enviar el correo");
@@ -212,7 +207,7 @@ describe("C3: invitar", () => {
   it("reenviar una caducada rellena el formulario y espera a que se envíe", async () => {
     vi.stubGlobal("scrollTo", vi.fn());
     const api = admin({ "GET /invitaciones": exito([{ ...INVITACION, caducada: true }]), "POST /invitaciones": exito({}) });
-    const persona = abrir("/invitaciones");
+    const persona = abrir("/equipo/invitaciones");
     expect(await screen.findByText("Caducada")).toBeInTheDocument();
     await screen.findByRole("option", { name: /Norte/ });
     await persona.click(await boton("Reenviar a Eva Ruiz"));
@@ -224,7 +219,7 @@ describe("C3: invitar", () => {
 
   it("reenviar no pisa una invitación a medias sin confirmarlo", async () => {
     admin();
-    const persona = abrir("/invitaciones");
+    const persona = abrir("/equipo/invitaciones");
     await persona.type(await screen.findByLabelText("Correo"), "nuevo@ejemplo.test");
     await persona.click(await boton("Reenviar a Eva Ruiz"));
     expect(screen.getByLabelText("Correo")).toHaveValue("nuevo@ejemplo.test");
@@ -234,7 +229,7 @@ describe("C3: invitar", () => {
 
   it("si se corta la red al anular, lo dice y vuelve a pedir confirmación", async () => {
     admin({ [`DELETE /invitaciones/${INVITACION.id}`]: new Error("sin red") });
-    const persona = abrir("/invitaciones");
+    const persona = abrir("/equipo/invitaciones");
     await persona.click(await boton("Anular la de Eva Ruiz"));
     await persona.click(await boton("¿Seguro? Toca para anular la de Eva Ruiz"));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
@@ -243,7 +238,7 @@ describe("C3: invitar", () => {
 
   it("anular pide una segunda confirmación", async () => {
     const api = admin({ [`DELETE /invitaciones/${INVITACION.id}`]: exito({ anulada: true }) });
-    const persona = abrir("/invitaciones");
+    const persona = abrir("/equipo/invitaciones");
     await persona.click(await boton("Anular la de Eva Ruiz"));
     expect(api.enviado(`DELETE /invitaciones/${INVITACION.id}`)).toEqual([]);
     api.responder({ "GET /invitaciones": exito([]) });
@@ -254,7 +249,7 @@ describe("C3: invitar", () => {
 
   it("si ya la aceptaron, anular lo explica", async () => {
     admin({ [`DELETE /invitaciones/${INVITACION.id}`]: fallo("NO_ENCONTRADO") });
-    const persona = abrir("/invitaciones");
+    const persona = abrir("/equipo/invitaciones");
     await persona.click(await boton("Anular la de Eva Ruiz"));
     await persona.click(await boton("¿Seguro? Toca para anular la de Eva Ruiz"));
     expect(await screen.findByRole("alert")).toHaveTextContent("Esa invitación ya no está pendiente");

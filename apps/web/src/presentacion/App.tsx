@@ -8,12 +8,18 @@ import { Recuperar } from "./acceso/Recuperar.js";
 import { Registro } from "./acceso/Registro.js";
 import { Restablecer } from "./acceso/Restablecer.js";
 import { Altas } from "./admin/Altas.js";
+import { Aprobaciones } from "./admin/Aprobaciones.js";
+import { Equipo } from "./admin/Equipo.js";
+import { Horarios } from "./admin/Horarios.js";
 import { Invitaciones } from "./admin/Invitaciones.js";
 import { Armazon } from "./Armazon.js";
 import { Cargando, FalloDeCarga } from "./componentes/Cargando.js";
 import { PaginaSimple } from "./componentes/PaginaSimple.js";
 import { useEstado } from "./consultas.js";
 import { Perfil } from "./cuenta/Perfil.js";
+import { MiHorario } from "./horarios/MiHorario.js";
+import { HorasExtras } from "./horas-extras/HorasExtras.js";
+import { Solicitar } from "./horas-extras/Solicitar.js";
 import { Inicio } from "./inicio/Inicio.js";
 import { Marcar } from "./jornadas/Marcar.js";
 import { RUTAS } from "./rutas.js";
@@ -73,9 +79,15 @@ function SegunEstado() {
           <Route element={<Armazon rol={estado.data.rol} />}>
             <Route path={RUTAS.inicio} element={<Inicio />} />
             <Route path={RUTAS.marcar} element={<Marcar />} />
+            <Route path={RUTAS.horasExtras} element={<HorasExtras />} />
+            <Route path={RUTAS.solicitarHoras} element={<Solicitar />} />
+            <Route path={RUTAS.miHorario} element={<MiHorario />} />
             {estado.data.rol === "admin" && (
               <>
+                <Route path={RUTAS.equipo} element={<Equipo />} />
+                <Route path={RUTAS.aprobaciones} element={<Aprobaciones />} />
                 <Route path={RUTAS.altas} element={<Altas />} />
+                <Route path={RUTAS.horarios} element={<Horarios />} />
                 <Route path={RUTAS.invitaciones} element={<Invitaciones />} />
               </>
             )}

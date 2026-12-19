@@ -2,9 +2,12 @@ import { randomUUID } from "node:crypto";
 import {
   esquemaAltasPendientes,
   esquemaCentros,
+  esquemaCentrosHabilitados,
   esquemaEnlaceCorreo,
+  esquemaEquipo,
   esquemaEstado,
   esquemaGoogleDisponible,
+  esquemaHorario,
   esquemaInvitaciones,
   esquemaInvitacionRecibida,
   esquemaMiAlta,
@@ -14,6 +17,9 @@ import {
   esquemaParques,
   esquemaPuestos,
   esquemaResumen,
+  esquemaSolicitudes,
+  esquemaSolicitudHoras,
+  esquemaSolicitudesPendientes,
 } from "@carrousel/esquemas";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import type pg from "pg";
@@ -56,7 +62,7 @@ describe("RNF-22: las respuestas reales cumplen los esquemas que usa la app", ()
   /** Pide y valida; devuelve los datos ya convertidos. */
   async function pedir<E extends z.ZodType>(
     esquema: E,
-    method: "GET" | "POST",
+    method: "GET" | "POST" | "PUT",
     url: string,
     { cookie, cuerpo }: { cookie?: string; cuerpo?: object } = {},
   ): Promise<z.infer<E>> {
@@ -157,6 +163,66 @@ describe("RNF-22: las respuestas reales cumplen los esquemas que usa la app", ()
     const salida = await pedir(esquemaJornada, "POST", "/jornadas/salida", { cookie, cuerpo: posicion });
     expect(salida.salidaEn).toBeInstanceOf(Date);
     expect((await pedir(esquemaResumen, "GET", "/jornadas/resumen", { cookie })).ultimas).toEqual([salida]);
+  });
+
+  it("solicitudes de horas extras y su bandeja (B3, B5 y C1)", async () => {
+    const propio = await crearEquipo(su);
+    const [cookie, admin] = [await crearSesion(su, propio.empleado), await crearSesion(su, propio.admin)];
+    const { rows } = await su.query<{ id: string }>(
+      `INSERT INTO parque (empresa_id, codigo, nombre, latitud, longitud, centro_costo_id)
+       VALUES ($1, $2, 'Parque Central', 14.6349, -90.5069, $3) RETURNING id`,
+      [propio.empresa, `PQ-${randomUUID().slice(0, 8)}`, propio.rama],
+    );
+    const parqueId = rows[0]?.id ?? "";
+    const centros = await pedir(esquemaCentrosHabilitados, "GET", `/parques/${parqueId}/centros`, { cookie });
+    expect(centros).toMatchObject([{ id: propio.rama }]);
+
+    const posicion = { latitud: 14.6349, longitud: -90.5069, precisionMetros: 10 };
+    await pedir(esquemaJornada, "POST", "/jornadas/entrada", { cookie, cuerpo: { parqueId, ...posicion } });
+    const jornada = await pedir(esquemaJornada, "POST", "/jornadas/salida", { cookie, cuerpo: posicion });
+    const cuerpo = {
+      parqueId,
+      centroCostoId: propio.rama,
+      inicio: jornada.entradaEn,
+      fin: jornada.salidaEn,
+      justificacion: "Cierre del evento del sábado",
+    };
+    const conJornada = await pedir(esquemaSolicitudHoras, "POST", "/solicitudes", {
+      cookie,
+      cuerpo: { ...cuerpo, jornadaId: jornada.id },
+    });
+    const sinJornada = await pedir(esquemaSolicitudHoras, "POST", "/solicitudes", {
+      cookie,
+      cuerpo: { ...cuerpo, inicio: "2026-12-14T18:00:00Z", fin: "2026-12-14T20:00:00Z" },
+    });
+    const bandeja = await pedir(esquemaSolicitudesPendientes, "GET", "/solicitudes/pendientes", { cookie: admin });
+    expect(bandeja).toMatchObject([
+      { id: conJornada.id, empleado: { id: propio.empleado }, jornada },
+      { id: sinJornada.id, jornada: null },
+    ]);
+    await app.inject({
+      method: "POST",
+      url: `/solicitudes/${conJornada.id}/aprobar`,
+      headers: { cookie: admin },
+      payload: { comentario: "Gracias" },
+    });
+    expect(await pedir(esquemaSolicitudes, "GET", "/solicitudes", { cookie })).toMatchObject([
+      { id: sinJornada.id, estado: "pendiente", comentario: null },
+      { id: conJornada.id, estado: "aprobada", comentario: "Gracias" },
+    ]);
+  });
+
+  it("equipo y horarios (B6, C4 y C5)", async () => {
+    const propio = await crearEquipo(su);
+    const [cookie, admin] = [await crearSesion(su, propio.empleado), await crearSesion(su, propio.admin)];
+    const dias = [{ dia: 1, entrada: "22:00", salida: "06:00", toleranciaEntrada: 0, toleranciaSalida: 15 }];
+    const url = `/equipo/${propio.empleado}/horario`;
+    expect(await pedir(esquemaHorario, "PUT", url, { cookie: admin, cuerpo: { dias } })).toEqual(dias);
+    expect(await pedir(esquemaHorario, "GET", url, { cookie: admin })).toEqual(dias);
+    expect(await pedir(esquemaHorario, "GET", "/horario", { cookie })).toEqual(dias);
+    expect((await pedir(esquemaEquipo, "GET", "/equipo", { cookie: admin })).find(({ id }) => id === propio.empleado)).toMatchObject({
+      diasConHorario: 1,
+    });
   });
 
   it("bandejas y selectores del admin (C2 y C3)", async () => {

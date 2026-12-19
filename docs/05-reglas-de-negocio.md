@@ -56,6 +56,7 @@ Cada regla debe tener al menos una prueba automática en el nuevo sistema que in
 - **RN-24:** una persona no puede tener **dos solicitudes vivas con rangos solapados**. Las rechazadas y las canceladas liberan el rango.
 - **RN-25:** si la solicitud se liga a una jornada, esa jornada debe:
   - ser de la propia persona;
+  - ser del **mismo lugar** que la solicitud;
   - estar cerrada;
   - tener la salida **dentro de la geocerca**;
   - contener por completo el rango `[inicio, fin]`.

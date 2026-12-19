@@ -92,8 +92,18 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - El trigger solo vuelve a validar lo que cambia: deshabilitar el centro, ajustar la jornada o dar de baja al revisor no afecta a lo ya guardado (RN-26, RN-29).
 - Hay un tope de solicitudes por persona (en memoria), solo contra abusos: no es una regla de negocio.
 - Orden de bloqueo: la fila de `perfil` de quien actúa (`jornada_bloquear_persona`) y después la solicitud.
+- Una jornada solo respalda una solicitud de su mismo lugar (RN-25, 4c). La web todavía no permite ligarlas: llega con las horas extra detectadas (Fase 6).
+- `GET /yo` dice en `tieneRevisor` si hay otro admin que pueda revisar las horas extras de la persona (RN-28).
 - Los nombres del lugar y del centro se leen con `app_solicitudes_lugar(ids)`, que calcula el alcance una vez para toda la lista.
 - La bandeja (`GET /solicitudes/pendientes`) no incluye las del propio admin (RN-28): las revisa otro admin que lo tenga en su subárbol.
+
+### Horarios (5a)
+- `horario` tiene una fila por persona y día ISO (1 = lunes), con horas locales de la empresa. Salida menor que entrada = turno nocturno, que termina al día siguiente (`esNocturno`). El día de hoy se calcula con `diaSemana(instante, zona)`, de `packages/dominio`.
+- Solo se escribe con `app_horario_guardar(persona, dias)`, que sustituye la semana entera: los días que no vienen se borran. No es historial. `PUT /equipo/:id/horario` hace lo mismo.
+- Un admin puede cambiar el suyo: su centro está en su subárbol (doc 03).
+- Orden de bloqueo: las filas de `perfil` de quien guarda y de la persona, por `id`.
+- `GET /equipo` son las personas activas del subárbol, también el propio admin.
+- La web envía la semana entera. Mientras se edita, los días sin tocar siguen lo último que dijo el servidor (`cambios` solo tiene los tocados), y ese horario no se guarda en caché: partir de una copia vieja desharía cambios de otro admin. Si dos guardan casi a la vez, gana el último.
 
 ### Avisos en tiempo real (4b)
 - Un trigger (`<tabla>_90_avisar`) hace `pg_notify('carrousel_cambios', …)` con el tema, la persona y la empresa; la API lo escucha por una conexión propia (`EscuchaCambios`) y avisa por `GET /avisos` (SSE). No hay Redis ni cola.
@@ -140,9 +150,10 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - **Tiempo real (4b):** nada de `refetchInterval`. `useAvisos` escucha el canal mientras hay sesión y la app está a la vista, e invalida las consultas de cada tema. En las pruebas, el canal es `canalAbierto()` (`apps/web/test/canal-simulado.ts`).
 - **Marcar (B2):** `useMarcar` pide la posición al tocar el botón, nunca antes, y sin usar una guardada. El aviso de «fuera» es orientativo (`distanciaMetros`, la misma fórmula que el servidor) y nunca impide marcar. La salida no depende de la lista de parques (RN-17).
 - Lo que se marca se fija al tocar el botón y viaja con el intento: los datos de la pantalla pueden cambiar mientras el GPS busca. Si la persona sale de la pantalla antes de enviar, no se marca. Si se corta la red al enviar, la app comprueba si llegó antes de ofrecer otro marcaje.
-- **Pantallas del admin (3e, `presentacion/admin`):** las rutas solo se registran para el rol admin. Lo que cierra una pantalla al responder va en `mutate(datos, { onSuccess })`, no en las opciones de `useMutation`: esas se ejecutan aunque la persona ya esté en otra solicitud. Lo que borra algo usa `BotonConfirmar`.
+- **Pantallas del admin (3e, `presentacion/admin`):** cuelgan de `/equipo` y solo se registran para el rol admin. El menú no pasa de cinco secciones, que es lo que cabe en un móvil: lo nuevo del admin va en `Equipo.tsx`. Las bandejas usan `useResolver`. Lo que cierra una pantalla al responder va en `mutate(datos, { onSuccess })`, no en las opciones de `useMutation`: esas se ejecutan aunque la persona ya esté en otra solicitud. Lo que borra algo usa `BotonConfirmar`.
 - El croquis se dibuja en la app: un mapa con calles enviaría la ubicación a un tercero.
-- Las horas y fechas se muestran en la zona de la empresa, no en la del teléfono.
+- Las horas y fechas se muestran, y se escriben, en la zona de la empresa, no en la del teléfono. Lo que da un campo `datetime-local` se convierte con `instanteDesdeLocal`.
+- `ConDatos` espera a varias consultas y ofrece reintentar las que fallen.
 - Pruebas: `simularApi` y `abrir` en `apps/web/test/apoyo.tsx`; se busca por rol y etiqueta, como lo haría una persona.
 
 ## Git

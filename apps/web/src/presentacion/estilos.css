@@ -57,6 +57,7 @@ h2 {
 a {
   color: var(--acento);
 }
+h1,
 strong,
 dd {
   overflow-wrap: anywhere;
@@ -119,7 +120,8 @@ section,
   gap: 0.3rem;
 }
 .campo label,
-.opciones legend {
+.opciones legend,
+.dia-editable legend {
   font-weight: 600;
 }
 .campo input,
@@ -153,15 +155,18 @@ section,
 .opciones legend {
   padding: 0;
 }
-.opciones label {
+.opciones label,
+.casilla {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   min-height: 3rem;
 }
-.opciones input {
+.opciones input,
+.casilla input {
   width: 1.25rem;
   height: 1.25rem;
+  margin: 0;
   accent-color: var(--acento);
 }
 
@@ -323,6 +328,118 @@ section,
   gap: 0.6rem;
 }
 
+.escrito {
+  white-space: pre-line;
+}
+.escrito-corto {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.estado {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.estado-aprobada {
+  color: var(--acento);
+}
+.estado-rechazada {
+  color: var(--error);
+}
+.estado-cancelada {
+  color: var(--texto-suave);
+}
+
+.secciones {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.secciones a,
+.secciones button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.5rem;
+  border-bottom: 1px solid var(--linea);
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+.secciones button {
+  width: 100%;
+  padding: 0.6rem 0;
+  border-width: 0 0 1px;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.secciones button .ayuda {
+  display: block;
+  font-weight: 400;
+}
+.secciones button > :last-child {
+  flex: none;
+}
+
+.turno {
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.semana {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.semana li {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  gap: 0.75rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--linea);
+}
+.dia-editable {
+  min-width: 0;
+  padding: 0 0 1.1rem;
+  border: 0;
+  border-bottom: 1px solid var(--linea);
+}
+.dia-editable legend {
+  padding: 0;
+  font-size: 1.15rem;
+}
+.campos-turno {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(8rem, 40%), 1fr));
+  align-items: end;
+  gap: 0.75rem;
+  width: 100%;
+}
+.campos-turno > .ayuda {
+  grid-column: 1 / -1;
+}
+.campos-turno input {
+  width: 100%;
+  min-width: 0;
+}
+.insignia {
+  min-width: 1.5rem;
+  padding: 0 0.4rem;
+  border-radius: 1rem;
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+  text-align: center;
+}
+
 .croquis {
   display: flex;
   flex-direction: column;
@@ -390,6 +507,7 @@ section,
   background: var(--superficie);
 }
 .menu a {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -399,6 +517,11 @@ section,
   color: var(--texto-suave);
   font-size: 0.85rem;
   text-decoration: none;
+}
+.menu .insignia {
+  position: absolute;
+  top: 0.2rem;
+  left: calc(50% + 0.4rem);
 }
 .menu a:focus-visible {
   outline-offset: -3px;
@@ -447,6 +570,10 @@ section,
     min-height: 3rem;
     padding: 0 1rem;
     font-size: 1rem;
+  }
+  .menu .insignia {
+    position: static;
+    margin-left: auto;
   }
   .menu a[aria-current="page"] {
     background: var(--exito-fondo);
