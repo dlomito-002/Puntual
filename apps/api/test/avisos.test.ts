@@ -1,0 +1,262 @@
+import { randomBytes, randomUUID } from "node:crypto";
+import { EventEmitter } from "node:events";
+import type { ServerResponse } from "node:http";
+import { esquemaAviso } from "@carrousel/esquemas";
+import type { NestFastifyApplication } from "@nestjs/platform-fastify";
+import type pg from "pg";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { Avisos, CONEXIONES_POR_PERSONA } from "../src/avisos/avisos.js";
+import { BASE_DATOS, type BaseDatos } from "../src/base-datos/base-datos.js";
+import { conectarSuperusuario, crearEquipo, crearSesion, type Equipo, levantarApp } from "./apoyo.js";
+
+const ESPERA = { timeout: 5000, interval: 20 };
+const aviso = (tema: string, propio: boolean) => ({ tema, propio });
+
+/** Cliente SSE mínimo: guarda los avisos y sabe si el servidor cortó. */
+interface Canal {
+  estado: number;
+  cabeceras: Headers;
+  texto: () => string;
+  avisos: () => unknown[];
+  cortado: () => boolean;
+  cerrar: () => void;
+}
+
+describe("Avisos en tiempo real (RNF-14, RP-05)", () => {
+  let app: NestFastifyApplication;
+  let su: pg.Client;
+  let base: string;
+  let equipo: Equipo;
+  let parque: string;
+  let canales: Canal[] = [];
+
+  beforeAll(async () => {
+    app = await levantarApp();
+    await app.listen(0, "127.0.0.1");
+    base = await app.getUrl();
+    su = await conectarSuperusuario();
+  });
+  beforeEach(async () => {
+    equipo = await crearEquipo(su);
+    parque = await insertar(
+      `INSERT INTO parque (empresa_id, codigo, nombre, latitud, longitud, centro_costo_id)
+       VALUES ($1, $2, 'Parque', 14.6, -90.5, $3) RETURNING id`,
+      [equipo.empresa, `PQ-${randomUUID().slice(0, 8)}`, equipo.rama],
+    );
+  });
+  afterEach(() => {
+    for (const canal of canales) {
+      canal.cerrar();
+    }
+    canales = [];
+  });
+  afterAll(async () => {
+    await su.end();
+    await app.close();
+  });
+
+  const insertar = async (sql: string, params: unknown[]): Promise<string> =>
+    (await su.query<{ id: string }>(sql, params)).rows[0]?.id ?? "";
+
+  async function abrir(cookie?: string, url = base): Promise<Canal> {
+    const control = new AbortController();
+    const r = await fetch(`${url}/avisos`, { signal: control.signal, ...(cookie ? { headers: { cookie } } : {}) });
+    let texto = "";
+    let cortado = false;
+    const leer = async () => {
+      for await (const trozo of r.body ?? []) {
+        texto += Buffer.from(trozo).toString();
+      }
+    };
+    void leer()
+      .catch(() => undefined)
+      .finally(() => {
+        cortado = true;
+      });
+    const canal: Canal = {
+      estado: r.status,
+      cabeceras: r.headers,
+      texto: () => texto,
+      avisos: () => [...texto.matchAll(/^data: (\{.*)$/gm)].map((m) => esquemaAviso.parse(JSON.parse(m[1] ?? "null"))),
+      cortado: () => cortado,
+      cerrar: () => control.abort(),
+    };
+    canales = [...canales, canal];
+    return canal;
+  }
+  const abrirComo = async (persona: string) => abrir(await crearSesion(su, persona));
+  const recibe = (canal: Canal, avisos: unknown[]) => vi.waitFor(() => expect(canal.avisos()).toEqual(avisos), ESPERA);
+  const post = (url: string, cookie: string, payload: object) =>
+    app.inject({ method: "POST", url, headers: { cookie }, payload });
+  const marcar = async (persona = equipo.empleado) =>
+    expect(
+      (
+        await post("/jornadas/entrada", await crearSesion(su, persona), {
+          parqueId: parque,
+          latitud: 14.6,
+          longitud: -90.5,
+          precisionMetros: 5,
+        })
+      ).statusCode,
+    ).toBe(201);
+
+  it("RNF-14 / B5 / C1: la solicitud llega a su admin, y el resultado a quien la pidió, sin datos", async () => {
+    const [suyo, delAdmin] = [await abrirComo(equipo.empleado), await abrirComo(equipo.admin)];
+    const r = await post("/solicitudes", await crearSesion(su, equipo.empleado), {
+      parqueId: parque,
+      centroCostoId: equipo.rama,
+      inicio: "2026-12-14T18:00:00Z",
+      fin: "2026-12-14T20:00:00Z",
+      justificacion: "Cierre del evento del sábado",
+    });
+    const { id } = r.json<{ datos: { id: string } }>().datos;
+    await recibe(delAdmin, [aviso("solicitudes", false)]);
+    await recibe(suyo, [aviso("solicitudes", true)]);
+    expect((await post(`/solicitudes/${id}/aprobar`, await crearSesion(su, equipo.admin), {})).statusCode).toBe(200);
+    await recibe(suyo, [aviso("solicitudes", true), aviso("solicitudes", true)]);
+    expect(delAdmin.texto()).not.toContain(id);
+    expect(delAdmin.texto()).not.toContain(equipo.empleado);
+  });
+
+  it("RP-05: solo se entera quien puede leerlo", async () => {
+    const ajeno = await crearEquipo(su);
+    const companero = await insertar(
+      `WITH c AS (INSERT INTO cuenta (email, nombre) VALUES ($1, 'Otra') RETURNING id, email)
+       INSERT INTO perfil (id, empresa_id, centro_costo_id, rol, email, nombre_completo)
+       SELECT id, $2, $3, 'empleado', email, 'Otra' FROM c RETURNING id`,
+      [`otra-${randomUUID().slice(0, 8)}@ejemplo.test`, equipo.empresa, equipo.rama],
+    );
+    const [deOtraEmpresa, deSuCentro, delAdmin] = [
+      await abrirComo(ajeno.admin),
+      await abrirComo(companero),
+      await abrirComo(equipo.admin),
+    ];
+    await marcar();
+    await recibe(delAdmin, [aviso("jornadas", false)]);
+    // Los avisos salen en orden: si hubieran recibido el anterior, estaría antes que este.
+    await marcar(companero);
+    await recibe(deSuCentro, [aviso("jornadas", true)]);
+    await recibe(delAdmin, [aviso("jornadas", false), aviso("jornadas", false)]);
+    expect(deOtraEmpresa.avisos()).toEqual([]);
+  });
+
+  it("RP-03: cuenta el rol de ahora, no el de cuando se conectó", async () => {
+    const delAdmin = await abrirComo(equipo.admin);
+    const testigo = await abrirComo(equipo.empleado);
+    await su.query("UPDATE perfil SET rol = 'empleado' WHERE id = $1", [equipo.admin]);
+    await marcar();
+    await recibe(testigo, [aviso("jornadas", true)]);
+    expect(delAdmin.avisos()).toEqual([]);
+  });
+
+  it("A4 / C2: quien espera el alta, sin perfil, se entera al resolverla; y la bandeja, al llegar", async () => {
+    const cuenta = await insertar(
+      "INSERT INTO cuenta (email, nombre, email_verificado_en) VALUES ($1, 'Ana', now()) RETURNING id",
+      [`alta-${randomUUID().slice(0, 8)}@ejemplo.test`],
+    );
+    const [suyo, delAdmin] = [await abrirComo(cuenta), await abrirComo(equipo.admin)];
+    const alta = await insertar(
+      `INSERT INTO registro_pendiente (cuenta_id, empresa_id, email, nombre_completo, puesto)
+       SELECT id, $2, email, 'Ana', 'Jardinera' FROM cuenta WHERE id = $1 RETURNING id`,
+      [cuenta, equipo.empresa],
+    );
+    await recibe(delAdmin, [aviso("altas", false)]);
+    const r = await post(`/altas/${alta}/aprobar`, await crearSesion(su, equipo.admin), { centroCostoId: equipo.rama });
+    expect(r.statusCode).toBe(200);
+    await recibe(suyo, [aviso("altas", true), aviso("altas", true)]);
+    await recibe(delAdmin, [aviso("altas", false), aviso("altas", false)]);
+  });
+
+  it("RP-01: exige sesión y acceso; el canal no se guarda ni se retiene en un proxy", async () => {
+    expect((await abrir()).estado).toBe(401);
+    const canal = await abrirComo(equipo.empleado);
+    expect(canal.estado).toBe(200);
+    expect(canal.cabeceras.get("content-type")).toMatch(/^text\/event-stream/);
+    expect(canal.cabeceras.get("cache-control")).toContain("no-store");
+    expect(canal.cabeceras.get("x-accel-buffering")).toBe("no");
+    await vi.waitFor(() => expect(canal.texto()).toMatch(/^retry: \d+$/m), ESPERA);
+    await su.query("UPDATE perfil SET activo = false WHERE id = $1", [equipo.empleado]);
+    expect((await abrirComo(equipo.empleado)).estado).toBe(403);
+  });
+
+  it("RNF-03: al cerrar la sesión se corta su canal, y los demás siguen", async () => {
+    const cookie = await crearSesion(su, equipo.empleado);
+    const [cerrado, vivo] = [await abrir(cookie), await abrirComo(equipo.empleado)];
+    await app.get(Avisos).pulso();
+    await vi.waitFor(() => expect(cerrado.texto()).toContain("event: pulso"), ESPERA);
+    expect(cerrado.cortado()).toBe(false);
+    await post("/auth/logout", cookie, {});
+    await app.get(Avisos).pulso();
+    await vi.waitFor(() => expect(cerrado.cortado()).toBe(true), ESPERA);
+    await marcar();
+    await recibe(vivo, [aviso("jornadas", true)]);
+  });
+
+  it("RNF-07: limita los canales por persona cerrando el más antiguo", async () => {
+    const primero = await abrirComo(equipo.empleado);
+    const segundo = await abrirComo(equipo.empleado);
+    const deOtra = await abrirComo(equipo.admin);
+    for (let i = 2; i <= CONEXIONES_POR_PERSONA; i += 1) {
+      await abrirComo(equipo.empleado);
+    }
+    await vi.waitFor(() => expect(primero.cortado()).toBe(true), ESPERA);
+    expect([segundo.cortado(), deOtra.cortado()]).toEqual([false, false]);
+  });
+
+  it("RNF-14: si se corta la escucha en la base de datos, se recupera y pide volver a mirar todo", async () => {
+    const canal = await abrirComo(equipo.empleado);
+    // Solo la de esta app: los demás archivos de pruebas usan la misma base de datos a la vez.
+    const propia = await app.get(Avisos)["escucha"].consultar<{ pid: number }>("SELECT pg_backend_pid() AS pid", []);
+    await su.query("SELECT pg_terminate_backend($1)", [propia?.[0]?.pid]);
+    await recibe(canal, [aviso("todo", true)]);
+    await marcar();
+    await recibe(canal, [aviso("todo", true), aviso("jornadas", true)]);
+  });
+
+  it("RNF-14: si no se puede saber quién lee un cambio, todos vuelven a mirar, y nadie recibe el tema", async () => {
+    const [suyo, ajeno] = [await abrirComo(equipo.empleado), await abrirComo((await crearEquipo(su)).admin)];
+    vi.spyOn(app.get<BaseDatos>(BASE_DATOS), "enTransaccion").mockRejectedValueOnce(new Error("sin conexión"));
+    await su.query("SELECT pg_notify('carrousel_cambios', $1)", [
+      JSON.stringify({ tema: "jornadas", persona: equipo.empleado, empresa: equipo.empresa }),
+    ]);
+    await recibe(suyo, [aviso("todo", true)]);
+    await recibe(ajeno, [aviso("todo", true)]);
+  });
+
+  it("corta el canal de quien no lee, para no acumular avisos en memoria", async () => {
+    const atascada = Object.assign(new EventEmitter(), {
+      writableLength: 1_000_000,
+      writeHead: vi.fn(),
+      write: vi.fn(),
+      destroy: vi.fn(),
+      end: vi.fn(),
+    });
+    app.get(Avisos).conectar(equipo.empleado, randomBytes(32), atascada as unknown as ServerResponse);
+    await marcar();
+    await vi.waitFor(() => expect(atascada.destroy).toHaveBeenCalledOnce(), ESPERA);
+    atascada.emit("close");
+  });
+
+  it("ignora un mensaje que no entiende y sigue avisando", async () => {
+    const canal = await abrirComo(equipo.empleado);
+    await su.query("SELECT pg_notify('carrousel_cambios', 'no es json'), pg_notify('carrousel_cambios', '{\"tema\":\"otro\"}')");
+    await marcar();
+    await recibe(canal, [aviso("jornadas", true)]);
+  });
+
+  it("apagar la API no espera a los canales abiertos", async () => {
+    const otra = await levantarApp();
+    await otra.listen(0, "127.0.0.1");
+    const canal = await abrir(await crearSesion(su, equipo.empleado), await otra.getUrl());
+    const inicio = Date.now();
+    await otra.close();
+    expect(Date.now() - inicio).toBeLessThan(3000);
+    await vi.waitFor(() => expect(canal.cortado()).toBe(true), ESPERA);
+  });
+
+  it("arranca aunque la base de datos no responda: la escucha se reintenta", async () => {
+    const sinBase = await levantarApp({ urlBaseDatos: "postgres://nadie:nada@127.0.0.1:9/nada" });
+    expect((await sinBase.inject({ method: "GET", url: "/avisos" })).statusCode).toBe(401);
+    await sinBase.close();
+  });
+});

@@ -314,6 +314,21 @@ describe("Límite de intentos en /auth (seguridad)", () => {
     }
   });
 
+  it("RNF-07: cien personas con la misma wifi pueden abrir la app a la vez, y aun así hay un tope por IP", async () => {
+    const otra = await levantarApp();
+    const abrirLaApp = async (veces: number) => {
+      const r = await Promise.all(Array.from({ length: veces }, () => otra.inject({ method: "GET", url: "/salud" })));
+      return r.filter(({ statusCode }) => statusCode === 429).length;
+    };
+    try {
+      // Cada una pide unas diez cosas: estado, perfil, resumen, parques, canal de avisos…
+      expect(await abrirLaApp(100 * 10)).toBe(0);
+      expect(await abrirLaApp(1000)).toBeGreaterThan(0);
+    } finally {
+      await otra.close();
+    }
+  });
+
   it("consultar el estado y salir no usan el límite estricto: una cuadrilla comparte IP", async () => {
     for (const url of ["/auth/estado", "/auth/google/disponible"]) {
       for (let i = 0; i < 5; i++) {

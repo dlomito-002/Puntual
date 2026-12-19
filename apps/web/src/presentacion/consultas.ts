@@ -33,8 +33,7 @@ export function crearClienteConsultas(): QueryClient {
   return cliente;
 }
 
-export const useEstado = (opciones: { cadaMs?: number | false } = {}) =>
-  useQuery({ queryKey: CLAVE_ESTADO, queryFn: consultarEstado, refetchInterval: opciones.cadaMs ?? false });
+export const useEstado = () => useQuery({ queryKey: CLAVE_ESTADO, queryFn: consultarEstado });
 
 /** Cambia de persona: descarta todo lo que se había cargado para la anterior (teléfonos compartidos). */
 export function useFijarEstado(): (estado: Estado) => Promise<void> {

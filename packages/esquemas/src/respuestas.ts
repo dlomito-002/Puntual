@@ -107,6 +107,17 @@ export const esquemaCentros = z.array(
 
 export const esquemaPuestos = z.array(z.object({ id: z.uuid(), nombre: z.string() }));
 
+/**
+ * RNF-14: lo que llega por GET /avisos. Solo dice qué cambió; los datos se
+ * vuelven a pedir. `propio`: es algo de la persona, no de su equipo. `todo`:
+ * pudieron perderse avisos.
+ */
+export const esquemaAviso = z.object({
+  tema: z.enum(["altas", "jornadas", "solicitudes", "todo"]),
+  propio: z.boolean(),
+});
+
+export type Aviso = z.infer<typeof esquemaAviso>;
 export type Estado = z.infer<typeof esquemaEstado>;
 export type MiSolicitud = z.infer<typeof esquemaMiSolicitud>;
 export type MiAlta = z.infer<typeof esquemaMiAlta>;

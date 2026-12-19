@@ -32,6 +32,7 @@ La web y la API van en el **mismo origen**, para que la cookie de sesión sea de
 
 - servir `apps/web/dist` y devolver `index.html` en las rutas que no sean archivos;
 - pasar `/api/*` a la API quitando el prefijo `/api`;
+- no retener las respuestas de `/api/avisos` (es un canal que queda abierto) ni cortarlas antes de 60 s sin datos, y servir HTTP/2: con HTTP/1.1 el navegador solo abre 6 conexiones por sitio y cada pestaña ocupa una;
 - añadir `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff` y `Content-Security-Policy: frame-ancestors 'none'` (el resto de la política ya va en `index.html`).
 
 Y la API necesita:
@@ -40,6 +41,7 @@ Y la API necesita:
 - `ORIGENES_PERMITIDOS` y `URL_APP` con el origen de la web. Sin el primero se rechaza toda escritura.
 - `COOKIE_SEGURA` sin definir (vale `true`).
 - `LIMITE_AUTH_POR_MINUTO` acorde a cuántas personas pueden iniciar sesión a la vez desde la misma wifi (por defecto, 10 por minuto).
+- `DATABASE_URL` directa a Postgres o por un PgBouncer en modo sesión: los avisos en tiempo real usan `LISTEN`.
 
 La ubicación solo funciona con HTTPS o en `localhost`.
 

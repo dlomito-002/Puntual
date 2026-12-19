@@ -13,8 +13,12 @@ import { transporteSmtp } from "./correo/smtp.js";
 import type { ProveedorGoogle } from "./google/proveedor.js";
 import { ProveedorGoogleOidc } from "./google/proveedor-oidc.js";
 
-/** Límite general por IP y minuto; /auth usa el de la configuración (fuerza bruta). */
-const LIMITE_GENERAL_POR_MINUTO = 300;
+/**
+ * Límite general por IP y minuto, solo contra abusos: cien personas con la misma
+ * wifi abren la app y marcan a la vez al empezar el turno, y ningún marcaje debe
+ * rechazarse por eso. /auth usa el de la configuración (fuerza bruta).
+ */
+const LIMITE_GENERAL_POR_MINUTO = 1500;
 const PREFIJO_AUTH = "/auth/";
 /**
  * Lo que la app pide al abrirse y al salir. No prueba credenciales (el token de
