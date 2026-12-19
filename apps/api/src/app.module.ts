@@ -48,6 +48,9 @@ import { InvitacionesController } from "./invitaciones/invitaciones.controller.j
 import { InvitacionesRepositorio } from "./invitaciones/invitaciones.repositorio.js";
 import { JornadasController } from "./jornadas/jornadas.controller.js";
 import { JornadasRepositorio } from "./jornadas/jornadas.repositorio.js";
+import { EquipoController } from "./equipo/equipo.controller.js";
+import { HorariosController } from "./horarios/horarios.controller.js";
+import { HorariosRepositorio } from "./horarios/horarios.repositorio.js";
 import { ParquesController } from "./parques/parques.controller.js";
 import { PuestosController } from "./puestos/puestos.controller.js";
 import { SaludController } from "./salud/salud.controller.js";
@@ -89,6 +92,8 @@ export class AppModule implements OnApplicationShutdown {
         JornadasController,
         AltasController,
         SolicitudesController,
+        EquipoController,
+        HorariosController,
         AvisosController,
       ],
       providers: [
@@ -117,6 +122,7 @@ export class AppModule implements OnApplicationShutdown {
         JornadasRepositorio,
         { provide: LIMITADOR_SOLICITUDES, useValue: new LimitadorIntentos(SOLICITUDES_POR_VENTANA) },
         SolicitudesRepositorio,
+        HorariosRepositorio,
         Avisos,
         YoRepositorio,
         { provide: APP_GUARD, useClass: GuardSesion },

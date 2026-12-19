@@ -4,8 +4,10 @@ import {
   esquemaCentros,
   esquemaCentrosHabilitados,
   esquemaEnlaceCorreo,
+  esquemaEquipo,
   esquemaEstado,
   esquemaGoogleDisponible,
+  esquemaHorario,
   esquemaInvitaciones,
   esquemaInvitacionRecibida,
   esquemaMiAlta,
@@ -60,7 +62,7 @@ describe("RNF-22: las respuestas reales cumplen los esquemas que usa la app", ()
   /** Pide y valida; devuelve los datos ya convertidos. */
   async function pedir<E extends z.ZodType>(
     esquema: E,
-    method: "GET" | "POST",
+    method: "GET" | "POST" | "PUT",
     url: string,
     { cookie, cuerpo }: { cookie?: string; cuerpo?: object } = {},
   ): Promise<z.infer<E>> {
@@ -208,6 +210,19 @@ describe("RNF-22: las respuestas reales cumplen los esquemas que usa la app", ()
       { id: sinJornada.id, estado: "pendiente", comentario: null },
       { id: conJornada.id, estado: "aprobada", comentario: "Gracias" },
     ]);
+  });
+
+  it("equipo y horarios (B6, C4 y C5)", async () => {
+    const propio = await crearEquipo(su);
+    const [cookie, admin] = [await crearSesion(su, propio.empleado), await crearSesion(su, propio.admin)];
+    const dias = [{ dia: 1, entrada: "22:00", salida: "06:00", toleranciaEntrada: 0, toleranciaSalida: 15 }];
+    const url = `/equipo/${propio.empleado}/horario`;
+    expect(await pedir(esquemaHorario, "PUT", url, { cookie: admin, cuerpo: { dias } })).toEqual(dias);
+    expect(await pedir(esquemaHorario, "GET", url, { cookie: admin })).toEqual(dias);
+    expect(await pedir(esquemaHorario, "GET", "/horario", { cookie })).toEqual(dias);
+    expect((await pedir(esquemaEquipo, "GET", "/equipo", { cookie: admin })).find(({ id }) => id === propio.empleado)).toMatchObject({
+      diasConHorario: 1,
+    });
   });
 
   it("bandejas y selectores del admin (C2 y C3)", async () => {

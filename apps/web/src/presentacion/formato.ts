@@ -30,6 +30,16 @@ export function tramo(inicio: Date, fin: Date | null, zona: string): string {
 
 export const nombreCentro = ({ nombre, codigo }: { nombre: string; codigo: string }): string => `${nombre} (${codigo})`;
 
+/** Sin tildes ni mayúsculas, para buscar. */
+const simplificar = (texto: string): string =>
+  texto
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim();
+
+export const coincide = (texto: string, busqueda: string): boolean => simplificar(texto).includes(simplificar(busqueda));
+
 /** Qué marcajes quedaron fuera del parque, si alguno. */
 export function fueraDelParque({ entradaDentro, salidaDentro }: Jornada): string | null {
   const salidaFuera = salidaDentro === false;

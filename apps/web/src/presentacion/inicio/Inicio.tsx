@@ -5,10 +5,11 @@ import { Titulo } from "../componentes/Titulo.js";
 import { useMiPerfil } from "../cuenta/useMiPerfil.js";
 import { useAhora, useResumen } from "../jornadas/consultas.js";
 import { dia, duracion, fueraDelParque, hora, minutosEntre, tramo } from "../formato.js";
+import { HorarioDeHoy } from "../horarios/HorarioDeHoy.js";
 import { SinRevisor } from "../horas-extras/SinRevisor.js";
 import { RUTAS } from "../rutas.js";
 
-/** B1. El horario de hoy y las horas extra detectadas llegan con sus fases. */
+/** B1. Las horas extra detectadas llegan con su fase. */
 export function Inicio() {
   const perfil = useMiPerfil();
   const resumen = useResumen();
@@ -27,6 +28,7 @@ function Panel({ perfil, resumen: { minutos, actual, ultimas } }: { perfil: MiPe
       <p>Hola, {perfil.nombreCompleto}.</p>
       {actual ? <EnCurso jornada={actual} zona={zona} /> : <SinJornada />}
       {perfil.rol === "admin" && <SinRevisor perfil={perfil} />}
+      <HorarioDeHoy zona={zona} />
       <section>
         <h2>Horas trabajadas</h2>
         <dl className="horas">

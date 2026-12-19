@@ -161,7 +161,7 @@ describe("RNF-14: la app se actualiza sola", () => {
     await inicio();
     await pasar(1000);
     const antes = api.enviado("GET /jornadas/resumen").length;
-    canalAbierto().enviar('{"tema":"horarios","propio":true}');
+    canalAbierto().enviar('{"tema":"futuro","propio":true}');
     canalAbierto().enviar("no es json");
     await pasar(2000);
     expect(api.enviado("GET /jornadas/resumen")).toHaveLength(antes);

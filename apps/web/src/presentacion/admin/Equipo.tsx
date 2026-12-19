@@ -10,6 +10,7 @@ export function Equipo() {
   const secciones = [
     { ruta: RUTAS.aprobaciones, texto: "Aprobar horas extras", pendientes: aprobaciones },
     { ruta: RUTAS.altas, texto: "Altas", pendientes: altas },
+    { ruta: RUTAS.horarios, texto: "Horarios", pendientes: 0 },
     { ruta: RUTAS.invitaciones, texto: "Invitar", pendientes: 0 },
   ];
   return (

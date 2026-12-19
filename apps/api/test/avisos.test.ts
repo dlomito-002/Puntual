@@ -118,6 +118,20 @@ describe("Avisos en tiempo real (RNF-14, RP-05)", () => {
     expect(delAdmin.texto()).not.toContain(equipo.empleado);
   });
 
+  it("RNF-14 / B6: un cambio de horario le llega a la persona y a sus admins", async () => {
+    const [suyo, delAdmin] = [await abrirComo(equipo.empleado), await abrirComo(equipo.admin)];
+    const dias = [{ dia: 1, entrada: "08:00", salida: "17:00", toleranciaEntrada: 10, toleranciaSalida: 10 }];
+    const r = await app.inject({
+      method: "PUT",
+      url: `/equipo/${equipo.empleado}/horario`,
+      headers: { cookie: await crearSesion(su, equipo.admin) },
+      payload: { dias },
+    });
+    expect(r.statusCode).toBe(200);
+    await recibe(suyo, [aviso("horarios", true)]);
+    await recibe(delAdmin, [aviso("horarios", false)]);
+  });
+
   it("RP-05: solo se entera quien puede leerlo", async () => {
     const ajeno = await crearEquipo(su);
     const companero = await insertar(

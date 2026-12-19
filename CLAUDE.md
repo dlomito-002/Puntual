@@ -97,6 +97,14 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - Los nombres del lugar y del centro se leen con `app_solicitudes_lugar(ids)`, que calcula el alcance una vez para toda la lista.
 - La bandeja (`GET /solicitudes/pendientes`) no incluye las del propio admin (RN-28): las revisa otro admin que lo tenga en su subárbol.
 
+### Horarios (5a)
+- `horario` tiene una fila por persona y día ISO (1 = lunes), con horas locales de la empresa. Salida menor que entrada = turno nocturno, que termina al día siguiente (`esNocturno`). El día de hoy se calcula con `diaSemana(instante, zona)`, de `packages/dominio`.
+- Solo se escribe con `app_horario_guardar(persona, dias)`, que sustituye la semana entera: los días que no vienen se borran. No es historial. `PUT /equipo/:id/horario` hace lo mismo.
+- Un admin puede cambiar el suyo: su centro está en su subárbol (doc 03).
+- Orden de bloqueo: las filas de `perfil` de quien guarda y de la persona, por `id`.
+- `GET /equipo` son las personas activas del subárbol, también el propio admin.
+- La web envía la semana entera. Mientras se edita, los días sin tocar siguen lo último que dijo el servidor (`cambios` solo tiene los tocados), y ese horario no se guarda en caché: partir de una copia vieja desharía cambios de otro admin. Si dos guardan casi a la vez, gana el último.
+
 ### Avisos en tiempo real (4b)
 - Un trigger (`<tabla>_90_avisar`) hace `pg_notify('carrousel_cambios', …)` con el tema, la persona y la empresa; la API lo escucha por una conexión propia (`EscuchaCambios`) y avisa por `GET /avisos` (SSE). No hay Redis ni cola.
 - **Un aviso nunca lleva datos**, solo `{ tema, propio }`: la web vuelve a pedir lo que muestra y la lectura pasa por RLS como siempre. `todo` significa que pudieron perderse avisos.

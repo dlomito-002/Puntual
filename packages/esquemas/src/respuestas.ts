@@ -113,6 +113,27 @@ export const esquemaSolicitudesPendientes = z.array(
   }),
 );
 
+/** B6 y C5: los días con turno, desde el lunes (1). Horas locales de la empresa, «HH:MM». */
+export const esquemaHorario = z.array(
+  z.object({
+    dia: z.number(),
+    entrada: z.string(),
+    salida: z.string(),
+    toleranciaEntrada: z.number(),
+    toleranciaSalida: z.number(),
+  }),
+);
+
+/** C4: personas activas que gestiona el admin, también él. */
+export const esquemaEquipo = z.array(
+  z.object({
+    id: z.uuid(),
+    nombre: z.string(),
+    centro: z.object({ id: z.uuid(), codigo: z.string(), nombre: z.string() }),
+    diasConHorario: z.number(),
+  }),
+);
+
 /** C2: bandeja de altas del admin. */
 export const esquemaAltasPendientes = z.array(
   z.object({ id: z.uuid(), email: z.string(), nombre: z.string(), puesto: z.string(), creadaEn: instante }),
@@ -144,7 +165,7 @@ export const esquemaPuestos = z.array(z.object({ id: z.uuid(), nombre: z.string(
  * pudieron perderse avisos.
  */
 export const esquemaAviso = z.object({
-  tema: z.enum(["altas", "jornadas", "solicitudes", "todo"]),
+  tema: z.enum(["altas", "horarios", "jornadas", "solicitudes", "todo"]),
   propio: z.boolean(),
 });
 
@@ -160,6 +181,8 @@ export type Resumen = z.infer<typeof esquemaResumen>;
 export type CentroHabilitado = z.infer<typeof esquemaCentrosHabilitados>[number];
 export type SolicitudHoras = z.infer<typeof esquemaSolicitudHoras>;
 export type SolicitudPendiente = z.infer<typeof esquemaSolicitudesPendientes>[number];
+export type Turno = z.infer<typeof esquemaHorario>[number];
+export type PersonaDelEquipo = z.infer<typeof esquemaEquipo>[number];
 export type AltaPendiente = z.infer<typeof esquemaAltasPendientes>[number];
 export type InvitacionPendiente = z.infer<typeof esquemaInvitaciones>[number];
 export type Centro = z.infer<typeof esquemaCentros>[number];
