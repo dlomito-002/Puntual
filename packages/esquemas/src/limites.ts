@@ -1,5 +1,7 @@
 /** Motivo con el que se rechaza un alta (C2). */
 export const MOTIVO_RECHAZO_MAXIMO = 500;
+/** Motivo de un ajuste de jornada (RN-20). */
+export const MOTIVO_AJUSTE_MAXIMO = 500;
 /** Justificación de unas horas extras, sin contar los espacios de los extremos (B3). */
 export const JUSTIFICACION_MINIMA = 10;
 export const JUSTIFICACION_MAXIMA = 2000;

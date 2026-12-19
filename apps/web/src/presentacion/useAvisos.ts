@@ -7,7 +7,7 @@ import { CLAVE_ALTAS, CLAVE_APROBACIONES, CLAVE_CUMPLIMIENTO } from "./admin/con
 import { CLAVE_ESTADO } from "./consultas.js";
 import { CLAVE_HORARIOS, CLAVE_MI_HORARIO } from "./horarios/consultas.js";
 import { CLAVE_SOLICITUDES } from "./horas-extras/consultas.js";
-import { CLAVE_RESUMEN } from "./jornadas/consultas.js";
+import { CLAVE_AJUSTES, CLAVE_RESUMEN } from "./jornadas/consultas.js";
 
 /** Los avisos suelen llegar en grupo (un turno que termina): se juntan en una sola consulta. */
 const AGRUPAR_MS = 300;
@@ -28,7 +28,7 @@ function clavesDe({ tema, propio }: Aviso): readonly QueryKey[] {
       return propio ? [CLAVE_MI_HORARIO, CLAVE_HORARIOS] : [CLAVE_HORARIOS];
     case "jornadas":
       // Las del propio admin también salen en el cumplimiento de su equipo.
-      return propio ? [CLAVE_RESUMEN, CLAVE_CUMPLIMIENTO] : [CLAVE_CUMPLIMIENTO];
+      return propio ? [CLAVE_RESUMEN, CLAVE_CUMPLIMIENTO, CLAVE_AJUSTES] : [CLAVE_CUMPLIMIENTO, CLAVE_AJUSTES];
     case "solicitudes":
       return propio ? [CLAVE_SOLICITUDES] : [CLAVE_APROBACIONES];
   }

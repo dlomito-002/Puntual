@@ -19,7 +19,7 @@ const resumen = (actual: object | null = null, ultimas: object[] = []) =>
   exito({
     minutos: { hoy: 425, semana: 1500, mes: 6000 },
     actual,
-    ultimas: ultimas.map((ultima) => ({ ...ultima, incidencias: [] })),
+    ultimas: ultimas.map((ultima) => ({ ...ultima, incidencias: [], ajustada: false })),
   });
 
 /** Posición a tantos metros al norte del parque. */

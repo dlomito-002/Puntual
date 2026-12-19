@@ -1,4 +1,6 @@
+import { MOTIVO_AJUSTE_MAXIMO } from "@carrousel/esquemas";
 import { z } from "zod";
+import { instante, textoLibre } from "../autenticacion/esquemas.js";
 
 /** Media circunferencia terrestre: una precisión peor no significa nada. */
 const PRECISION_MAXIMA_METROS = 20_037_508;
@@ -29,6 +31,19 @@ export const esquemaFiltroCumplimiento = z.strictObject({
   antes: cursor.optional(),
 });
 
+const VERSION_MAXIMA = 100;
+
+/** C4. La hora que no viene se queda como está. Si el ajuste vale lo decide la base de datos. */
+export const esquemaAjustar = z.strictObject({
+  version: z.string().max(VERSION_MAXIMA),
+  entradaEn: instante.optional(),
+  salidaEn: instante.optional(),
+  motivo: textoLibre(1, MOTIVO_AJUSTE_MAXIMO),
+});
+
+export const esquemaIdJornada = z.uuid();
+
+export type DatosAjuste = z.infer<typeof esquemaAjustar>;
 export type FiltroCumplimiento = z.infer<typeof esquemaFiltroCumplimiento>;
 export type DatosSalida = z.infer<typeof esquemaSalida>;
 export type DatosEntrada = z.infer<typeof esquemaEntrada>;

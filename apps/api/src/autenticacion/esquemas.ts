@@ -25,6 +25,9 @@ const contrasenaExistente = z.string().min(1).max(CONTRASENA_MAXIMA);
 /** Texto recortado, no vacío y sin caracteres de control (Postgres rechaza el nulo con un error interno). */
 export const textoDeUnaLinea = (maximo: number) => z.string().trim().min(1).max(maximo).regex(/^\P{Cc}*$/u);
 
+/** Con zona o desfase: una hora sin ellos sería ambigua (RN-33). */
+export const instante = z.iso.datetime({ offset: true }).transform((texto) => new Date(texto));
+
 /** Texto recortado que admite saltos de línea, pero no el carácter nulo, que Postgres rechaza. */
 export const textoLibre = (minimo: number, maximo: number) =>
   z.string().trim().min(minimo).max(maximo).refine((texto) => !texto.includes("\0"));

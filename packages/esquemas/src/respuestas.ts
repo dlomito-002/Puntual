@@ -83,7 +83,12 @@ export const esquemaIncidencia = z.object({
   minutos: z.number().nullable(),
   detalle: z.string().nullable(),
 });
-const jornadaConIncidencias = esquemaJornada.extend({ incidencias: z.array(esquemaIncidencia) });
+const jornadaConIncidencias = esquemaJornada.extend({
+  /** Las de las horas vigentes: las anteriores a un ajuste están en su historial. */
+  incidencias: z.array(esquemaIncidencia),
+  /** Un admin corrigió sus horas (RN-20). */
+  ajustada: z.boolean(),
+});
 
 /** C4: de la más reciente a la más antigua. `siguiente` se manda tal cual en `antes` para pedir más; null si no hay más. */
 export const esquemaCumplimiento = z.object({
@@ -93,9 +98,27 @@ export const esquemaCumplimiento = z.object({
       /** El horario que tenía al entrar, o null si ese día no tenía. */
       programada: z.object({ entrada: instante, salida: instante }).nullable(),
       minutosExtra: z.number(),
+      /** Se devuelve al ajustarla, para no pisar un cambio que no se vio. */
+      version: z.string(),
     }),
   ),
   siguiente: z.string().nullable(),
+});
+
+/** C4: historial de una jornada, del ajuste más reciente al más antiguo. */
+export const esquemaAjustes = z.object({
+  empleado: z.string(),
+  parque: z.string(),
+  ajustes: z.array(
+    z.object({
+      id: z.uuid(),
+      motivo: z.string(),
+      autor: z.string(),
+      creadoEn: instante,
+      anterior: z.object({ entradaEn: instante, salidaEn: instante.nullable(), incidencias: z.array(esquemaIncidencia) }),
+      nueva: z.object({ entradaEn: instante, salidaEn: instante.nullable() }),
+    }),
+  ),
 });
 
 /** B1. La jornada en curso no suma en los minutos. */
@@ -201,6 +224,8 @@ export type Jornada = z.infer<typeof esquemaJornada>;
 export type Incidencia = z.infer<typeof esquemaIncidencia>;
 export type Cumplimiento = z.infer<typeof esquemaCumplimiento>;
 export type JornadaDelEquipo = Cumplimiento["jornadas"][number];
+export type HistorialAjustes = z.infer<typeof esquemaAjustes>;
+export type Ajuste = HistorialAjustes["ajustes"][number];
 export type Resumen = z.infer<typeof esquemaResumen>;
 export type CentroHabilitado = z.infer<typeof esquemaCentrosHabilitados>[number];
 export type SolicitudHoras = z.infer<typeof esquemaSolicitudHoras>;

@@ -1,9 +1,6 @@
 import { COMENTARIO_REVISION_MAXIMO, JUSTIFICACION_MAXIMA, JUSTIFICACION_MINIMA } from "@carrousel/esquemas";
 import { z } from "zod";
-import { textoLibre } from "../autenticacion/esquemas.js";
-
-/** Con zona o desfase: una hora sin ellos sería ambigua (RN-33). */
-const instante = z.iso.datetime({ offset: true }).transform((texto) => new Date(texto));
+import { instante, textoLibre } from "../autenticacion/esquemas.js";
 
 /** B3. El rango lo valida la base de datos, que es quien lo garantiza. */
 export const esquemaSolicitar = z.strictObject({

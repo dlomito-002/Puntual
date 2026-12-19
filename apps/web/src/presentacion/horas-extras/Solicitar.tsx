@@ -12,7 +12,7 @@ import { useNavigate } from "react-router";
 import { solicitarHoras } from "../../datos/horas-extras.js";
 import { AreaTexto } from "../componentes/AreaTexto.js";
 import { Aviso } from "../componentes/Aviso.js";
-import { Campo } from "../componentes/Campo.js";
+import { CampoFechaHora } from "../componentes/CampoFechaHora.js";
 import { FalloDeCarga } from "../componentes/Cargando.js";
 import { ConDatos } from "../componentes/ConDatos.js";
 import { Formulario } from "../componentes/Formulario.js";
@@ -43,9 +43,6 @@ export function Solicitar() {
     </>
   );
 }
-
-/** RN-33. Sin el máximo, el navegador admite años de seis cifras. */
-const FECHA_Y_HORA = { type: "datetime-local", max: "9999-12-31T23:59", ayuda: "En la hora de tu empresa." } as const;
 
 /** Lo elegido, si sigue entre las opciones; y si solo hay una, esa. */
 function elegida(opciones: readonly { id: string }[], id: string): string {
@@ -97,8 +94,8 @@ function FormularioHoras({ lugares, zona }: { lugares: readonly Parque[]; zona: 
           valor={centroCostoId}
           alCambiar={setCentro}
         />
-        <Campo {...FECHA_Y_HORA} etiqueta="Inicio" valor={inicio} alCambiar={setInicio} />
-        <Campo {...FECHA_Y_HORA} etiqueta="Fin" valor={fin} alCambiar={setFin} />
+        <CampoFechaHora etiqueta="Inicio" valor={inicio} alCambiar={setInicio} />
+        <CampoFechaHora etiqueta="Fin" valor={fin} alCambiar={setFin} />
         {rango && (
           <p className="ayuda">
             {tramo(rango.inicio, rango.fin, zona)} ({duracion(minutosEntre(rango.inicio, rango.fin))})

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { abrir, estado, exito, fallo, PERFIL, simularApi } from "./apoyo.js";
 import { canalAbierto } from "./canal-simulado.js";
@@ -19,6 +19,8 @@ const TARDE = {
   programada: { entrada: "2026-12-14T14:00:00.000Z", salida: "2026-12-14T23:00:00.000Z" },
   minutosExtra: 65,
   incidencias: [{ tipo: "llegada_tarde", minutos: 25, detalle: null }],
+  ajustada: false,
+  version: "marcada",
 };
 const EN_CURSO = {
   ...TARDE,
@@ -98,6 +100,19 @@ describe("C4: cumplimiento del equipo", () => {
     expect(await screen.findByText("No hay jornadas que mostrar.")).toBeInTheDocument();
     await persona.selectOptions(screen.getByLabelText("Persona"), "Todo el equipo");
     expect((await filas())[0]).toHaveTextContent("Luis Paz");
+  });
+
+  it("el filtro sigue puesto al volver de otra pantalla, y una persona que ya no está no filtra", async () => {
+    const api = admin({ [`GET /equipo/jornadas?persona=${EVA.id}&revisar=true`]: pagina([EN_CURSO]) });
+    abrir(`${RUTA}?persona=${EVA.id}&revisar=true`);
+    expect(await filas()).toHaveLength(1);
+    expect(screen.getByLabelText("Persona")).toHaveValue(EVA.id);
+    expect(screen.getByLabelText("Solo con incidencias o fuera del parque")).toBeChecked();
+    cleanup();
+    abrir(`${RUTA}?persona=${id(99)}`);
+    expect(await filas()).toHaveLength(2);
+    expect(screen.getByLabelText("Persona")).toHaveValue("");
+    expect(api.enviado("GET /equipo/jornadas")).not.toEqual([]);
   });
 
   it("carga más a petición, y si falla conserva lo que había y deja reintentar", async () => {

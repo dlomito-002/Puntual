@@ -20,7 +20,8 @@ export interface Incidencia {
   minutos: number | null;
   detalle: string | null;
 }
-export type JornadaConIncidencias = Jornada & { incidencias: Incidencia[] };
+/** `ajustada`: un admin corrigió sus horas (RN-20). */
+export type JornadaConIncidencias = Jornada & { incidencias: Incidencia[]; ajustada: boolean };
 
 /** Tarjetas del inicio (B1). */
 export interface ResumenJornadas {
@@ -41,6 +42,7 @@ export interface FilaJornada {
   salida_en: Date | null;
   salida_dentro_geocerca: boolean | null;
 }
+export type FilaConIncidencias = FilaJornada & { incidencias: Incidencia[]; ajustada: boolean };
 
 const COLUMNAS = `id, parque_id, app_jornada_parque(id) AS parque_nombre, entrada_en, entrada_dentro_geocerca,
                   salida_en, salida_dentro_geocerca`;
@@ -52,6 +54,12 @@ export const aJornada = (fila: FilaJornada): Jornada => ({
   entradaDentro: fila.entrada_dentro_geocerca,
   salidaEn: fila.salida_en,
   salidaDentro: fila.salida_dentro_geocerca,
+});
+
+export const aJornadaConIncidencias = (fila: FilaConIncidencias): JornadaConIncidencias => ({
+  ...aJornada(fila),
+  incidencias: fila.incidencias,
+  ajustada: fila.ajustada,
 });
 
 /** Reglas de la base de datos que se explican a la persona. */
@@ -125,8 +133,8 @@ export class JornadasRepositorio {
       const { semana, mes } = iniciosDePeriodo(ahora, zona);
       // Una sola consulta: si la jornada se cierra a la vez, sale abierta o sumada, nunca perdida.
       // Por la salida, no por la entrada: una jornada olvidada pudo empezar mucho antes (RN-16).
-      const { rows } = await c.query<FilaJornada & { incidencias: Incidencia[] }>(
-        `SELECT ${COLUMNAS}, incidencias FROM jornada_cumplimiento
+      const { rows } = await c.query<FilaConIncidencias>(
+        `SELECT ${COLUMNAS}, incidencias, ajuste_id IS NOT NULL AS ajustada FROM jornada_cumplimiento
           WHERE empleado_id = $1
             AND (salida_en IS NULL OR salida_en > $2
                  OR id IN (SELECT id FROM jornada WHERE empleado_id = $1 ORDER BY entrada_en DESC, id LIMIT $3))
@@ -137,7 +145,7 @@ export class JornadasRepositorio {
       return {
         minutos: minutosPorPeriodo(jornadas.filter(estaCerrada), ahora, zona),
         actual: jornadas.find((jornada) => !estaCerrada(jornada)) ?? null,
-        ultimas: rows.slice(0, ULTIMAS_JORNADAS).map((fila) => ({ ...aJornada(fila), incidencias: fila.incidencias })),
+        ultimas: rows.slice(0, ULTIMAS_JORNADAS).map(aJornadaConIncidencias),
       };
     });
   }

@@ -11,6 +11,7 @@ export const RUTAS = {
   marcar: "/marcar",
   horasExtras: "/horas-extras",
   solicitarHoras: "/horas-extras/solicitar",
+  ajustes: "/jornadas/:id/ajustes",
   miHorario: "/horario",
   equipo: "/equipo",
   aprobaciones: "/equipo/horas-extras",

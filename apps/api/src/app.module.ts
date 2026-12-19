@@ -46,6 +46,8 @@ import { PROVEEDOR_GOOGLE, type ProveedorGoogle } from "./google/proveedor.js";
 import { AceptarInvitacionController } from "./invitaciones/aceptar-invitacion.controller.js";
 import { InvitacionesController } from "./invitaciones/invitaciones.controller.js";
 import { InvitacionesRepositorio } from "./invitaciones/invitaciones.repositorio.js";
+import { AjustesController } from "./jornadas/ajustes.controller.js";
+import { AjustesRepositorio } from "./jornadas/ajustes.repositorio.js";
 import { CumplimientoController } from "./jornadas/cumplimiento.controller.js";
 import { CumplimientoRepositorio } from "./jornadas/cumplimiento.repositorio.js";
 import { JornadasController } from "./jornadas/jornadas.controller.js";
@@ -92,6 +94,7 @@ export class AppModule implements OnApplicationShutdown {
         VerificacionController,
         ParquesController,
         JornadasController,
+        AjustesController,
         CumplimientoController,
         AltasController,
         SolicitudesController,
@@ -123,6 +126,7 @@ export class AppModule implements OnApplicationShutdown {
         VerificadorCorreo,
         { provide: LIMITADOR_ENTRADAS, useValue: new LimitadorIntentos(ENTRADAS_POR_VENTANA) },
         JornadasRepositorio,
+        AjustesRepositorio,
         CumplimientoRepositorio,
         { provide: LIMITADOR_SOLICITUDES, useValue: new LimitadorIntentos(SOLICITUDES_POR_VENTANA) },
         SolicitudesRepositorio,
