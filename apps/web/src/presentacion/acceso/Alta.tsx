@@ -8,12 +8,9 @@ import { Campo } from "../componentes/Campo.js";
 import { Cargando, FalloDeCarga } from "../componentes/Cargando.js";
 import { Formulario } from "../componentes/Formulario.js";
 import { PaginaSimple } from "../componentes/PaginaSimple.js";
-import { useEstado } from "../consultas.js";
 import { CLAVE_MI_ALTA, useMiAlta } from "./useMiAlta.js";
 
 const PUESTO_ESPECIALISTA = "Especialista";
-/** Cada cuánto se mira si ya aprobaron el alta, mientras la persona espera. */
-const CADA_CUANTO_MS = 15_000;
 
 /** A4: cuenta sin perfil. Primero confirma el correo y después solicita el alta. */
 export function Alta() {
@@ -61,9 +58,8 @@ function CorreoSinConfirmar({ email }: { email: string }) {
 function Solicitud({ solicitud }: { solicitud: MiSolicitud | null }) {
   const [corrigiendo, setCorrigiendo] = useState(false);
   const pendiente = solicitud?.estado === "pendiente";
-  // Al aprobarla, el estado pasa a "activo" y la app entra sola.
-  useEstado({ cadaMs: pendiente ? CADA_CUANTO_MS : false });
 
+  // Al resolverla llega un aviso (useAvisos): si la aprobaron, el estado pasa a "activo" y la app entra sola.
   if (pendiente && !corrigiendo) {
     return (
       <div className="pila">

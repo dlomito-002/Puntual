@@ -1,0 +1,60 @@
+import type { Aviso } from "@carrousel/esquemas";
+import { type QueryKey, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { escucharAvisos } from "../datos/avisos.js";
+import { CLAVE_MI_ALTA } from "./acceso/useMiAlta.js";
+import { CLAVE_ALTAS } from "./admin/consultas.js";
+import { CLAVE_ESTADO } from "./consultas.js";
+import { CLAVE_RESUMEN } from "./jornadas/consultas.js";
+
+/** Los avisos suelen llegar en grupo (un turno que termina): se juntan en una sola consulta. */
+const AGRUPAR_MS = 300;
+
+/** La clave vacía son todas las consultas. */
+const TODAS: QueryKey = [];
+
+/** Qué hay que volver a pedir con cada aviso. */
+function clavesDe({ tema, propio }: Aviso): readonly QueryKey[] {
+  switch (tema) {
+    case "todo":
+      return [TODAS];
+    case "altas":
+      // La propia: pudieron aprobarla, y entonces cambia la pantalla entera (A4).
+      return propio ? [CLAVE_ESTADO, CLAVE_MI_ALTA] : [CLAVE_ALTAS];
+    case "jornadas":
+      return propio ? [CLAVE_RESUMEN] : [];
+    case "solicitudes":
+      // Sus pantallas llegan en la Fase 4c.
+      return [];
+  }
+}
+
+/** RNF-14: mientras haya sesión, lo que está en pantalla se actualiza sin recargar. */
+export function useAvisos(conSesion: boolean): void {
+  const cliente = useQueryClient();
+  useEffect(() => {
+    if (!conSesion) {
+      return;
+    }
+    let claves: readonly QueryKey[] = [];
+    let espera: ReturnType<typeof setTimeout> | undefined;
+    const refrescar = (): void => {
+      const unicas = new Map(claves.map((clave) => [JSON.stringify(clave), clave]));
+      claves = [];
+      espera = undefined;
+      for (const queryKey of unicas.has(JSON.stringify(TODAS)) ? [TODAS] : unicas.values()) {
+        void cliente.invalidateQueries({ queryKey });
+      }
+    };
+    const dejarDeEscuchar = escucharAvisos((aviso) => {
+      claves = [...claves, ...clavesDe(aviso)];
+      if (claves.length > 0) {
+        espera ??= setTimeout(refrescar, AGRUPAR_MS);
+      }
+    });
+    return () => {
+      clearTimeout(espera);
+      dejarDeEscuchar();
+    };
+  }, [cliente, conSesion]);
+}

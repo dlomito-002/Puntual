@@ -1,5 +1,6 @@
-import { act, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { screen, waitFor } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { canalAbierto } from "./canal-simulado.js";
 import { abrir, CONTRASENA, estado, exito, fallo, PERFIL, simularApi, TOKEN } from "./apoyo.js";
 
 const titulo = (nombre: string) => screen.findByRole("heading", { level: 1, name: nombre });
@@ -270,20 +271,21 @@ describe("A4: solicitar el alta", () => {
   });
 
   describe("mientras espera", () => {
-    beforeEach(() => {
-      vi.useFakeTimers({ shouldAdvanceTime: true });
-    });
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-    const pasarMedioMinuto = () => act(() => vi.advanceTimersByTimeAsync(30_000));
-
     it("CA: al aprobarla, entra sola con el perfil cargado", async () => {
       const api = simularApi({ "GET /auth/estado": estado("sin_perfil"), "GET /auth/alta": miAlta({}), "GET /yo": exito(PERFIL) });
       abrir();
       await screen.findByText(/está pendiente/);
       api.responder({ "GET /auth/estado": estado("activo") });
-      await pasarMedioMinuto();
+      canalAbierto().avisar({ tema: "altas", propio: true });
+      expect(await titulo("Inicio")).toBeInTheDocument();
+    });
+
+    it("si la aprueban justo antes de que se abra el canal, entra igual", async () => {
+      const api = simularApi({ "GET /auth/estado": estado("sin_perfil"), "GET /auth/alta": miAlta({}), "GET /yo": exito(PERFIL) });
+      abrir();
+      await screen.findByText(/está pendiente/);
+      api.responder({ "GET /auth/estado": estado("activo") });
+      canalAbierto().conectar();
       expect(await titulo("Inicio")).toBeInTheDocument();
     });
 
@@ -292,7 +294,7 @@ describe("A4: solicitar el alta", () => {
       abrir();
       await screen.findByText(/está pendiente/);
       api.responder({ "GET /auth/alta": miAlta({ estado: "rechazado", motivoRechazo: "Código de otra empresa" }) });
-      await pasarMedioMinuto();
+      canalAbierto().avisar({ tema: "altas", propio: true });
       expect(await screen.findByRole("alert")).toHaveTextContent("Código de otra empresa");
     });
   });

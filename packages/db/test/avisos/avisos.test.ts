@@ -1,0 +1,171 @@
+import { randomBytes } from "node:crypto";
+import type pg from "pg";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { comoUsuario, comoUsuarioConfirmando, conectar, conectarComoApp, crearCuenta, insertar } from "../apoyo.js";
+import { crearEscenario, type Escenario, ordenar } from "../seguridad/escenario.js";
+
+describe("Avisos de cambios (RNF-14, RP-05)", () => {
+  let su: pg.Client;
+  let app: pg.Client;
+  let oyente: pg.Client;
+  let e: Escenario;
+  let recibidos: unknown[] = [];
+
+  beforeAll(async () => {
+    [su, app, oyente] = await Promise.all([conectar(), conectarComoApp(), conectarComoApp()]);
+    oyente.on("notification", ({ payload }) => {
+      const aviso = JSON.parse(payload ?? "null") as { empresa: string };
+      // Los demás archivos de pruebas usan la misma base de datos a la vez.
+      if (aviso.empresa === e.a.empresa) {
+        recibidos = [...recibidos, aviso];
+      }
+    });
+    e = await crearEscenario(su);
+    await oyente.query("LISTEN carrousel_cambios");
+  });
+  beforeEach(async () => {
+    e = await crearEscenario(su);
+    await avisos();
+  });
+  afterAll(async () => {
+    await Promise.all([su.end(), app.end(), oyente.end()]);
+  });
+
+  /** Lo avisado desde la última vez. Una consulta basta: Postgres entrega antes lo pendiente. */
+  async function avisos(): Promise<unknown[]> {
+    await oyente.query("SELECT 1");
+    await new Promise((seguir) => setImmediate(seguir));
+    const ultimos = recibidos;
+    recibidos = [];
+    return ultimos;
+  }
+  const ejecutar = (quien: string, sql: string, params: unknown[]) =>
+    comoUsuarioConfirmando(app, quien, async (c) => (await c.query<{ id: string }>(sql, params)).rows[0]?.id ?? "");
+  const solicitar = () =>
+    ejecutar(e.a.perfiles.empNorte1, "SELECT app_solicitud_crear($1, $2, $3, $4, $5, NULL) AS id", [
+      e.a.parques.pqNorte1,
+      e.a.centros.norte1,
+      "2026-12-14T18:00:00Z",
+      "2026-12-14T20:00:00Z",
+      "Cierre del evento del sábado",
+    ]);
+
+  it("RNF-14: avisa de cada cambio en jornadas y solicitudes, solo con identificadores", async () => {
+    const { empNorte1, adminNorte } = e.a.perfiles;
+    const aviso = (tema: string) => ({ tema, persona: empNorte1, empresa: e.a.empresa });
+    await ejecutar(empNorte1, "SELECT app_jornada_entrar($1, 14.6349, -90.5069, 5) AS id", [e.a.parques.pqNorte1]);
+    expect(await avisos()).toEqual([aviso("jornadas")]);
+    await ejecutar(empNorte1, "SELECT app_jornada_salir(14.6349, -90.5069, 5) AS id", []);
+    expect(await avisos()).toEqual([aviso("jornadas")]);
+    const id = await solicitar();
+    expect(await avisos()).toEqual([aviso("solicitudes")]);
+    await ejecutar(adminNorte, "SELECT app_solicitud_revisar($1, 'aprobada', NULL)", [id]);
+    expect(await avisos()).toEqual([aviso("solicitudes")]);
+  });
+
+  it("RNF-14: avisa de las altas enviadas, resueltas y descartadas", async () => {
+    const { id: cuenta } = await crearCuenta(su, { email_verificado_en: new Date() });
+    const alta = () =>
+      insertar(su, "registro_pendiente", {
+        cuenta_id: cuenta,
+        empresa_id: e.a.empresa,
+        email: "ana@ejemplo.test",
+        nombre_completo: "Ana",
+        puesto: "Jardinera",
+      });
+    const aviso = { tema: "altas", persona: cuenta, empresa: e.a.empresa };
+    const { id } = await alta();
+    expect(await avisos()).toEqual([aviso]);
+    await ejecutar(e.a.perfiles.adminRaiz, "SELECT app_alta_rechazar($1, 'No')", [id]);
+    expect(await avisos()).toEqual([aviso]);
+    await su.query("DELETE FROM registro_pendiente WHERE id = $1", [(await alta()).id]);
+    expect(await avisos()).toEqual([aviso, aviso]);
+  });
+
+  it("RNF-14: lo que no se confirma no se avisa", async () => {
+    await comoUsuario(app, e.a.perfiles.empNorte1, (c) =>
+      c.query("SELECT app_jornada_entrar($1, 14.6349, -90.5069, 5)", [e.a.parques.pqNorte1]),
+    );
+    expect(await avisos()).toEqual([]);
+  });
+
+  const lectores = async (sql: string, params: string[]) =>
+    ordenar((await app.query<{ id: string }>(sql, params)).rows.map((r) => r.id));
+  const deLaPersona = (persona: string) => lectores("SELECT id FROM app_lectores_de_persona($1) AS id", [persona]);
+
+  /** Quién ve a la persona según la regla de lectura de las políticas. */
+  async function segunLaPolitica(persona: string, todos: string[]): Promise<string[]> {
+    const ven: string[] = [];
+    for (const lector of todos) {
+      const ve = await comoUsuario(app, lector, async (c) => {
+        const { rows } = await c.query("SELECT 1 FROM app_personas_en_alcance() AS id WHERE id = $1", [persona]);
+        return rows.length > 0;
+      });
+      if (ve) {
+        ven.push(lector);
+      }
+    }
+    return ordenar(ven);
+  }
+
+  it("RP-05: los lectores de una persona son justo quienes pueden leerla según RLS", async () => {
+    const todos = [...Object.values(e.a.perfiles), e.b.adminB];
+    const comprobar = async () => {
+      for (const persona of todos) {
+        expect(await deLaPersona(persona)).toEqual(await segunLaPolitica(persona, todos));
+      }
+    };
+    await comprobar();
+    const { adminRaiz, adminNorte, empNorte1 } = e.a.perfiles;
+    expect(await deLaPersona(empNorte1)).toEqual(ordenar([adminRaiz, adminNorte, empNorte1]));
+
+    // RP-02 y RP-03: cuenta el perfil de ahora, no el de cuando se conectaron.
+    await su.query("UPDATE perfil SET activo = false WHERE id = $1", [adminRaiz]);
+    await su.query("UPDATE perfil SET rol = 'empleado' WHERE id = $1", [adminNorte]);
+    await comprobar();
+    expect(await deLaPersona(empNorte1)).toEqual([empNorte1]);
+
+    await su.query("UPDATE perfil SET activo = false WHERE id = $1", [empNorte1]);
+    await comprobar();
+    await su.query("UPDATE empresa SET activa = false WHERE id = $1", [e.a.empresa]);
+    await comprobar();
+    expect(await deLaPersona(e.a.perfiles.empSur)).toEqual([]);
+  });
+
+  it("RP-05: de un alta se enteran quien la pidió y los admins activos de esa empresa", async () => {
+    const { id: cuenta } = await crearCuenta(su);
+    const deAlta = () => lectores("SELECT id FROM app_lectores_de_alta($1, $2) AS id", [cuenta, e.a.empresa]);
+    const { adminRaiz, adminNorte } = e.a.perfiles;
+    expect(await deAlta()).toEqual(ordenar([cuenta, adminRaiz, adminNorte]));
+    await su.query("UPDATE perfil SET activo = false WHERE id = $1", [adminNorte]);
+    expect(await deAlta()).toEqual(ordenar([cuenta, adminRaiz]));
+    await su.query("UPDATE empresa SET activa = false WHERE id = $1", [e.a.empresa]);
+    expect(await deAlta()).toEqual([cuenta]);
+  });
+
+  it("RNF-03: de varias sesiones, dice cuáles siguen vivas", async () => {
+    const sesion = async (vigencia: string) => {
+      const hash = randomBytes(32);
+      await su.query(
+        `INSERT INTO sesion (token_hash, usuario_id, creado_en, expira_en)
+         VALUES ($1, $2, now() - interval '2 hours', now() + $3::interval)`,
+        [hash, e.a.perfiles.empSur, vigencia],
+      );
+      return hash;
+    };
+    const viva = await sesion("1 hour");
+    const caducada = await sesion("-1 hour");
+    const { rows } = await app.query<{ hash: Buffer }>("SELECT hash FROM app_sesiones_vigentes($1) AS hash", [
+      [viva, caducada, randomBytes(32)],
+    ]);
+    expect(rows.map((r) => r.hash.toString("hex"))).toEqual([viva.toString("hex")]);
+  });
+
+  it("RNF-08: PUBLIC no puede ejecutar las funciones de avisos", async () => {
+    const { rows } = await su.query<{ p: boolean }>(
+      `SELECT has_function_privilege('public', oid, 'EXECUTE') AS p FROM pg_proc
+        WHERE proname IN ('avisar_cambio', 'app_lectores_de_persona', 'app_lectores_de_alta', 'app_sesiones_vigentes')`,
+    );
+    expect(rows).toEqual([{ p: false }, { p: false }, { p: false }, { p: false }]);
+  });
+});

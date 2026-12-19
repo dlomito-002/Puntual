@@ -30,6 +30,8 @@ import { RecuperacionController } from "./autenticacion/recuperacion.controller.
 import { RecuperacionRepositorio } from "./autenticacion/recuperacion.repositorio.js";
 import { ResolutorSesion } from "./autenticacion/resolutor-sesion.js";
 import { SesionesRepositorio } from "./autenticacion/sesiones.repositorio.js";
+import { Avisos } from "./avisos/avisos.js";
+import { AvisosController } from "./avisos/avisos.controller.js";
 import { BASE_DATOS, BaseDatos } from "./base-datos/base-datos.js";
 import { CentrosController } from "./centros/centros.controller.js";
 import { EnvolverRespuesta } from "./comun/envolver-respuesta.js";
@@ -87,6 +89,7 @@ export class AppModule implements OnApplicationShutdown {
         JornadasController,
         AltasController,
         SolicitudesController,
+        AvisosController,
       ],
       providers: [
         { provide: CONFIGURACION, useValue: configuracion },
@@ -114,6 +117,7 @@ export class AppModule implements OnApplicationShutdown {
         JornadasRepositorio,
         { provide: LIMITADOR_SOLICITUDES, useValue: new LimitadorIntentos(SOLICITUDES_POR_VENTANA) },
         SolicitudesRepositorio,
+        Avisos,
         YoRepositorio,
         { provide: APP_GUARD, useClass: GuardSesion },
         { provide: APP_FILTER, useClass: FiltroErrores },

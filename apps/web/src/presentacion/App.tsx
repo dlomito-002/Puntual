@@ -17,6 +17,7 @@ import { Perfil } from "./cuenta/Perfil.js";
 import { Inicio } from "./inicio/Inicio.js";
 import { Marcar } from "./jornadas/Marcar.js";
 import { RUTAS } from "./rutas.js";
+import { useAvisos } from "./useAvisos.js";
 import { useTokenCorreo } from "./useTokenDelEnlace.js";
 
 /** Los enlaces de correo que no dependen de la sesión van aparte. */
@@ -32,6 +33,7 @@ export const App = () => (
 function SegunEstado() {
   const estado = useEstado();
   const { token, olvidar } = useTokenCorreo();
+  useAvisos(estado.data?.estado === "activo" || estado.data?.estado === "sin_perfil");
 
   if (estado.isPending) {
     return <Cargando />;

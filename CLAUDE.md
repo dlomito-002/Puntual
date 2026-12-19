@@ -64,7 +64,7 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
   - `POST /invitaciones` espera al correo (`Cartero.enviar`); si no sale, anula la invitación y responde `CORREO_NO_ENVIADO`.
   - La app no puede leer `invitacion.token_hash` (permisos por columna).
 - **Altas con código de empresa (A4/C2, 2e):** `registro_pendiente` guarda la solicitud; el perfil nace al aprobarla, siempre como `empleado`.
-  - Las rutas con `@AdmiteSinPerfil()` aceptan una sesión sin perfil y usan `@CuentaActual()`. Solo lo llevan `/auth/alta` y `/auth/correo`.
+  - Las rutas con `@AdmiteSinPerfil()` aceptan una sesión sin perfil y usan `@CuentaActual()`. Solo lo llevan `/auth/alta`, `/auth/correo` y `/avisos`.
   - Una pendiente por cuenta: enviar otra la sustituye (con otro id, para que nadie apruebe algo que cambió). Las rechazadas se conservan.
   - `app_alta_solicitar` exige que la sesión siga viva con la cuenta bloqueada. Al verificar o cambiar el correo de la cuenta se descarta lo no aprobado: pudo pedirlo quien la registró antes.
   - Al aprobar se completan las sesiones que no tenían perfil, así que la persona entra sin volver a iniciar sesión. `ResolutorSesion` mira dos veces antes de revocar una sesión obsoleta, por si la aprobación cae entre sus dos lecturas.
@@ -94,6 +94,14 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - Orden de bloqueo: la fila de `perfil` de quien actúa (`jornada_bloquear_persona`) y después la solicitud.
 - Los nombres del lugar y del centro se leen con `app_solicitudes_lugar(ids)`, que calcula el alcance una vez para toda la lista.
 - La bandeja (`GET /solicitudes/pendientes`) no incluye las del propio admin (RN-28): las revisa otro admin que lo tenga en su subárbol.
+
+### Avisos en tiempo real (4b)
+- Un trigger (`<tabla>_90_avisar`) hace `pg_notify('carrousel_cambios', …)` con el tema, la persona y la empresa; la API lo escucha por una conexión propia (`EscuchaCambios`) y avisa por `GET /avisos` (SSE). No hay Redis ni cola.
+- **Un aviso nunca lleva datos**, solo `{ tema, propio }`: la web vuelve a pedir lo que muestra y la lectura pasa por RLS como siempre. `todo` significa que pudieron perderse avisos.
+- RP-05: en cada cambio se pregunta a la base de datos quién puede leerlo con su perfil de ese momento (`app_lectores_de_persona`, la inversa de `app_personas_en_alcance`, y `app_lectores_de_alta`). Si cambias una regla de lectura, cambia las dos funciones; una prueba las compara.
+- Una tabla nueva que se vea en pantalla necesita su trigger, su tema en `esquemaAviso` y sus claves en `useAvisos`.
+- La app vuelve a pedir lo que muestra cada vez que el canal se abre: lo que cambió antes no se le avisó.
+- El servidor da un pulso cada 25 s y en él corta los canales de las sesiones cerradas (RNF-03).
 
 ## Migraciones (`packages/db/migrations`)
 - SQL plano de node-pg-migrate, con las secciones `-- Up Migration` y `-- Down Migration`. El nombre sigue el patrón `AAAAMMDDhhmmss_tema.sql`.
@@ -129,6 +137,7 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - De la URL nunca se muestran textos, solo códigos conocidos (`#error=`).
 - La política de contenido prohíbe scripts, estilos y recursos externos. Si hace falta uno, se decide antes de abrirla.
 - Lo que la app pide al abrirse y al salir (`AUTH_SIN_LIMITE_ESTRICTO` en `crear-app.ts`) usa el límite general por IP: una cuadrilla comparte wifi.
+- **Tiempo real (4b):** nada de `refetchInterval`. `useAvisos` escucha el canal mientras hay sesión y la app está a la vista, e invalida las consultas de cada tema. En las pruebas, el canal es `canalAbierto()` (`apps/web/test/canal-simulado.ts`).
 - **Marcar (B2):** `useMarcar` pide la posición al tocar el botón, nunca antes, y sin usar una guardada. El aviso de «fuera» es orientativo (`distanciaMetros`, la misma fórmula que el servidor) y nunca impide marcar. La salida no depende de la lista de parques (RN-17).
 - Lo que se marca se fija al tocar el botón y viaja con el intento: los datos de la pantalla pueden cambiar mientras el GPS busca. Si la persona sale de la pantalla antes de enviar, no se marca. Si se corta la red al enviar, la app comprueba si llegó antes de ofrecer otro marcaje.
 - **Pantallas del admin (3e, `presentacion/admin`):** las rutas solo se registran para el rol admin. Lo que cierra una pantalla al responder va en `mutate(datos, { onSuccess })`, no en las opciones de `useMutation`: esas se ejecutan aunque la persona ya esté en otra solicitud. Lo que borra algo usa `BotonConfirmar`.
