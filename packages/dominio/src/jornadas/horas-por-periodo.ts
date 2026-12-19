@@ -1,3 +1,5 @@
+import { desfase, instanteEnZona } from "../tiempo/zona.js";
+
 /** Jornada cerrada. Las abiertas no suman hasta que se marca la salida. */
 export interface JornadaCerrada {
   entradaEn: Date;
@@ -18,42 +20,10 @@ interface FechaLocal {
 }
 
 const MS_POR_MINUTO = 60_000;
-const MS_POR_DIA = 86_400_000;
 const DIAS_POR_SEMANA = 7;
 
-/** Milisegundos que la hora local de `zona` va por delante de UTC en ese instante. */
-function desfase(instante: number, zona: string): number {
-  const partes = new Intl.DateTimeFormat("en-US", {
-    timeZone: zona,
-    calendar: "gregory",
-    numberingSystem: "latn",
-    hourCycle: "h23",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-    second: "numeric",
-  }).formatToParts(instante);
-  const valor = (tipo: Intl.DateTimeFormatPartTypes): number => Number(partes.find((p) => p.type === tipo)?.value);
-  const local = Date.UTC(valor("year"), valor("month") - 1, valor("day"), valor("hour"), valor("minute"), valor("second"));
-  return local - Math.floor(instante / 1000) * 1000;
-}
-
-/**
- * Primer instante de un día local. Date.UTC admite días fuera del mes (p. ej.
- * el 0 o el −3), así que sirve para retroceder. Con un cambio de hora cerca:
- * si la medianoche se repite vale la primera, y si no existe, el salto.
- */
-function inicioDelDia({ ano, mes, dia }: FechaLocal, zona: string): Date {
-  const medianoche = Date.UTC(ano, mes - 1, dia);
-  const conDesfaseAnterior = medianoche - desfase(medianoche - MS_POR_DIA, zona);
-  const conDesfasePosterior = medianoche - desfase(medianoche + MS_POR_DIA, zona);
-  const validos = [conDesfaseAnterior, conDesfasePosterior].filter(
-    (candidato) => candidato + desfase(candidato, zona) === medianoche,
-  );
-  return new Date(validos.length > 0 ? Math.min(...validos) : conDesfaseAnterior);
-}
+/** Primer instante de un día local. Date.UTC admite días fuera del mes (el 0 o el −3), así que sirve para retroceder. */
+const inicioDelDia = ({ ano, mes, dia }: FechaLocal, zona: string): Date => instanteEnZona(Date.UTC(ano, mes - 1, dia), zona);
 
 /** RN-33: comienzo de hoy, de la semana (lunes) y del mes en la zona de la empresa. */
 export function iniciosDePeriodo(ahora: Date, zona: string): PorPeriodo<Date> {

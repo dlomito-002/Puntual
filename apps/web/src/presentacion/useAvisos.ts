@@ -3,8 +3,9 @@ import { type QueryKey, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { escucharAvisos } from "../datos/avisos.js";
 import { CLAVE_MI_ALTA } from "./acceso/useMiAlta.js";
-import { CLAVE_ALTAS } from "./admin/consultas.js";
+import { CLAVE_ALTAS, CLAVE_APROBACIONES } from "./admin/consultas.js";
 import { CLAVE_ESTADO } from "./consultas.js";
+import { CLAVE_SOLICITUDES } from "./horas-extras/consultas.js";
 import { CLAVE_RESUMEN } from "./jornadas/consultas.js";
 
 /** Los avisos suelen llegar en grupo (un turno que termina): se juntan en una sola consulta. */
@@ -24,8 +25,7 @@ function clavesDe({ tema, propio }: Aviso): readonly QueryKey[] {
     case "jornadas":
       return propio ? [CLAVE_RESUMEN] : [];
     case "solicitudes":
-      // Sus pantallas llegan en la Fase 4c.
-      return [];
+      return propio ? [CLAVE_SOLICITUDES] : [CLAVE_APROBACIONES];
   }
 }
 

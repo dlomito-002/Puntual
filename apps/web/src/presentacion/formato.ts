@@ -1,3 +1,5 @@
+import type { Jornada } from "@carrousel/esquemas";
+
 const MS_POR_MINUTO = 60_000;
 const MINUTOS_POR_HORA = 60;
 const METROS_POR_KM = 1000;
@@ -17,6 +19,28 @@ export const hora = (instante: Date, zona: string): string =>
 
 export const dia = (instante: Date, zona: string): string =>
   new Intl.DateTimeFormat("es", { timeZone: zona, weekday: "short", day: "numeric", month: "short" }).format(instante);
+
+/** «lun, 14 dic, 18:00 – 20:30». El segundo día solo se escribe si es otro. */
+export function tramo(inicio: Date, fin: Date | null, zona: string): string {
+  const diaInicio = dia(inicio, zona);
+  const diaFin = fin && dia(fin, zona);
+  const hasta = fin ? `${diaFin === diaInicio ? "" : `${diaFin}, `}${hora(fin, zona)}` : "en curso";
+  return `${diaInicio}, ${hora(inicio, zona)} – ${hasta}`;
+}
+
+export const nombreCentro = ({ nombre, codigo }: { nombre: string; codigo: string }): string => `${nombre} (${codigo})`;
+
+/** Qué marcajes quedaron fuera del parque, si alguno. */
+export function fueraDelParque({ entradaDentro, salidaDentro }: Jornada): string | null {
+  const salidaFuera = salidaDentro === false;
+  if (!entradaDentro && salidaFuera) {
+    return "Entrada y salida fuera del parque";
+  }
+  if (!entradaDentro) {
+    return "Entrada fuera del parque";
+  }
+  return salidaFuera ? "Salida fuera del parque" : null;
+}
 
 export const distancia = (metros: number): string =>
   Math.round(metros) < METROS_POR_KM

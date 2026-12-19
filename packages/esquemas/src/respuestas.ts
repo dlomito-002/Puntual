@@ -53,6 +53,8 @@ export const esquemaMiPerfil = z.object({
   nombreCompleto: z.string(),
   rol,
   empresa: z.object({ id: z.uuid(), nombre: z.string(), zonaHoraria: z.string() }),
+  /** RN-28: si algún admin puede revisar sus horas extras. */
+  tieneRevisor: z.boolean(),
 });
 
 /** B2: parques donde se puede marcar la entrada. La geocerca es solo para el mapa. */
@@ -81,6 +83,35 @@ export const esquemaResumen = z.object({
   actual: esquemaJornada.nullable(),
   ultimas: z.array(esquemaJornada),
 });
+
+/** B3: centros a los que se pueden imputar horas en un lugar, primero el principal. */
+export const esquemaCentrosHabilitados = z.array(z.object({ id: z.uuid(), codigo: z.string(), nombre: z.string() }));
+
+const solicitudHoras = z.object({
+  id: z.uuid(),
+  inicio: instante,
+  fin: instante,
+  parque: z.object({ id: z.uuid(), nombre: z.string() }),
+  centro: z.object({ id: z.uuid(), codigo: z.string(), nombre: z.string() }),
+  justificacion: z.string(),
+  creadaEn: instante,
+});
+
+/** B5: horas extras pedidas por la persona. */
+export const esquemaSolicitudHoras = solicitudHoras.extend({
+  jornadaId: z.uuid().nullable(),
+  estado: z.enum(["pendiente", "aprobada", "rechazada", "cancelada"]),
+  comentario: z.string().nullable(),
+});
+export const esquemaSolicitudes = z.array(esquemaSolicitudHoras);
+
+/** C1: bandeja del admin, con la jornada que respalda cada solicitud tal como está ahora (RN-26). */
+export const esquemaSolicitudesPendientes = z.array(
+  solicitudHoras.extend({
+    empleado: z.object({ id: z.uuid(), nombre: z.string() }),
+    jornada: esquemaJornada.nullable(),
+  }),
+);
 
 /** C2: bandeja de altas del admin. */
 export const esquemaAltasPendientes = z.array(
@@ -126,6 +157,9 @@ export type MiPerfil = z.infer<typeof esquemaMiPerfil>;
 export type Parque = z.infer<typeof esquemaParques>[number];
 export type Jornada = z.infer<typeof esquemaJornada>;
 export type Resumen = z.infer<typeof esquemaResumen>;
+export type CentroHabilitado = z.infer<typeof esquemaCentrosHabilitados>[number];
+export type SolicitudHoras = z.infer<typeof esquemaSolicitudHoras>;
+export type SolicitudPendiente = z.infer<typeof esquemaSolicitudesPendientes>[number];
 export type AltaPendiente = z.infer<typeof esquemaAltasPendientes>[number];
 export type InvitacionPendiente = z.infer<typeof esquemaInvitaciones>[number];
 export type Centro = z.infer<typeof esquemaCentros>[number];

@@ -41,6 +41,7 @@ describe("Guard de sesión y GET /yo", () => {
         rol: "empleado",
         centroCostoId: equipo.rama,
         empresa: { id: equipo.empresa, nombre: "Empresa API", zonaHoraria: "America/Guatemala" },
+        tieneRevisor: true,
       },
     });
   });

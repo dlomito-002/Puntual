@@ -1,5 +1,6 @@
 import type { Rol } from "@carrousel/esquemas";
 import { NavLink, Outlet } from "react-router";
+import { PendientesDelEquipo } from "./admin/Equipo.js";
 import { Icono, type NombreIcono } from "./componentes/Icono.js";
 import { Marca } from "./componentes/Marca.js";
 import { RUTAS } from "./rutas.js";
@@ -15,8 +16,8 @@ interface Seccion {
 const SECCIONES: readonly Seccion[] = [
   { ruta: RUTAS.inicio, texto: "Inicio", icono: "inicio" },
   { ruta: RUTAS.marcar, texto: "Marcar", icono: "marcar" },
-  { ruta: RUTAS.altas, texto: "Altas", icono: "altas", soloAdmin: true },
-  { ruta: RUTAS.invitaciones, texto: "Invitar", icono: "invitar", soloAdmin: true },
+  { ruta: RUTAS.horasExtras, texto: "Extras", icono: "extras" },
+  { ruta: RUTAS.equipo, texto: "Equipo", icono: "equipo", soloAdmin: true },
   { ruta: RUTAS.perfil, texto: "Perfil", icono: "perfil" },
 ];
 
@@ -39,9 +40,9 @@ export function Armazon({ rol }: { rol: Rol }) {
       </header>
       <nav className="menu" aria-label="Secciones">
         {SECCIONES.filter(({ soloAdmin }) => !soloAdmin || rol === "admin").map(({ ruta, texto, icono }) => (
-          <NavLink key={ruta} to={ruta} end>
+          <NavLink key={ruta} to={ruta} end={ruta === RUTAS.inicio}>
             <Icono nombre={icono} />
-            <span>{texto}</span>
+            <span>{texto}</span> {ruta === RUTAS.equipo && <PendientesDelEquipo />}
           </NavLink>
         ))}
       </nav>
