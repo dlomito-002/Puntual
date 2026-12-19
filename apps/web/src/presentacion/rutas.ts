@@ -15,6 +15,7 @@ export const RUTAS = {
   equipo: "/equipo",
   aprobaciones: "/equipo/horas-extras",
   altas: "/equipo/altas",
+  cumplimiento: "/equipo/cumplimiento",
   horarios: "/equipo/horarios",
   invitaciones: "/equipo/invitaciones",
   perfil: "/perfil",

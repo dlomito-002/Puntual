@@ -9,6 +9,7 @@ import { Registro } from "./acceso/Registro.js";
 import { Restablecer } from "./acceso/Restablecer.js";
 import { Altas } from "./admin/Altas.js";
 import { Aprobaciones } from "./admin/Aprobaciones.js";
+import { Cumplimiento } from "./admin/Cumplimiento.js";
 import { Equipo } from "./admin/Equipo.js";
 import { Horarios } from "./admin/Horarios.js";
 import { Invitaciones } from "./admin/Invitaciones.js";
@@ -87,6 +88,7 @@ function SegunEstado() {
                 <Route path={RUTAS.equipo} element={<Equipo />} />
                 <Route path={RUTAS.aprobaciones} element={<Aprobaciones />} />
                 <Route path={RUTAS.altas} element={<Altas />} />
+                <Route path={RUTAS.cumplimiento} element={<Cumplimiento />} />
                 <Route path={RUTAS.horarios} element={<Horarios />} />
                 <Route path={RUTAS.invitaciones} element={<Invitaciones />} />
               </>

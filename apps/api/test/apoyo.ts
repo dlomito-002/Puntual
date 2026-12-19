@@ -41,7 +41,7 @@ export async function conectarSuperusuario(): Promise<pg.Client> {
   return c;
 }
 
-const sufijo = (): string => randomUUID().slice(0, 8);
+export const sufijo = (): string => randomUUID().slice(0, 8);
 
 export interface Equipo {
   empresa: string;

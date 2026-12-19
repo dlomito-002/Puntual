@@ -101,9 +101,17 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - `horario` tiene una fila por persona y día ISO (1 = lunes), con horas locales de la empresa. Salida menor que entrada = turno nocturno, que termina al día siguiente (`esNocturno`). El día de hoy se calcula con `diaSemana(instante, zona)`, de `packages/dominio`.
 - Solo se escribe con `app_horario_guardar(persona, dias)`, que sustituye la semana entera: los días que no vienen se borran. No es historial. `PUT /equipo/:id/horario` hace lo mismo.
 - Un admin puede cambiar el suyo: su centro está en su subárbol (doc 03).
-- Orden de bloqueo: las filas de `perfil` de quien guarda y de la persona, por `id`.
+- Orden de bloqueo: las filas de `perfil` de quien guarda y de la persona, por `id`. El permiso se comprueba antes y después de bloquear (`horario_exigir_alcance`).
 - `GET /equipo` son las personas activas del subárbol, también el propio admin.
 - La web envía la semana entera. Mientras se edita, los días sin tocar siguen lo último que dijo el servidor (`cambios` solo tiene los tocados), y ese horario no se guarda en caché: partir de una copia vieja desharía cambios de otro admin. Si dos guardan casi a la vez, gana el último.
+
+### Incidencias y cumplimiento (5b)
+- Al entrar, la jornada guarda las horas programadas (instantes), las tolerancias y si el parque es de otro centro que la persona (`jornada_turno_programado`, RN-19). Cambiar después el horario, la zona horaria o el centro no altera lo ya marcado: no lo recalcules con los datos de hoy.
+- `jornada_80_incidencias` las genera al cerrarse la jornada, cierre quien cierre (RN-18). `incidencia` es de solo inserción, también para el sistema (RNF-09).
+- Los minutos de tarde o de salida temprana se cuentan desde la hora programada, sin descontar la tolerancia, y se truncan.
+- `jornada_cumplimiento` es una vista con `security_invoker`: aplica el RLS de quien consulta (RNF-05). Las vistas nuevas, igual. Incluye los minutos extra (RN-31): solo los trabajados, nunca desde antes de entrar.
+- `GET /equipo/jornadas` pagina por cursor: `siguiente` lleva la posición (entrada e id), no depende de que la jornada siga siendo visible. `revisar=true` deja las que tienen incidencias o marcajes fuera del parque.
+- No hay tema de avisos propio: una incidencia solo nace con un cambio de su jornada, que ya avisa.
 
 ### Avisos en tiempo real (4b)
 - Un trigger (`<tabla>_90_avisar`) hace `pg_notify('carrousel_cambios', …)` con el tema, la persona y la empresa; la API lo escucha por una conexión propia (`EscuchaCambios`) y avisa por `GET /avisos` (SSE). No hay Redis ni cola.

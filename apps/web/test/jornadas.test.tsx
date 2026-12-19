@@ -16,7 +16,11 @@ const jornada = (cambios: object = {}) => ({
 });
 const CERRADA = { salidaEn: "2026-12-17T23:05:00.000Z", salidaDentro: true };
 const resumen = (actual: object | null = null, ultimas: object[] = []) =>
-  exito({ minutos: { hoy: 425, semana: 1500, mes: 6000 }, actual, ultimas });
+  exito({
+    minutos: { hoy: 425, semana: 1500, mes: 6000 },
+    actual,
+    ultimas: ultimas.map((ultima) => ({ ...ultima, incidencias: [] })),
+  });
 
 /** Posición a tantos metros al norte del parque. */
 const a = (metros: number) => ({ latitude: CENTRO.latitud + metros / 111_195, longitude: CENTRO.longitud, accuracy: 12 });

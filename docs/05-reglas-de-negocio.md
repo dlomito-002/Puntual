@@ -41,7 +41,7 @@ Cada regla debe tener al menos una prueba automática en el nuevo sistema que in
 | `parque_distinto` | La jornada se registró en un parque de un centro de costo distinto al de la persona. |
 | `gps_impreciso` | La precisión de la entrada o de la salida es peor que el umbral de la empresa. |
 
-- **RN-19:** el horario del día se busca por el **día local de la entrada**, en la zona horaria de la empresa. Los turnos nocturnos terminan al día siguiente.
+- **RN-19:** el horario del día se busca por el **día local de la entrada**, en la zona horaria de la empresa. Los turnos nocturnos terminan al día siguiente. La jornada **guarda el horario vigente al entrar**: cambiarlo después no altera las jornadas ya marcadas.
 - **RN-20:** el **ajuste** de una jornada:
   - lo hace un admin del subárbol;
   - exige un motivo;

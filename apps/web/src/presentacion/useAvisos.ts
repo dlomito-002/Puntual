@@ -3,7 +3,7 @@ import { type QueryKey, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { escucharAvisos } from "../datos/avisos.js";
 import { CLAVE_MI_ALTA } from "./acceso/useMiAlta.js";
-import { CLAVE_ALTAS, CLAVE_APROBACIONES } from "./admin/consultas.js";
+import { CLAVE_ALTAS, CLAVE_APROBACIONES, CLAVE_CUMPLIMIENTO } from "./admin/consultas.js";
 import { CLAVE_ESTADO } from "./consultas.js";
 import { CLAVE_HORARIOS, CLAVE_MI_HORARIO } from "./horarios/consultas.js";
 import { CLAVE_SOLICITUDES } from "./horas-extras/consultas.js";
@@ -27,7 +27,8 @@ function clavesDe({ tema, propio }: Aviso): readonly QueryKey[] {
       // El propio de un admin también sale en la lista de su equipo.
       return propio ? [CLAVE_MI_HORARIO, CLAVE_HORARIOS] : [CLAVE_HORARIOS];
     case "jornadas":
-      return propio ? [CLAVE_RESUMEN] : [];
+      // Las del propio admin también salen en el cumplimiento de su equipo.
+      return propio ? [CLAVE_RESUMEN, CLAVE_CUMPLIMIENTO] : [CLAVE_CUMPLIMIENTO];
     case "solicitudes":
       return propio ? [CLAVE_SOLICITUDES] : [CLAVE_APROBACIONES];
   }

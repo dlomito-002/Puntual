@@ -4,7 +4,8 @@ import { ConDatos } from "../componentes/ConDatos.js";
 import { Titulo } from "../componentes/Titulo.js";
 import { useMiPerfil } from "../cuenta/useMiPerfil.js";
 import { useAhora, useResumen } from "../jornadas/consultas.js";
-import { dia, duracion, fueraDelParque, hora, minutosEntre, tramo } from "../formato.js";
+import { dia, duracion, hora, minutosEntre, tramo } from "../formato.js";
+import { Senales } from "../jornadas/Senales.js";
 import { HorarioDeHoy } from "../horarios/HorarioDeHoy.js";
 import { SinRevisor } from "../horas-extras/SinRevisor.js";
 import { RUTAS } from "../rutas.js";
@@ -85,15 +86,14 @@ const Horas = ({ periodo, minutos }: { periodo: string; minutos: number }) => (
   </div>
 );
 
-function FilaJornada({ jornada, zona }: { jornada: Jornada; zona: string }) {
+function FilaJornada({ jornada, zona }: { jornada: Resumen["ultimas"][number]; zona: string }) {
   const { parque, entradaEn, salidaEn } = jornada;
-  const fuera = fueraDelParque(jornada);
   return (
     <li>
       <div>
         <strong>{parque.nombre}</strong>
         <span>{tramo(entradaEn, salidaEn, zona)}</span>
-        {fuera && <span className="fuera">{fuera}</span>}
+        <Senales jornada={jornada} />
       </div>
       {salidaEn && <span>{duracion(minutosEntre(entradaEn, salidaEn))}</span>}
     </li>

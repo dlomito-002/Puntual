@@ -127,6 +127,7 @@ section,
 .campo input,
 .campo select,
 .campo textarea {
+  max-width: 100%;
   min-height: 3rem;
   padding: 0.5rem 0.8rem;
   border: 1px solid var(--borde);
@@ -305,6 +306,10 @@ section,
 .fuera {
   color: var(--error);
   font-size: 0.9rem;
+}
+.senales {
+  display: flex;
+  flex-direction: column;
 }
 
 .bandeja {
@@ -492,6 +497,8 @@ section,
   max-width: 28rem;
 }
 .contenido {
+  /* Una opción larga de un desplegable no ensancha la página. */
+  min-width: 0;
   width: 100%;
   max-width: 44rem;
   margin: 0 auto;

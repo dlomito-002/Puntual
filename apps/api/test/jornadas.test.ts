@@ -211,7 +211,7 @@ describe("Marcar entrada y salida (B2)", () => {
       expect(r.actual).toEqual(abierta);
       expect(r.minutos).toEqual({ hoy: 0, semana: 0, mes: 0 });
       expect(r.ultimas).toHaveLength(10);
-      expect(r.ultimas[0]).toEqual(abierta);
+      expect(r.ultimas[0]).toEqual({ ...(abierta as object), incidencias: [] });
       const entradas = r.ultimas.map((j) => j.entradaEn);
       expect(entradas).toEqual([...entradas].sort().reverse());
     });

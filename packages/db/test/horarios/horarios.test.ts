@@ -161,6 +161,22 @@ describe("Horarios (doc 02, B6, C5)", () => {
       expect(await intento).toMatchObject(viola("horario_persona_en_alcance"));
     });
 
+    it("RP-01: quien no puede cambiarlo tampoco bloquea a la persona mientras tanto", async () => {
+      const { adminNorte, empNorte1, empSur } = e.a.perfiles;
+      for (const [quien, persona] of [[empNorte1, empSur], [adminNorte, e.b.adminB]] as const) {
+        await su.query("BEGIN");
+        await su.query("SELECT 1 FROM perfil WHERE id = $1 FOR UPDATE", [persona]);
+        // Con la persona bloqueada por otro, responde sin esperar.
+        await app.query("SET lock_timeout = '500ms'");
+        try {
+          await expect(guardar(quien, persona, [turno(1)])).rejects.toMatchObject({ code: "23514" });
+        } finally {
+          await app.query("RESET lock_timeout");
+          await su.query("ROLLBACK");
+        }
+      }
+    });
+
     it("dos admins a la vez: queda la semana de uno entera, nunca una mezcla", async () => {
       const { adminRaiz, adminNorte, empNorte1 } = e.a.perfiles;
       const conOtra = comoUsuarioConfirmando(otra, adminRaiz, (c) => c.query(SQL, [empNorte1, JSON.stringify([turno(1), turno(2)])]));

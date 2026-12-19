@@ -1,4 +1,4 @@
-import type { Jornada } from "@carrousel/esquemas";
+import type { Incidencia, Jornada } from "@carrousel/esquemas";
 
 const MS_POR_MINUTO = 60_000;
 const MINUTOS_POR_HORA = 60;
@@ -20,6 +20,14 @@ export const hora = (instante: Date, zona: string): string =>
 export const dia = (instante: Date, zona: string): string =>
   new Intl.DateTimeFormat("es", { timeZone: zona, weekday: "short", day: "numeric", month: "short" }).format(instante);
 
+/** Para cantidades que suelen ser cortas: «25 min», «1 h 15 min». */
+export function minutosLegibles(minutos: number): string {
+  if (minutos < 1) {
+    return "menos de 1 min";
+  }
+  return minutos < MINUTOS_POR_HORA ? `${minutos} min` : duracion(minutos);
+}
+
 /** «lun, 14 dic, 18:00 – 20:30». El segundo día solo se escribe si es otro. */
 export function tramo(inicio: Date, fin: Date | null, zona: string): string {
   const diaInicio = dia(inicio, zona);
@@ -39,6 +47,19 @@ const simplificar = (texto: string): string =>
     .trim();
 
 export const coincide = (texto: string, busqueda: string): boolean => simplificar(texto).includes(simplificar(busqueda));
+
+const NOMBRE_INCIDENCIA: Record<Incidencia["tipo"], string> = {
+  llegada_tarde: "Llegada tarde",
+  salida_temprana: "Salida temprana",
+  parque_distinto: "Parque de otro centro de costo",
+  gps_impreciso: "GPS impreciso",
+};
+
+/** RN-18: «Llegada tarde: 25 min». */
+export function textoIncidencia({ tipo, minutos, detalle }: Incidencia): string {
+  const cuanto = minutos === null ? "" : `: ${minutosLegibles(minutos)}`;
+  return `${NOMBRE_INCIDENCIA[tipo]}${cuanto}${detalle ? ` (${detalle})` : ""}`;
+}
 
 /** Qué marcajes quedaron fuera del parque, si alguno. */
 export function fueraDelParque({ entradaDentro, salidaDentro }: Jornada): string | null {
