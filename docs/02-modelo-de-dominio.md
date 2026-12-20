@@ -111,6 +111,7 @@ Catálogo de cargos por empresa: `nombre` (único en la empresa, 1–120 caracte
 | entrada_precision_metros | decimal ≥ 0 | |
 | entrada_dentro_geocerca | booleano | **Calculado por el servidor.** |
 | entrada_parque_lat, entrada_parque_lon, entrada_parque_radio_metros | | **Copia de la geocerca** del parque en el momento de entrar (RN-14). |
+| zona_horaria | texto (zona IANA) | **Copia de la zona** de la empresa al entrar. Con ella se decide en qué día se marcó (RN-19). |
 | salida_en | instante | Vacío mientras la jornada está abierta. Debe ser posterior a la entrada. Sin duración máxima (RN-16). |
 | salida_lat, salida_lon, salida_precision_metros | | Igual que en la entrada. |
 | salida_dentro_geocerca | booleano | Calculado por el servidor. |

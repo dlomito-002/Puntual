@@ -156,6 +156,20 @@ describe("B3: solicitar horas extras", () => {
     ]);
   });
 
+  it("C7: si la zona de la empresa cambia mientras se escribe, vale la hora escrita, en la zona nueva", async () => {
+    const api = empleado({ [ENVIAR]: exito(solicitud()) });
+    const persona = abrir(RUTA);
+    await rellenar(persona);
+    api.responder({ "GET /yo": exito({ ...PERFIL, empresa: { ...PERFIL.empresa, zonaHoraria: "America/Bogota" } }) });
+    const antes = api.enviado("GET /yo").length;
+    canalAbierto().avisar({ tema: "empresa", propio: false });
+    await waitFor(() => expect(api.enviado("GET /yo").length).toBeGreaterThan(antes));
+    await persona.click(await boton("Enviar solicitud"));
+    await titulo("Horas extras");
+    // Las 18:00 de Bogotá (UTC-5), que es lo que verá en su lista.
+    expect(api.enviado(ENVIAR)).toMatchObject([{ inicio: "2026-12-14T23:00:00.000Z", fin: "2026-12-15T01:30:00.000Z" }]);
+  });
+
   it("RN-23: primero el lugar; al cambiarlo se ofrecen sus centros, y si solo hay uno queda elegido", async () => {
     empleado();
     const persona = abrir(RUTA);

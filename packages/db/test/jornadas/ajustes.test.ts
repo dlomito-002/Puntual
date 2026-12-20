@@ -225,6 +225,50 @@ describe("Ajuste de una jornada (C4, RN-18, RN-20)", () => {
     });
   });
 
+  describe("RN-19 / C7: si la empresa cambió de zona horaria después de marcar", () => {
+    const aBogota = () => su.query("UPDATE empresa SET zona_horaria = 'America/Bogota' WHERE id = $1", [e.a.empresa]);
+    // Turno del lunes a las 23:00. Entró a las 23:05, que en Bogotá (UTC-5) ya es martes.
+    const NOCTURNA = {
+      entrada_en: lunes("23:05:00"),
+      entrada_programada_en: lunes("23:00:00"),
+      salida_programada_en: martes("07:00:00"),
+    };
+    const DE_ENTONCES = { entrada_programada_en: lunes("23:00:00"), salida_programada_en: martes("07:00:00") };
+
+    it("corregir unos minutos no la saca del día en que se marcó: conserva su horario", async () => {
+      const id = await cerrada(NOCTURNA, martes("06:50:00"));
+      await aBogota();
+      // Un ajuste ya hecho en la zona nueva tampoco cambia la de entonces.
+      await ajustar(id, { salida: martes("07:00:00") });
+      await ajustar(id, { entrada: lunes("22:55:00") });
+      expect(await jornada(id)).toMatchObject(DE_ENTONCES);
+      expect(await incidencias(id)).toEqual([]);
+    });
+
+    it("si la habían llevado a otro día, al devolverla recupera el de entonces", async () => {
+      const id = await cerrada(NOCTURNA, martes("12:00:00"));
+      await ajustar(id, { entrada: martes("08:00:00") });
+      expect(await jornada(id)).toMatchObject({ entrada_programada_en: null });
+      await aBogota();
+      await ajustar(id, { entrada: lunes("22:55:00") });
+      expect(await jornada(id)).toMatchObject(DE_ENTONCES);
+    });
+
+    it("en un día distinto vale el horario vigente, en la zona vigente", async () => {
+      const id = await cerrada({}, martes("16:00:00"));
+      await insertar(
+        su,
+        "horario",
+        { empresa_id: e.a.empresa, empleado_id: e.a.perfiles.empNorte1, dia_semana: 2, hora_entrada: "08:00", hora_salida: "17:00" },
+        "empleado_id",
+      );
+      await aBogota();
+      await ajustar(id, { entrada: martes("07:30:00") });
+      expect(await jornada(id)).toMatchObject({ entrada_programada_en: martes("07:00:00"), salida_programada_en: martes("16:00:00") });
+      expect(await incidencias(id)).toEqual([["llegada_tarde", 30]]);
+    });
+  });
+
   describe("Qué se rechaza", () => {
     it.each([
       ["sin motivo", { motivo: null }, { code: "23502" }],

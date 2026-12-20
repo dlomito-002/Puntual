@@ -105,7 +105,7 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - La web envía la semana entera. Mientras se edita, los días sin tocar siguen lo último que dijo el servidor (`cambios` solo tiene los tocados), y ese horario no se guarda en caché: partir de una copia vieja desharía cambios de otro admin. Si dos guardan casi a la vez, gana el último.
 
 ### Incidencias y cumplimiento (5b)
-- Al entrar, la jornada guarda las horas programadas (instantes), las tolerancias y si el parque es de otro centro que la persona (`jornada_turno_programado`, RN-19). Cambiar después el horario, la zona horaria o el centro no altera lo ya marcado: no lo recalcules con los datos de hoy.
+- Al entrar, la jornada guarda las horas programadas (instantes), las tolerancias, la zona horaria y si el parque es de otro centro que la persona (`jornada_turno_programado`, RN-19). Cambiar después el horario, la zona horaria o el centro no altera lo ya marcado: no lo recalcules con los datos de hoy.
 - `jornada_80_incidencias` las genera al cerrarse la jornada, cierre quien cierre (RN-18). `incidencia` es de solo inserción, también para el sistema (RNF-09).
 - Los minutos de tarde o de salida temprana se cuentan desde la hora programada, sin descontar la tolerancia, y se truncan.
 - `jornada_cumplimiento` es una vista con `security_invoker`: aplica el RLS de quien consulta (RNF-05). Las vistas nuevas, igual. Incluye los minutos extra (RN-31): solo los trabajados, nunca desde antes de entrar.
@@ -116,7 +116,7 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - Solo se ajusta con `app_jornada_ajustar` (`POST /equipo/jornadas/:id/ajuste`). Una hora que no se envía se queda como está, con sus segundos.
 - Cada ajuste es una versión de la jornada: `jornada.ajuste_id` es el vigente (NULL: las horas marcadas) e `incidencia.ajuste_id` dice de qué versión es cada una. **Al leer incidencias, filtra por la versión vigente** (`i.ajuste_id IS NOT DISTINCT FROM j.ajuste_id`) o usa `jornada_cumplimiento`.
 - `ajuste_jornada` es de solo inserción, y cada fila apunta a la que reemplaza (`anterior_id`).
-- Si la entrada vuelve al día en que se marcó, se recupera el horario guardado entonces (`*_programada_anterior` del primer ajuste). En otro día se usa el vigente.
+- Si la entrada vuelve al día en que se marcó, se recupera el horario guardado entonces (`*_programada_anterior` del primer ajuste). En otro día se usa el vigente. Qué día es se decide con `jornada.zona_horaria`, la de cuando se marcó, nunca con la de la empresa.
 - Un ajuste corrige tiempos, no marcajes: las incidencias de parque y de GPS se copian de la versión anterior; las de horario se recalculan.
 - `version` viaja de ida y vuelta: si la jornada se cerró o se ajustó mientras tanto, responde `JORNADA_CAMBIADA`.
 - El cruce con otra jornada se comprueba solo aquí, nunca con una restricción: un marcaje no se puede bloquear por un ajuste.
