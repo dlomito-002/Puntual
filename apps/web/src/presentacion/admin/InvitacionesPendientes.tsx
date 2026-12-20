@@ -7,6 +7,7 @@ import { BotonConfirmar } from "../componentes/BotonConfirmar.js";
 import { Cargando, FalloDeCarga } from "../componentes/Cargando.js";
 import { useMiPerfil } from "../cuenta/useMiPerfil.js";
 import { dia, hora } from "../formato.js";
+import { NOMBRE_ROL } from "../roles.js";
 import { CLAVE_INVITACIONES, useCentros, useInvitaciones } from "./consultas.js";
 
 interface Propiedades {
@@ -74,7 +75,7 @@ function Fila({ invitacion, bloqueada, hayBorrador, alReenviar, alAnular }: Prop
         <br />
         {email}
         <br />
-        {rol === "admin" ? "Administrador" : "Empleado"}
+        {NOMBRE_ROL[rol]}
         {centro && ` en ${centro.nombre}`}
         <br />
         {caducada ? (

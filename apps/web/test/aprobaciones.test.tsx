@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { abrir, estado, exito, fallo, PERFIL, simularApi } from "./apoyo.js";
+import { abrir, estado, exito, fallo, PERFIL, sesionDe, simularApi } from "./apoyo.js";
 import { canalAbierto } from "./canal-simulado.js";
 
 const id = (n: number) => `5b0a7f3e-6f0d-4c57-9d39-0d5f3c1f3a${String(n).padStart(2, "0")}`;
@@ -152,6 +152,13 @@ describe("RN-28: el único administrador principal", () => {
     expect(await screen.findByText(/nadie puede revisar tus horas extras/i)).toBeInTheDocument();
     await persona.click(screen.getByRole("link", { name: "Invitar a otro administrador" }));
     expect(await titulo("Invitar")).toBeInTheDocument();
+  });
+
+  it("a un super admin le dice que invite a otro super administrador", async () => {
+    admin({ ...sesionDe("superadmin"), "GET /yo": exito({ ...PERFIL, rol: "superadmin", tieneRevisor: false }) });
+    abrir();
+    expect(await screen.findByText(/nadie puede revisar tus horas extras/i)).toHaveTextContent("Invita a otro super administrador");
+    expect(screen.getByRole("link", { name: "Invitar a otro super administrador" })).toBeInTheDocument();
   });
 
   it("también en sus horas extras, y sin impedirle solicitarlas", async () => {

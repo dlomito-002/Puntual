@@ -10,7 +10,7 @@ Cada regla debe tener al menos una prueba automática en el nuevo sistema que in
 - **RN-02:** los centros de costo forman un árbol sin ciclos. Un centro no puede ser su propio padre ni ancestro de sí mismo. La ruta de ancestros la mantiene el sistema y se recalcula en todo el subárbol al mover un centro.
 - **RN-03:** desactivar una empresa corta **de inmediato** toda lectura y escritura de sus usuarios. Los procesos de sistema que actúan en su nombre (por ejemplo, invitar) también lo verifican explícitamente.
 - **RN-04:** el **autorizador** de una persona es el jefe de su centro o, si no lo tiene, el del ancestro más cercano que lo tenga.
-- **RN-05:** el jefe de un centro debe ser un admin **activo** de la **misma empresa**. Si se da de baja, deja de ser admin o cambia de empresa, se quita automáticamente como jefe, sin bloquear el cambio que lo provocó.
+- **RN-05:** el jefe de un centro debe ser un admin **activo** de la **misma empresa**. Si se da de baja, deja de ser admin (o superadmin) o cambia de empresa, se quita automáticamente como jefe, sin bloquear el cambio que lo provocó.
 - **RN-06:** un parque tiene exactamente un CECO principal, que siempre está habilitado y activo. Los adicionales se activan y desactivan, pero nunca se borran si tienen historial.
 
 ## Personas, roles y altas

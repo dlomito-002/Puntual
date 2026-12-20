@@ -1,6 +1,6 @@
+import type { Rol } from "@carrousel/esquemas";
 import { Inject, Injectable } from "@nestjs/common";
 import { crearSesion } from "../autenticacion/cuentas.repositorio.js";
-import type { Rol } from "../autenticacion/decidir-acceso.js";
 import { BASE_DATOS, type BaseDatos } from "../base-datos/base-datos.js";
 import { reglaIncumplida } from "../base-datos/errores-pg.js";
 import { ErrorApi } from "../comun/error-api.js";
@@ -39,6 +39,7 @@ export interface InvitacionAceptada {
 /** Reglas de la base de datos que se explican a la persona. */
 const ERROR_POR_REGLA: Partial<Record<string, () => ErrorApi>> = {
   invitacion_solo_admin: () => new ErrorApi(403, "SIN_PERMISO"),
+  invitacion_solo_superadmin: () => new ErrorApi(403, "SIN_PERMISO"),
   invitacion_centro_en_alcance: () => new ErrorApi(403, "CENTRO_NO_PERMITIDO"),
   invitacion_perfil_existente: () => new ErrorApi(409, "PERFIL_EXISTENTE"),
   invitacion_email_normalizado: () => new ErrorApi(400, "SOLICITUD_INVALIDA"),

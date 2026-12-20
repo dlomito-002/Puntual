@@ -1,4 +1,4 @@
-import type { Jornada, MiPerfil, Resumen } from "@carrousel/esquemas";
+import { esAdmin, type Jornada, type MiPerfil, type Resumen } from "@carrousel/esquemas";
 import { Link } from "react-router";
 import { ConDatos } from "../componentes/ConDatos.js";
 import { Titulo } from "../componentes/Titulo.js";
@@ -29,7 +29,7 @@ function Panel({ perfil, resumen: { minutos, actual, ultimas } }: { perfil: MiPe
     <>
       <p>Hola, {perfil.nombreCompleto}.</p>
       {actual ? <EnCurso jornada={actual} zona={zona} /> : <SinJornada />}
-      {perfil.rol === "admin" && <SinRevisor perfil={perfil} />}
+      {esAdmin(perfil.rol) && <SinRevisor perfil={perfil} />}
       <HorarioDeHoy zona={zona} />
       <section>
         <h2>Horas trabajadas</h2>

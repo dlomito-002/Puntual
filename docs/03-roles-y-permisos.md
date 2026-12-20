@@ -2,12 +2,20 @@
 
 ## Roles
 
-Solo existen dos roles. No se pueden crear otros sin cambiar esta especificación.
+Solo existen tres roles. No se pueden crear otros sin cambiar esta especificación.
 
 | Rol | Alcance |
 |---|---|
 | `empleado` | Sus propios datos. |
 | `admin` | Sus propios datos y los de las personas cuyo centro de costo está en **su subárbol**. |
+| `superadmin` | Todas las personas, centros y parques de **su empresa**, sea cual sea su propio centro. Nunca los de otra. |
+
+Un `superadmin` puede todo lo que puede un `admin`, con toda su empresa como subárbol. Donde estas especificaciones dicen «admin», vale también para él. Solo él, además:
+
+- cambia la configuración de la empresa;
+- invita a otro `superadmin`, y ve o anula esas invitaciones.
+
+Sigue sin poder revisar sus propias horas extras (RN-28). Un admin cuyo subárbol incluye el centro de un superadmin gestiona sus horarios, jornadas y solicitudes como los de cualquier otra persona de ese centro.
 
 Además existe una **identidad de sistema**: procesos del servidor con privilegios elevados que se usan para invitar usuarios y para operaciones administrativas internas. **Nunca** se expone al cliente.
 
@@ -23,12 +31,12 @@ Cada petición se evalúa con el **estado actual** de la persona, no con lo que 
 
 ## Matriz de permisos
 
-✅ = permitido · ❌ = denegado · "Subárbol" = solo dentro del alcance del admin · "Propio" = solo registros de la propia persona.
+✅ = permitido · ❌ = denegado · "Subárbol" = solo dentro del alcance del admin (toda la empresa, si es `superadmin`) · "Propio" = solo registros de la propia persona.
 
 | Recurso / acción | Empleado | Admin |
 |---|---|---|
 | **Empresa:** ver datos básicos | ✅ la suya | ✅ la suya |
-| **Empresa:** cambiar zona horaria y umbral GPS | ❌ | ✅ |
+| **Empresa:** cambiar zona horaria y umbral GPS | ❌ | Solo `superadmin` |
 | **Centros de costo:** ver | ✅ los necesarios para operar | ✅ subárbol |
 | **Centros de costo:** designar jefe | ❌ | Sistema o administración |
 | **Parques:** ver | ✅ los de su alcance | ✅ subárbol |
@@ -36,6 +44,7 @@ Cada petición se evalúa con el **estado actual** de la persona, no con lo que 
 | **Perfiles:** ver | Propio | ✅ subárbol |
 | **Perfiles:** cambiar rol, empresa o centro | ❌ nunca | ❌ directamente; solo mediante invitación o aprobación de alta |
 | **Invitar usuario** (rol `empleado` o `admin`) | ❌ | ✅ a un centro de su subárbol |
+| **Invitar usuario** (rol `superadmin`) | ❌ | Solo `superadmin` |
 | **Registros pendientes:** crear | ✅ (cuenta nueva sin perfil, con código de empresa) | — |
 | **Registros pendientes:** ver | Propio | ✅ los de su empresa que puede asignar |
 | **Registros pendientes:** aprobar o rechazar | ❌ | ✅ asignando un centro de su subárbol |

@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { zonasPorRegion } from "../src/presentacion/admin/zonas.js";
-import { abrir, estado, exito, fallo, PERFIL, simularApi } from "./apoyo.js";
+import { abrir, estado, exito, fallo, PERFIL, sesionDe, simularApi } from "./apoyo.js";
 import { canalAbierto } from "./canal-simulado.js";
 
 const GUARDADA = { zonaHoraria: "America/Guatemala", precisionGpsMaxima: 100 };
@@ -9,13 +9,8 @@ const RUTA = "/equipo/empresa";
 const GUARDAR = "PATCH /empresa";
 const TITULO = "Configuración de la empresa";
 
-const admin = (respuestas: object = {}) =>
-  simularApi({
-    "GET /auth/estado": exito({ estado: "activo", rol: "admin" }),
-    "GET /yo": exito({ ...PERFIL, rol: "admin" }),
-    "GET /empresa": exito(GUARDADA),
-    ...respuestas,
-  });
+const superadmin = (respuestas: object = {}) =>
+  simularApi({ ...sesionDe("superadmin"), "GET /empresa": exito(GUARDADA), ...respuestas });
 const titulo = (name: string) => screen.findByRole("heading", { level: 1, name });
 const zona = () => screen.findByLabelText("Zona horaria");
 const precision = () => screen.findByLabelText("Precisión máxima del GPS (metros)");
@@ -27,7 +22,7 @@ describe("C7: configuración de la empresa", () => {
   });
 
   it("desde Equipo se llega a la pantalla, con lo que hay guardado", async () => {
-    admin();
+    superadmin();
     const persona = abrir("/equipo");
     await persona.click(await screen.findByRole("link", { name: TITULO }));
     expect(await titulo(TITULO)).toBeInTheDocument();
@@ -39,7 +34,7 @@ describe("C7: configuración de la empresa", () => {
   it("cambia la zona: dice qué hora es allí y qué implica, y envía solo eso", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-15T03:05:00Z") });
     const nueva = { ...GUARDADA, zonaHoraria: "America/Bogota" };
-    const api = admin({ [GUARDAR]: exito(nueva) });
+    const api = superadmin({ [GUARDAR]: exito(nueva) });
     const persona = abrir(RUTA);
     expect(await screen.findByText(/Ahora son las 21:05/)).toBeInTheDocument();
     expect(screen.queryByText(/Al guardar/)).not.toBeInTheDocument();
@@ -60,7 +55,7 @@ describe("C7: configuración de la empresa", () => {
 
   it("mientras guarda no se puede cambiar nada: no iría en lo que se envió", async () => {
     let responder: (cuerpo: unknown) => void = () => undefined;
-    admin({ [GUARDAR]: new Promise((resolver) => (responder = resolver)) });
+    superadmin({ [GUARDAR]: new Promise((resolver) => (responder = resolver)) });
     const persona = abrir(RUTA);
     await persona.selectOptions(await zona(), "Bogota");
     await guardar(persona);
@@ -72,7 +67,7 @@ describe("C7: configuración de la empresa", () => {
   });
 
   it("cambia el umbral del GPS, y el aviso de guardado se quita al volver a editar", async () => {
-    const api = admin({ [GUARDAR]: exito({ ...GUARDADA, precisionGpsMaxima: 50 }) });
+    const api = superadmin({ [GUARDAR]: exito({ ...GUARDADA, precisionGpsMaxima: 50 }) });
     const persona = abrir(RUTA);
     await persona.clear(await precision());
     await persona.type(await precision(), "50");
@@ -85,7 +80,7 @@ describe("C7: configuración de la empresa", () => {
   });
 
   it.each(["9", "1001", "50.5", ""])("no envía un umbral de «%s» metros", async (metros) => {
-    const api = admin();
+    const api = superadmin();
     const persona = abrir(RUTA);
     await persona.clear(await precision());
     if (metros) {
@@ -97,7 +92,7 @@ describe("C7: configuración de la empresa", () => {
   });
 
   it("si falla, dice por qué y conserva lo elegido", async () => {
-    admin({ [GUARDAR]: fallo("ZONA_INVALIDA") });
+    superadmin({ [GUARDAR]: fallo("ZONA_INVALIDA") });
     const persona = abrir(RUTA);
     await persona.selectOptions(await zona(), "Bogota");
     await guardar(persona);
@@ -106,7 +101,7 @@ describe("C7: configuración de la empresa", () => {
   });
 
   it("RNF-14: si otro admin la cambia, lo que no se ha tocado se actualiza y lo demás se conserva", async () => {
-    const api = admin();
+    const api = superadmin();
     const persona = abrir(RUTA);
     await persona.clear(await precision());
     await persona.type(await precision(), "30");
@@ -183,7 +178,7 @@ describe("C7: lista de zonas horarias", () => {
   });
 
   it("la pantalla la muestra elegida", async () => {
-    admin({ "GET /empresa": exito({ ...GUARDADA, zonaHoraria: "UTC" }) });
+    superadmin({ "GET /empresa": exito({ ...GUARDADA, zonaHoraria: "UTC" }) });
     abrir(RUTA);
     expect(await zona()).toHaveValue("UTC");
     expect(within(await zona()).getByRole("group", { name: "Otras" })).toBeInTheDocument();

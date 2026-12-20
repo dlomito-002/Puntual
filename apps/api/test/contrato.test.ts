@@ -29,7 +29,7 @@ import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { MensajeCorreo } from "../src/correo/correo.js";
-import { NOMBRE_COOKIE_SESION, conectarSuperusuario, crearEquipo, crearSesion, type Equipo, levantarApp } from "./apoyo.js";
+import { NOMBRE_COOKIE_SESION, conectarSuperusuario, crearEquipo, crearSesion, type Equipo, hacerSuperadmin, levantarApp } from "./apoyo.js";
 import { crearJornada, crearParqueDe, el } from "./jornada-de-prueba.js";
 
 const CONTRASENA = "una-clave-larga-1";
@@ -279,6 +279,7 @@ describe("RNF-22: las respuestas reales cumplen los esquemas que usa la app", ()
 
   it("configuración de la empresa (C7)", async () => {
     const propio = await crearEquipo(su);
+    await hacerSuperadmin(su, propio.admin);
     const cookie = await crearSesion(su, propio.admin);
     const cuerpo = { zonaHoraria: "America/Bogota", precisionGpsMaxima: 50 };
     expect(await pedir(esquemaEmpresa, "PATCH", "/empresa", { cookie, cuerpo })).toEqual(cuerpo);

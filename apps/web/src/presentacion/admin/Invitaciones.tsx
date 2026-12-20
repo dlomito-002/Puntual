@@ -1,4 +1,4 @@
-import type { InvitacionPendiente } from "@carrousel/esquemas";
+import { type InvitacionPendiente, type Rol, ROLES } from "@carrousel/esquemas";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { type DatosInvitacion, invitar } from "../../datos/admin.js";
@@ -6,14 +6,21 @@ import { Aviso } from "../componentes/Aviso.js";
 import { Campo } from "../componentes/Campo.js";
 import { Formulario } from "../componentes/Formulario.js";
 import { Titulo } from "../componentes/Titulo.js";
+import { NOMBRE_ROL } from "../roles.js";
 import { CLAVE_INVITACIONES } from "./consultas.js";
 import { InvitacionesPendientes } from "./InvitacionesPendientes.js";
 import { SelectorCentro } from "./SelectorCentro.js";
 
 const VACIA: DatosInvitacion = { email: "", nombre: "", rol: "empleado", centroCostoId: "" };
 
-/** C3, lado del admin. */
-export function Invitaciones() {
+const AYUDA_ROL: Partial<Record<Rol, string>> = {
+  admin: "Gestionará el centro que elijas y todos los que cuelgan de él.",
+  superadmin: "Gestionará toda la empresa y su configuración, sea cual sea el centro que elijas.",
+};
+
+/** C3, lado del admin. Solo un super admin puede invitar a otro. */
+export function Invitaciones({ rol: miRol }: { rol: Rol }) {
+  const ofrecidos = ROLES.filter((rol) => rol !== "superadmin" || miRol === "superadmin");
   const cliente = useQueryClient();
   const [datos, setDatos] = useState(VACIA);
   const cambiar = (cambios: Partial<DatosInvitacion>): void => setDatos((previos) => ({ ...previos, ...cambios }));
@@ -63,23 +70,13 @@ export function Invitaciones() {
           />
           <fieldset className="opciones">
             <legend>Rol</legend>
-            <label>
-              <input
-                type="radio"
-                name="rol"
-                checked={datos.rol === "empleado"}
-                onChange={() => cambiar({ rol: "empleado" })}
-              />{" "}
-              Empleado
-            </label>
-            <label>
-              <input type="radio" name="rol" checked={datos.rol === "admin"} onChange={() => cambiar({ rol: "admin" })} />{" "}
-              Administrador
-            </label>
+            {ofrecidos.map((rol) => (
+              <label key={rol}>
+                <input type="radio" name="rol" checked={datos.rol === rol} onChange={() => cambiar({ rol })} /> {NOMBRE_ROL[rol]}
+              </label>
+            ))}
           </fieldset>
-          {datos.rol === "admin" && (
-            <p className="ayuda">Gestionará el centro que elijas y todos los que cuelgan de él.</p>
-          )}
+          {AYUDA_ROL[datos.rol] && <p className="ayuda">{AYUDA_ROL[datos.rol]}</p>}
           <SelectorCentro valor={datos.centroCostoId} alCambiar={(centroCostoId) => cambiar({ centroCostoId })} />
         </fieldset>
       </Formulario>

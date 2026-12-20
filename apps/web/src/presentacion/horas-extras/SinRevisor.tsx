@@ -16,14 +16,15 @@ export function SinRevisor({ perfil: { rol, tieneRevisor } }: { perfil: MiPerfil
       </Aviso>
     );
   }
+  const esSuperadmin = rol === "superadmin";
   return (
     <div className="pila">
       <Aviso tipo="info">
-        Nadie puede revisar tus horas extras: no hay otro administrador en tu centro de costo ni por encima. Invita a otro a
-        tu mismo centro.
+        Nadie puede revisar tus horas extras: no hay otro administrador en tu centro de costo ni por encima.{" "}
+        {esSuperadmin ? "Invita a otro super administrador." : "Invita a otro a tu mismo centro."}
       </Aviso>
       <Link className="boton boton-secundario" to={RUTAS.invitaciones}>
-        Invitar a otro administrador
+        {esSuperadmin ? "Invitar a otro super administrador" : "Invitar a otro administrador"}
       </Link>
     </div>
   );

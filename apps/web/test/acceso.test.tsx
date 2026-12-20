@@ -344,6 +344,16 @@ describe("C3: aceptar una invitación", () => {
     expect(api.enviado("POST /auth/invitacion/aceptar")).toEqual([{ token: TOKEN, contrasena: CONTRASENA }]);
   });
 
+  it.each([
+    ["empleado", "empleado"],
+    ["admin", "administrador"],
+    ["superadmin", "super administrador"],
+  ])("a quien invitan como %s le dice que será %s", async (rol, nombre) => {
+    simularApi({ "POST /auth/invitacion/consultar": exito({ ...INVITACION, rol }) });
+    abrir(`/invitacion#token=${TOKEN}`);
+    expect(await screen.findByText(/te invitó como/)).toHaveTextContent(`te invitó como ${nombre}. Entrarás`);
+  });
+
   it("con el correo ya verificado no pide contraseña", async () => {
     const api = simularApi({
       "GET /auth/estado": estado("sin_sesion"),

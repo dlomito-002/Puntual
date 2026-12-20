@@ -1,10 +1,11 @@
+import { ROLES } from "@carrousel/esquemas";
 import { z } from "zod";
 import { contrasenaNueva, email, nombrePersona, tokenEnlace } from "../autenticacion/esquemas.js";
 
 export const esquemaInvitar = z.strictObject({
   email,
   nombre: nombrePersona,
-  rol: z.enum(["empleado", "admin"]),
+  rol: z.enum(ROLES),
   centroCostoId: z.uuid(),
 });
 

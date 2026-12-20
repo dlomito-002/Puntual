@@ -7,7 +7,7 @@ import { INVITACIONES_POR_ADMIN } from "../src/autenticacion/limitador-intentos.
 import { Cartero } from "../src/correo/cartero.js";
 import type { MensajeCorreo } from "../src/correo/correo.js";
 import { ASUNTO_VERIFICACION } from "../src/verificacion/correo-verificacion.js";
-import { conectarSuperusuario, crearEquipo, crearSesion, type Equipo, levantarApp, NOMBRE_COOKIE_SESION } from "./apoyo.js";
+import { conectarSuperusuario, crearEquipo, crearSesion, type Equipo, hacerSuperadmin, levantarApp, NOMBRE_COOKIE_SESION } from "./apoyo.js";
 
 const CONTRASENA = "una-clave-larga-1";
 const NUEVA = "otra-clave-larga-2";
@@ -115,6 +115,17 @@ describe("Invitar usuarios (C3)", () => {
         datos: { email, nombreCompleto: "Iván", rol: "admin", centroCostoId: equipo.rama },
       });
       expect((await login(email, CONTRASENA)).statusCode).toBe(200);
+    });
+
+    it("C3: solo un super admin puede invitar a otro", async () => {
+      expect(codigo(await invitar({ rol: "superadmin" }))).toEqual([403, "SIN_PERMISO"]);
+      expect(correos).toHaveLength(0);
+      await hacerSuperadmin(su, equipo.admin);
+      const cookie = await crearSesion(su, equipo.admin);
+      expect((await invitar({ rol: "superadmin" }, cookie)).statusCode).toBe(201);
+      const token = tokenDe(correos[0]);
+      expect((await consultar(token)).json()).toMatchObject({ datos: { rol: "superadmin" } });
+      expect((await aceptar(token, CONTRASENA)).json()).toEqual({ ok: true, datos: { estado: "activo", rol: "superadmin" } });
     });
 
     it("C3: si el correo no sale lo dice y no deja ni invitación ni cuenta", async () => {

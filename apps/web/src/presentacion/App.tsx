@@ -1,3 +1,4 @@
+import { esAdmin } from "@carrousel/esquemas";
 import { Navigate, Route, Routes } from "react-router";
 import { Acceso } from "./acceso/Acceso.js";
 import { Alta } from "./acceso/Alta.js";
@@ -86,17 +87,17 @@ function SegunEstado() {
             <Route path={RUTAS.solicitarHoras} element={<Solicitar />} />
             <Route path={RUTAS.ajustes} element={<Historial />} />
             <Route path={RUTAS.miHorario} element={<MiHorario />} />
-            {estado.data.rol === "admin" && (
+            {esAdmin(estado.data.rol) && (
               <>
-                <Route path={RUTAS.equipo} element={<Equipo />} />
+                <Route path={RUTAS.equipo} element={<Equipo rol={estado.data.rol} />} />
                 <Route path={RUTAS.aprobaciones} element={<Aprobaciones />} />
                 <Route path={RUTAS.altas} element={<Altas />} />
                 <Route path={RUTAS.cumplimiento} element={<Cumplimiento />} />
                 <Route path={RUTAS.horarios} element={<Horarios />} />
-                <Route path={RUTAS.invitaciones} element={<Invitaciones />} />
-                <Route path={RUTAS.empresa} element={<Empresa />} />
+                <Route path={RUTAS.invitaciones} element={<Invitaciones rol={estado.data.rol} />} />
               </>
             )}
+            {estado.data.rol === "superadmin" && <Route path={RUTAS.empresa} element={<Empresa />} />}
             <Route path={RUTAS.perfil} element={<Perfil />} />
           </Route>
           <Route path="*" element={<Navigate to={RUTAS.inicio} replace />} />

@@ -13,6 +13,11 @@ export const CONTRASENA = "una-clave-larga-1";
 export const exito = (datos: unknown): unknown => ({ ok: true, datos });
 export const fallo = (codigo: CodigoError): unknown => ({ ok: false, error: { codigo, mensaje: CODIGOS_ERROR[codigo] } });
 
+/** Respuestas de quien ha entrado con ese rol. */
+export const sesionDe = (rol: "empleado" | "admin" | "superadmin"): Record<string, unknown> => ({
+  "GET /auth/estado": exito({ estado: "activo", rol }),
+  "GET /yo": exito({ ...PERFIL, rol }),
+});
 export const estado = (nombre: string): unknown => exito(nombre === "activo" ? { estado: nombre, rol: "empleado" } : { estado: nombre });
 
 export const PERFIL = {
