@@ -563,11 +563,27 @@ describe("Solicitudes de horas extras (B3, B5, C1, RN-22 a RN-30)", () => {
       }
     });
 
+    it("C8: el nombre de quien revisó se ve en las visibles, aunque esté por encima del admin o ya no trabaje allí", async () => {
+      const { adminRaiz, adminNorte, empSur } = e.a.perfiles;
+      await su.query("UPDATE perfil SET nombre_completo = 'Eva Ruiz' WHERE id = $1", [adminRaiz]);
+      const [revisada, pendiente] = [await crear(), await crear({ inicio: a("21:00"), fin: a("22:00") })];
+      await revisar(revisada, "aprobada", adminRaiz);
+      await su.query("UPDATE perfil SET activo = false WHERE id = $1", [adminRaiz]);
+      const revisores = (quien: string | null) =>
+        comoUsuario(app, quien, async (c) => (await c.query("SELECT * FROM app_solicitudes_revisor($1)", [[revisada, pendiente]])).rows);
+      for (const quien of [emp, adminNorte]) {
+        expect(await revisores(quien)).toEqual([{ solicitud_id: revisada, revisor: "Eva Ruiz" }]);
+      }
+      for (const quien of [empSur, e.b.adminB, adminRaiz, null]) {
+        expect(await revisores(quien)).toEqual([]);
+      }
+    });
+
     it("RNF-08: PUBLIC no puede ejecutar las funciones de solicitudes", async () => {
       const { rows } = await su.query<{ p: boolean }>(
         "SELECT has_function_privilege('public', oid, 'EXECUTE') AS p FROM pg_proc WHERE proname ~ '^(app_)?solicitud'",
       );
-      expect(rows.length).toBeGreaterThanOrEqual(6);
+      expect(rows.length).toBeGreaterThanOrEqual(7);
       expect(rows.every((r) => !r.p)).toBe(true);
     });
   });

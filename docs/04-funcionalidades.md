@@ -133,8 +133,9 @@ Solo la ve y la cambia un `superadmin`.
 - **Umbral de precisión GPS:** de 10 a 1000 m.
 
 ### C8. Reportes
-- Filtro por estado, con los **totales de horas aprobadas y pendientes**.
-- **Exportación a CSV**, generada a partir del modelo de dominio y no de la interfaz.
+- Horas extras de un **periodo**, que al abrirlo es el mes en curso. Cada solicitud cuenta entera en el día en que empieza, en la zona de la empresa.
+- Filtro por estado, con los **totales de horas aprobadas y pendientes**, en total y por centro de costo. Los totales son siempre los del periodo, sea cual sea el estado elegido.
+- **Exportación a CSV**, generada a partir del modelo de dominio y no de la interfaz. Lleva las solicitudes del estado elegido, o todas.
 
 ---
 

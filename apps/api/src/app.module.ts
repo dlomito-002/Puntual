@@ -62,6 +62,8 @@ import { HorariosRepositorio } from "./horarios/horarios.repositorio.js";
 import { ParquesController } from "./parques/parques.controller.js";
 import { PuestosController } from "./puestos/puestos.controller.js";
 import { SaludController } from "./salud/salud.controller.js";
+import { ReporteController } from "./solicitudes/reporte.controller.js";
+import { ReporteRepositorio } from "./solicitudes/reporte.repositorio.js";
 import { SolicitudesController } from "./solicitudes/solicitudes.controller.js";
 import { SolicitudesRepositorio } from "./solicitudes/solicitudes.repositorio.js";
 import { VerificacionController } from "./verificacion/verificacion.controller.js";
@@ -103,6 +105,7 @@ export class AppModule implements OnApplicationShutdown {
         DetectadasController,
         AltasController,
         SolicitudesController,
+        ReporteController,
         EquipoController,
         HorariosController,
         EmpresaController,
@@ -137,6 +140,7 @@ export class AppModule implements OnApplicationShutdown {
         DetectadasRepositorio,
         { provide: LIMITADOR_SOLICITUDES, useValue: new LimitadorIntentos(SOLICITUDES_POR_VENTANA) },
         SolicitudesRepositorio,
+        ReporteRepositorio,
         HorariosRepositorio,
         EmpresaRepositorio,
         Avisos,

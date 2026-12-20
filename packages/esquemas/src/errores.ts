@@ -38,6 +38,7 @@ export const CODIGOS_ERROR = {
   JORNADA_NO_VALIDA: "Esa jornada no puede respaldar la solicitud: debe ser del mismo lugar, estar cerrada con la salida dentro del parque, e incluir todo el rango.",
   JORNADA_YA_USADA: "Esa jornada ya respalda otra solicitud pendiente o aprobada.",
   SOLICITUD_NO_PENDIENTE: "Esa solicitud ya no está pendiente.",
+  REPORTE_DEMASIADO_GRANDE: "Hay demasiadas solicitudes en ese periodo. Elige uno más corto.",
   SOLICITUD_PROPIA: "No puedes revisar tus propias solicitudes.",
   DEMASIADAS_HORAS_EXTRA: "Demasiadas solicitudes seguidas. Espera unos minutos e inténtalo de nuevo.",
   PUESTO_INVALIDO: "El puesto elegido no está disponible.",

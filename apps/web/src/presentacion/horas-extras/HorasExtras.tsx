@@ -1,3 +1,4 @@
+import { NOMBRE_ESTADO_SOLICITUD } from "@carrousel/dominio";
 import type { SolicitudHoras } from "@carrousel/esquemas";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router";
@@ -63,13 +64,6 @@ function MisSolicitudes({ solicitudes, zona }: { solicitudes: readonly Solicitud
   );
 }
 
-const ESTADOS: Record<SolicitudHoras["estado"], string> = {
-  pendiente: "Pendiente",
-  aprobada: "Aprobada",
-  rechazada: "Rechazada",
-  cancelada: "Cancelada",
-};
-
 interface PropiedadesFila {
   solicitud: SolicitudHoras;
   zona: string;
@@ -83,7 +77,7 @@ function Fila({ solicitud, zona, cancelando, alCancelar }: PropiedadesFila) {
   return (
     <li>
       <p>
-        <span className={`estado estado-${estado}`}>{ESTADOS[estado]}</span>
+        <span className={`estado estado-${estado}`}>{NOMBRE_ESTADO_SOLICITUD[estado]}</span>
         <br />
         <strong>{cuando}</strong> ({duracion(minutosEntre(inicio, fin))})
         <br />

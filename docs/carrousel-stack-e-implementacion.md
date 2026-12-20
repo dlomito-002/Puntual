@@ -22,6 +22,7 @@
 > - Configuración de la empresa (C7): solo la cambia un super admin. Un cambio de zona horaria vale desde la próxima entrada: lo ya marcado conserva su horario (2026-12-19).
 > - Horas extras (B3): se pueden solicitar antes de hacerlas. Si una jornada respalda la solicitud, el lugar es el de esa jornada (2026-12-18).
 > - Horas extra detectadas (B4): una solicitud hecha por adelantado cubre las horas de la jornada aunque no esté ligada a ella; solo se propone lo que falte por pedir, si son 15 minutos seguidos o más (2026-12-19).
+> - Reporte de horas extras (C8): por periodo, con el mes en curso por defecto. El CSV va separado por comas y en UTF-8, como lo abre Excel en Guatemala (2026-12-19).
 > - Super admin único: nadie revisa sus propias horas extras (RN-28), así que conviene que cada empresa tenga dos super admins. La app avisa a quien no tiene quien se las revise (2026-12-18).
 > - No hay sistema anterior: no se migran datos (se descarta la sección 5.15).
 > - Imagen de Postgres: `imresamu/postgis` (multi-arquitectura).
