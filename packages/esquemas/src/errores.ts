@@ -41,6 +41,7 @@ export const CODIGOS_ERROR = {
   SOLICITUD_PROPIA: "No puedes revisar tus propias solicitudes.",
   DEMASIADAS_HORAS_EXTRA: "Demasiadas solicitudes seguidas. Espera unos minutos e inténtalo de nuevo.",
   PUESTO_INVALIDO: "El puesto elegido no está disponible.",
+  ZONA_INVALIDA: "El servidor no reconoce esa zona horaria. Elige otra.",
   ENLACE_INVALIDO: "El enlace no es válido o caducó. Pide uno nuevo.",
   // Los GOOGLE_* llegan en la redirección (#error=CODIGO), no en un cuerpo JSON.
   GOOGLE_CANCELADO: "Cancelaste el acceso con Google.",

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import pg from "pg";
-import { inject } from "vitest";
+import { expect, inject, vi } from "vitest";
 
 /** Conexión al Postgres del arnés (superusuario; RLS llega en la Fase 1b). */
 export async function conectar(): Promise<pg.Client> {
@@ -54,6 +54,29 @@ export async function comoUsuarioConfirmando<T>(
     await app.query("ROLLBACK");
     throw error;
   }
+}
+
+const pidDe = async (c: pg.Client): Promise<number | undefined> =>
+  (await c.query<{ pid: number }>("SELECT pg_backend_pid() AS pid")).rows[0]?.pid;
+
+/**
+ * Lanza `accion` con `c` y vuelve cuando está esperando un bloqueo: si no, se
+ * probaría la comprobación de antes. Solo mira esa conexión, porque los demás
+ * archivos de pruebas usan la misma base de datos a la vez. No rechaza: devuelve
+ * cómo obtener el resultado o el error.
+ */
+export async function dejarEsperando(
+  c: pg.Client,
+  observador: pg.Client,
+  accion: () => Promise<unknown>,
+): Promise<() => Promise<unknown>> {
+  const pid = await pidDe(c);
+  const intento = accion().catch((error: unknown) => error);
+  await vi.waitFor(async () => {
+    const { rowCount } = await observador.query("SELECT 1 FROM pg_locks WHERE NOT granted AND pid = $1", [pid]);
+    expect(rowCount).toBeGreaterThan(0);
+  });
+  return () => intento;
 }
 
 /** Ids visibles de una tabla para la identidad dada. */

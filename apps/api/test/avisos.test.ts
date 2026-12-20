@@ -132,6 +132,28 @@ describe("Avisos en tiempo real (RNF-14, RP-05)", () => {
     await recibe(delAdmin, [aviso("horarios", false)]);
   });
 
+  it("C7: un cambio en la configuración le llega a toda la empresa, y a nadie más", async () => {
+    const ajeno = await crearEquipo(su);
+    const [suyo, delAdmin, deOtraEmpresa] = [
+      await abrirComo(equipo.empleado),
+      await abrirComo(equipo.admin),
+      await abrirComo(ajeno.admin),
+    ];
+    const configurar = async (admin: string) =>
+      app.inject({
+        method: "PATCH",
+        url: "/empresa",
+        headers: { cookie: await crearSesion(su, admin) },
+        payload: { zonaHoraria: "America/Bogota" },
+      });
+    expect((await configurar(equipo.admin)).statusCode).toBe(200);
+    await recibe(suyo, [aviso("empresa", false)]);
+    await recibe(delAdmin, [aviso("empresa", false)]);
+    // Los avisos salen en orden: si hubiera recibido el anterior, tendría dos.
+    await configurar(ajeno.admin);
+    await recibe(deOtraEmpresa, [aviso("empresa", false)]);
+  });
+
   it("RP-05: solo se entera quien puede leerlo", async () => {
     const ajeno = await crearEquipo(su);
     const companero = await insertar(

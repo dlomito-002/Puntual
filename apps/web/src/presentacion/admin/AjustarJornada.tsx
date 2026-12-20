@@ -17,7 +17,9 @@ interface Propiedades {
 }
 
 /** C4: corregir las horas de una jornada, o cerrar la que se quedó abierta. Lo que vale lo decide el servidor. */
-export function AjustarJornada({ jornada, zona, alTerminar, alVolver }: Propiedades) {
+export function AjustarJornada({ jornada, zona: zonaActual, alTerminar, alVolver }: Propiedades) {
+  // La de cuando se abrió: si la empresa cambia de zona mientras tanto, lo escrito sería otra hora sin que se note.
+  const [zona] = useState(zonaActual);
   const { id, version, empleado, parque, entradaEn, salidaEn } = jornada;
   const entrada = useHora(entradaEn, zona);
   const salida = useHora(salidaEn, zona);

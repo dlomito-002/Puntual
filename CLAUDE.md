@@ -84,7 +84,6 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - El nombre del parque de una jornada se lee con `app_jornada_parque(id)`: el parque puede haber salido del alcance.
 - Las jornadas no se borran (RNF-09).
 - Los totales de hoy, la semana (desde el lunes) y el mes los calcula `minutosPorPeriodo` en `packages/dominio`, en la zona de la empresa (RN-33). Solo suman jornadas cerradas, y un turno que cruza la medianoche se reparte entre sus dos días.
-- Usa `Intl`: cuando la zona horaria sea editable (Fase 5), valida que `Intl` también la acepte, además de Postgres.
 
 ### Solicitudes de horas extras (4a)
 - Las invariantes RN-22 a RN-29 están en restricciones y en el trigger `solicitud_validar`: valen aunque escriba el sistema. Quién puede pedir, cancelar o revisar lo deciden `app_solicitud_crear`, `app_solicitud_cancelar` y `app_solicitud_revisar`, el único camino de la app.
@@ -124,10 +123,16 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - Orden de bloqueo: las filas de `perfil` por `id` y después la jornada. El permiso se comprueba antes y después de bloquear (`jornada_exigir_ajuste`).
 - El historial (`GET /jornadas/:id/ajustes`) lo ve también la propia persona, con el nombre de quien ajustó.
 
+### Configuración de la empresa (5d)
+- Solo se cambia con `app_empresa_configurar` (`PATCH /empresa`), y puede cualquier admin de la empresa, sea cual sea su subárbol (doc 03). Lo que no se envía se queda como está.
+- **La zona horaria la tienen que admitir Postgres y `Intl`**: la API y la web calculan con `Intl`, y con una zona que no conozca fallan todas las fechas. `esZonaHoraria` comprueba la segunda; la restricción de la tabla, la primera.
+- Cambiarla no altera lo ya marcado (RN-19), pero sí las horas que se ven y los totales (RN-33). Por eso el tema `empresa` de los avisos le llega a toda la empresa, con `persona` a NULL.
+- Un formulario que muestra un instante ya guardado para corregirlo fija la zona al abrirse (`AjustarJornada`): si cambiara a mitad, lo escrito pasaría a ser otra hora. Lo que se escribe desde cero (`Solicitar`) se lee en la zona vigente, que es como se verá después.
+
 ### Avisos en tiempo real (4b)
 - Un trigger (`<tabla>_90_avisar`) hace `pg_notify('carrousel_cambios', …)` con el tema, la persona y la empresa; la API lo escucha por una conexión propia (`EscuchaCambios`) y avisa por `GET /avisos` (SSE). No hay Redis ni cola.
 - **Un aviso nunca lleva datos**, solo `{ tema, propio }`: la web vuelve a pedir lo que muestra y la lectura pasa por RLS como siempre. `todo` significa que pudieron perderse avisos.
-- RP-05: en cada cambio se pregunta a la base de datos quién puede leerlo con su perfil de ese momento (`app_lectores_de_persona`, la inversa de `app_personas_en_alcance`, y `app_lectores_de_alta`). Si cambias una regla de lectura, cambia las dos funciones; una prueba las compara.
+- RP-05: en cada cambio se pregunta a la base de datos quién puede leerlo con su perfil de ese momento (`app_lectores_de_persona`, la inversa de `app_personas_en_alcance`, `app_lectores_de_alta` y `app_lectores_de_empresa`). Si cambias una regla de lectura, cambia también la suya; las pruebas las comparan.
 - Una tabla nueva que se vea en pantalla necesita su trigger, su tema en `esquemaAviso` y sus claves en `useAvisos`.
 - La app vuelve a pedir lo que muestra cada vez que el canal se abre: lo que cambió antes no se le avisó.
 - El servidor da un pulso cada 25 s y en él corta los canales de las sesiones cerradas (RNF-03).

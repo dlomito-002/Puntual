@@ -95,6 +95,25 @@ describe("C4: ajustar una jornada", () => {
     expect(screen.queryByText("Llegada tarde: 25 min")).not.toBeInTheDocument();
   });
 
+  it("C7: si la zona de la empresa cambia mientras se escribe, se guardan las horas que se ven", async () => {
+    const api = admin();
+    const persona = await abrirAjuste();
+    await escribir(persona, "Entrada", "2026-12-14T08:00");
+    api.responder({
+      "GET /yo": exito({ ...PERFIL, rol: "admin", empresa: { ...PERFIL.empresa, zonaHoraria: "America/Bogota" } }),
+    });
+    const antes = api.enviado("GET /yo").length;
+    canalAbierto().avisar({ tema: "empresa", propio: false });
+    await waitFor(() => expect(api.enviado("GET /yo").length).toBeGreaterThan(antes));
+    await persona.type(screen.getByLabelText("Motivo"), "El GPS no cargaba");
+    expect(screen.getByText("Quedará así: lun, 14 dic, 08:00 – 17:00 (9 h 00 min)")).toBeInTheDocument();
+    await guardar(persona);
+    await screen.findByText("Ajustaste la jornada de Luis Paz.");
+    expect(api.enviado(AJUSTAR)).toEqual([
+      { version: "marcada", entradaEn: "2026-12-14T14:00:00.000Z", motivo: "El GPS no cargaba" },
+    ]);
+  });
+
   it("cierra una jornada abierta; la salida es opcional mientras siga en curso", async () => {
     const api = admin({ "GET /equipo/jornadas": pagina(ABIERTA) });
     const persona = await abrirAjuste();

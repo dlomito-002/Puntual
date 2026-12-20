@@ -1,6 +1,6 @@
 import type pg from "pg";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { comoUsuario, comoUsuarioConfirmando, conectar, conectarComoApp, insertar } from "../apoyo.js";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { comoUsuario, comoUsuarioConfirmando, conectar, conectarComoApp, dejarEsperando, insertar } from "../apoyo.js";
 import { crearEscenario, type Escenario } from "../seguridad/escenario.js";
 import { abrirJornada, CENTRO, cerrarJornada, lunes, martes, SIN_HORARIO } from "./jornada-de-prueba.js";
 
@@ -305,14 +305,9 @@ describe("Ajuste de una jornada (C4, RN-18, RN-20)", () => {
       const vista = await version(id);
       await su.query("BEGIN");
       await su.query(`UPDATE perfil SET ${cambio} WHERE id = $1`, [e.a.perfiles[quien]]);
-      const intento = ajustar(id, { salida: lunes("17:30:00"), version: vista }).catch((error: unknown) => error);
-      // Hasta que esté de verdad esperando a la fila: si no, se probaría la comprobación de antes del bloqueo.
-      await vi.waitFor(async () => {
-        const { rows } = await otra.query("SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()");
-        expect(rows).toHaveLength(1);
-      });
+      const resultado = await dejarEsperando(app, otra, () => ajustar(id, { salida: lunes("17:30:00"), version: vista }));
       await su.query("COMMIT");
-      expect(await intento).toMatchObject(viola(regla));
+      expect(await resultado()).toMatchObject(viola(regla));
     });
 
     it("RP-01: el historial lo ven la propia persona y sus admins, con el nombre de quien ajustó", async () => {

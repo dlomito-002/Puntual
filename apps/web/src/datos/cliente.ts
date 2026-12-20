@@ -46,7 +46,7 @@ async function leerCuerpo(respuesta: Response): Promise<z.infer<typeof esquemaRe
 /** Única puerta a la API: valida lo que llega y convierte cualquier fallo en ErrorServidor. */
 export async function pedir<E extends z.ZodType>(
   esquema: E,
-  metodo: "GET" | "POST" | "PUT" | "DELETE",
+  metodo: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
   ruta: string,
   cuerpo?: object,
   esperaMaximaMs: number = ESPERA_MAXIMA_MS,

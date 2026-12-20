@@ -10,6 +10,9 @@ export const COMENTARIO_REVISION_MAXIMO = 2000;
 /** Minutos de tolerancia de un horario, a la entrada y a la salida (doc 02). */
 export const TOLERANCIA_MAXIMA_MIN = 240;
 export const TOLERANCIA_POR_DEFECTO_MIN = 10;
+/** Umbral de precisión del GPS de una empresa, en metros (doc 02, C7). */
+export const PRECISION_GPS_MINIMA = 10;
+export const PRECISION_GPS_MAXIMA = 1000;
 /** Mínimo de longitud de una contraseña nueva. */
 export const CONTRASENA_MINIMA = 10;
 /** Máximo: acota el coste de argon2 frente a cuerpos enormes. */

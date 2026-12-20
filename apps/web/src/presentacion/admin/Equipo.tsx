@@ -13,6 +13,7 @@ export function Equipo() {
     { ruta: RUTAS.cumplimiento, texto: "Cumplimiento", pendientes: 0 },
     { ruta: RUTAS.horarios, texto: "Horarios", pendientes: 0 },
     { ruta: RUTAS.invitaciones, texto: "Invitar", pendientes: 0 },
+    { ruta: RUTAS.empresa, texto: "Configuración de la empresa", pendientes: 0 },
   ];
   return (
     <>
