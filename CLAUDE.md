@@ -75,13 +75,22 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
   - Cuenta como prueba de posesión del correo, igual que la recuperación, una invitación aceptada o Google como autoridad.
 - **Rutas de admin:** `@AdminActual()` da el usuario (admin o super admin) o responde 403. La base de datos lo comprueba igualmente.
 - **Orden de bloqueo:** las funciones que tocan una cuenta y lo que cuelga de ella bloquean primero la fila de `cuenta`.
+- **Permiso vigente (6c):** los roles cambian desde la app mientras la gente trabaja. Toda escritura de un admin vuelve a comprobar su permiso con su fila de `perfil` ya bloqueada (`admin_fijar_perfil`, o `FOR NO KEY UPDATE` si además debe ir de una en una), nunca solo al entrar.
 
 ### Super admin (5e)
 - «Es un admin» se pregunta siempre con `rol_es_admin(rol)` en la base de datos y `esAdmin(rol)` (`packages/esquemas`) en la API y la web. Nunca con `rol = 'admin'`: dejaría fuera al super admin.
 - Su alcance es `rol_alcance(rol, ruta)`, que para él es la ruta vacía. **Esa ruta contiene también los centros de otras empresas**: toda comparación de rutas filtra además por `empresa_id`.
 - Lo que solo hace él (configurar la empresa, invitar a otro) lleva `app_es_superadmin()` o `admin_puede_invitar`, y `@SuperadminActual()` en la API. `GET /invitaciones` no enseña a un admin las de super admin.
 - Una invitación de super admin vale mientras quien la envió lo siga siendo.
-- Nadie cambia roles desde la app. El primer super admin de una empresa se da de alta por SQL, hasta la fase del dueño de la plataforma.
+- El primer super admin de una empresa se da de alta por SQL, hasta la fase del dueño de la plataforma.
+
+### Personas (6c)
+- El rol, el centro y el acceso de una persona solo se cambian con `app_persona_cambiar` (`PATCH /personas/:id`), y solo puede un super admin. Lo que no se envía se queda como está.
+- Nadie se cambia a sí mismo (RN-07). Con las dos filas de `perfil` bloqueadas y el permiso comprobado otra vez, una empresa no puede quedarse sin super admin, ni aunque dos se degraden a la vez. No hace falta contarlos.
+- Las sesiones no se tocan al cambiar el rol o el centro, ni al dar de baja: `decidirAcceso` ya las rechaza y la persona ve por qué. Se borran al **reactivar** (`perfil_20_cerrar_sesiones`, lo haga quien lo haga), para que no vuelvan a valer las de antes.
+- Orden de bloqueo: la fila de `cuenta` (solo al reactivar) y después las de `perfil` por `id`.
+- El tema `personas` de los avisos lleva además el `centro`. Si la trasladan salen dos, uno por centro, para que también se entere quien la gestionaba antes. La propia persona lo recibe aunque esté de baja: así la app la lleva a su pantalla.
+- Crear un perfil también avisa. En las pruebas de la API que escuchan avisos, los canales se abren con `abrirComo`, que espera a que lo anterior esté repartido.
 
 ### Jornadas (3a)
 - `jornada` solo se escribe con `app_jornada_entrar` y `app_jornada_salir`. El cliente envía la posición y, al entrar, el parque; la persona, la hora (`clock_timestamp()` tras el bloqueo) y la geocerca (`dentro_de_geocerca`, distancia esférica) los pone la base de datos.

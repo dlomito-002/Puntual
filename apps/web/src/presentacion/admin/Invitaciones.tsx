@@ -6,17 +6,12 @@ import { Aviso } from "../componentes/Aviso.js";
 import { Campo } from "../componentes/Campo.js";
 import { Formulario } from "../componentes/Formulario.js";
 import { Titulo } from "../componentes/Titulo.js";
-import { NOMBRE_ROL } from "../roles.js";
 import { CLAVE_INVITACIONES } from "./consultas.js";
 import { InvitacionesPendientes } from "./InvitacionesPendientes.js";
 import { SelectorCentro } from "./SelectorCentro.js";
+import { SelectorRol } from "./SelectorRol.js";
 
 const VACIA: DatosInvitacion = { email: "", nombre: "", rol: "empleado", centroCostoId: "" };
-
-const AYUDA_ROL: Partial<Record<Rol, string>> = {
-  admin: "Gestionará el centro que elijas y todos los que cuelgan de él.",
-  superadmin: "Gestionará toda la empresa y su configuración, sea cual sea el centro que elijas.",
-};
 
 /** C3, lado del admin. Solo un super admin puede invitar a otro. */
 export function Invitaciones({ rol: miRol }: { rol: Rol }) {
@@ -68,15 +63,7 @@ export function Invitaciones({ rol: miRol }: { rol: Rol }) {
             valor={datos.nombre}
             alCambiar={(nombre) => cambiar({ nombre })}
           />
-          <fieldset className="opciones">
-            <legend>Rol</legend>
-            {ofrecidos.map((rol) => (
-              <label key={rol}>
-                <input type="radio" name="rol" checked={datos.rol === rol} onChange={() => cambiar({ rol })} /> {NOMBRE_ROL[rol]}
-              </label>
-            ))}
-          </fieldset>
-          {AYUDA_ROL[datos.rol] && <p className="ayuda">{AYUDA_ROL[datos.rol]}</p>}
+          <SelectorRol ofrecidos={ofrecidos} valor={datos.rol} alCambiar={(rol) => cambiar({ rol })} />
           <SelectorCentro valor={datos.centroCostoId} alCambiar={(centroCostoId) => cambiar({ centroCostoId })} />
         </fieldset>
       </Formulario>

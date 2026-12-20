@@ -58,6 +58,14 @@ describe("Avisos en tiempo real (RNF-14, RP-05)", () => {
   const insertar = async (sql: string, params: unknown[]): Promise<string> =>
     (await su.query<{ id: string }>(sql, params)).rows[0]?.id ?? "";
 
+  const nuevaPersona = (rol: string): Promise<string> =>
+    insertar(
+      `WITH c AS (INSERT INTO cuenta (email, nombre) VALUES ($1, 'Otra') RETURNING id, email)
+       INSERT INTO perfil (id, empresa_id, centro_costo_id, rol, email, nombre_completo)
+       SELECT id, $2, $3, $4, email, 'Otra' FROM c RETURNING id`,
+      [`otra-${randomUUID().slice(0, 8)}@ejemplo.test`, equipo.empresa, equipo.rama, rol],
+    );
+
   async function abrir(cookie?: string, url = base): Promise<Canal> {
     const control = new AbortController();
     const r = await fetch(`${url}/avisos`, { signal: control.signal, ...(cookie ? { headers: { cookie } } : {}) });
@@ -84,7 +92,18 @@ describe("Avisos en tiempo real (RNF-14, RP-05)", () => {
     canales = [...canales, canal];
     return canal;
   }
-  const abrirComo = async (persona: string) => abrir(await crearSesion(su, persona));
+  /** Crear personas también avisa (C9): que no le llegue tarde a un canal que se abre después. */
+  async function alDia(): Promise<void> {
+    const avisos = app.get(Avisos);
+    // Por la conexión que escucha: Postgres entrega antes lo que tuviera pendiente.
+    await avisos["escucha"].consultar("SELECT 1", []);
+    await vi.waitFor(() => expect(avisos["repartiendo"]).toBe(false), ESPERA);
+  }
+  const abrirComo = async (persona: string) => {
+    const cookie = await crearSesion(su, persona);
+    await alDia();
+    return abrir(cookie);
+  };
   const recibe = (canal: Canal, avisos: unknown[]) => vi.waitFor(() => expect(canal.avisos()).toEqual(avisos), ESPERA);
   const post = (url: string, cookie: string, payload: object) =>
     app.inject({ method: "POST", url, headers: { cookie }, payload });
@@ -157,12 +176,7 @@ describe("Avisos en tiempo real (RNF-14, RP-05)", () => {
 
   it("RP-05: solo se entera quien puede leerlo", async () => {
     const ajeno = await crearEquipo(su);
-    const companero = await insertar(
-      `WITH c AS (INSERT INTO cuenta (email, nombre) VALUES ($1, 'Otra') RETURNING id, email)
-       INSERT INTO perfil (id, empresa_id, centro_costo_id, rol, email, nombre_completo)
-       SELECT id, $2, $3, 'empleado', email, 'Otra' FROM c RETURNING id`,
-      [`otra-${randomUUID().slice(0, 8)}@ejemplo.test`, equipo.empresa, equipo.rama],
-    );
+    const companero = await nuevaPersona("empleado");
     const [deOtraEmpresa, deSuCentro, delAdmin] = [
       await abrirComo(ajeno.admin),
       await abrirComo(companero),
@@ -181,9 +195,33 @@ describe("Avisos en tiempo real (RNF-14, RP-05)", () => {
     const delAdmin = await abrirComo(equipo.admin);
     const testigo = await abrirComo(equipo.empleado);
     await su.query("UPDATE perfil SET rol = 'empleado' WHERE id = $1", [equipo.admin]);
+    // De ella misma sí: es lo que la lleva a la pantalla que le corresponde ahora.
+    await recibe(delAdmin, [aviso("personas", true)]);
     await marcar();
     await recibe(testigo, [aviso("jornadas", true)]);
-    expect(delAdmin.avisos()).toEqual([]);
+    expect(delAdmin.avisos()).toEqual([aviso("personas", true)]);
+  });
+
+  it("C9 / RP-05: un traslado lo saben la persona y quienes gestionan sus dos centros, también si está de baja", async () => {
+    const ajeno = await crearEquipo(su);
+    const superadmin = await nuevaPersona("superadmin");
+    const [suyo, companero, delAdmin, deOtraEmpresa] = [
+      await abrirComo(equipo.empleado),
+      await abrirComo(await nuevaPersona("empleado")),
+      await abrirComo(equipo.admin),
+      await abrirComo(ajeno.admin),
+    ];
+    const cookie = await crearSesion(su, superadmin);
+    const cambiar = (payload: object) =>
+      app.inject({ method: "PATCH", url: `/personas/${equipo.empleado}`, headers: { cookie }, payload });
+    expect((await cambiar({ activo: false })).statusCode).toBe(200);
+    await recibe(suyo, [aviso("personas", true)]);
+    await recibe(delAdmin, [aviso("personas", false)]);
+    expect((await cambiar({ centroCostoId: equipo.raiz })).statusCode).toBe(200);
+    await recibe(suyo, [aviso("personas", true), aviso("personas", true), aviso("personas", true)]);
+    await recibe(delAdmin, [aviso("personas", false), aviso("personas", false), aviso("personas", false)]);
+    expect([companero, deOtraEmpresa].map((canal) => canal.avisos())).toEqual([[], []]);
+    expect(delAdmin.texto()).not.toContain(equipo.empleado);
   });
 
   it("A4 / C2: quien espera el alta, sin perfil, se entera al resolverla; y la bandeja, al llegar", async () => {
@@ -200,8 +238,9 @@ describe("Avisos en tiempo real (RNF-14, RP-05)", () => {
     await recibe(delAdmin, [aviso("altas", false)]);
     const r = await post(`/altas/${alta}/aprobar`, await crearSesion(su, equipo.admin), { centroCostoId: equipo.rama });
     expect(r.statusCode).toBe(200);
-    await recibe(suyo, [aviso("altas", true), aviso("altas", true)]);
-    await recibe(delAdmin, [aviso("altas", false), aviso("altas", false)]);
+    // Y además hay una persona nueva en el equipo.
+    await recibe(suyo, [aviso("altas", true), aviso("altas", true), aviso("personas", true)]);
+    await recibe(delAdmin, [aviso("altas", false), aviso("altas", false), aviso("personas", false)]);
   });
 
   it("RP-01: exige sesión y acceso; el canal no se guarda ni se retiene en un proxy", async () => {

@@ -15,6 +15,7 @@ import { Empresa } from "./admin/Empresa.js";
 import { Equipo } from "./admin/Equipo.js";
 import { Horarios } from "./admin/Horarios.js";
 import { Invitaciones } from "./admin/Invitaciones.js";
+import { Personas } from "./admin/Personas.js";
 import { Reporte } from "./admin/Reporte.js";
 import { Armazon } from "./Armazon.js";
 import { Cargando, FalloDeCarga } from "./componentes/Cargando.js";
@@ -99,7 +100,12 @@ function SegunEstado() {
                 <Route path={RUTAS.invitaciones} element={<Invitaciones rol={estado.data.rol} />} />
               </>
             )}
-            {estado.data.rol === "superadmin" && <Route path={RUTAS.empresa} element={<Empresa />} />}
+            {estado.data.rol === "superadmin" && (
+              <>
+                <Route path={RUTAS.personas} element={<Personas />} />
+                <Route path={RUTAS.empresa} element={<Empresa />} />
+              </>
+            )}
             <Route path={RUTAS.perfil} element={<Perfil />} />
           </Route>
           <Route path="*" element={<Navigate to={RUTAS.inicio} replace />} />

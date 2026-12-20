@@ -85,10 +85,30 @@ describe("Avisos de cambios (RNF-14, RP-05)", () => {
   it("C7: avisa de un cambio en la configuración de la empresa, y no de guardar lo mismo", async () => {
     const superadmin = (await crearPerfil(su, e.a.empresa, e.a.centros.sur, { rol: "superadmin" })).id;
     const configurar = () => ejecutar(superadmin, "SELECT app_empresa_configurar($1, $2)", ["America/Bogota", 50]);
+    await avisos();
     await configurar();
     expect(await avisos()).toEqual([{ tema: "empresa", persona: null, empresa: e.a.empresa }]);
     await configurar();
     expect(await avisos()).toEqual([]);
+  });
+
+  it("C9: avisa de cada persona nueva o que cambia, y si la trasladan, en los dos centros", async () => {
+    const { norte1, sur } = e.a.centros;
+    const { id: persona } = await crearPerfil(su, e.a.empresa, norte1);
+    const aviso = (centro: string) => ({ tema: "personas", persona, empresa: e.a.empresa, centro });
+    expect(await avisos()).toEqual([aviso(norte1)]);
+    const superadmin = (await crearPerfil(su, e.a.empresa, sur, { rol: "superadmin" })).id;
+    await avisos();
+    const cambiar = (rol: string | null, centro: string | null) =>
+      ejecutar(superadmin, "SELECT app_persona_cambiar($1, $2, $3, NULL)", [persona, rol, centro]);
+    await cambiar("admin", null);
+    expect(await avisos()).toEqual([aviso(norte1)]);
+    await cambiar("admin", norte1);
+    expect(await avisos()).toEqual([]);
+    await cambiar(null, sur);
+    const trasladada = await avisos();
+    expect(trasladada).toHaveLength(2);
+    expect(trasladada).toEqual(expect.arrayContaining([aviso(norte1), aviso(sur)]));
   });
 
   it("RNF-14: lo que no se confirma no se avisa", async () => {
@@ -150,6 +170,20 @@ describe("Avisos de cambios (RNF-14, RP-05)", () => {
     expect(await deAlta()).toEqual(ordenar([cuenta, adminRaiz]));
     await su.query("UPDATE empresa SET activa = false WHERE id = $1", [e.a.empresa]);
     expect(await deAlta()).toEqual([cuenta]);
+  });
+
+  it("RP-05: de un cambio en una persona se enteran ella, aunque esté de baja, y quien gestiona ese centro", async () => {
+    const { adminRaiz, adminNorte, empNorte1 } = e.a.perfiles;
+    const { norte1, sur } = e.a.centros;
+    const superadmin = (await crearPerfil(su, e.a.empresa, sur, { rol: "superadmin" })).id;
+    const del = (centro: string) => lectores("SELECT id FROM app_lectores_de_perfil($1, $2) AS id", [empNorte1, centro]);
+    expect(await del(norte1)).toEqual(ordenar([empNorte1, adminNorte, adminRaiz, superadmin]));
+    // El centro del que la trasladaron: quien la gestionaba tiene que quitarla de sus listas.
+    expect(await del(sur)).toEqual(ordenar([empNorte1, adminRaiz, superadmin]));
+    await su.query("UPDATE perfil SET activo = false WHERE id = ANY($1)", [[empNorte1, adminNorte, superadmin]]);
+    expect(await del(norte1)).toEqual(ordenar([empNorte1, adminRaiz]));
+    await su.query("UPDATE empresa SET activa = false WHERE id = $1", [e.a.empresa]);
+    expect(await del(norte1)).toEqual([empNorte1]);
   });
 
   it("RP-05: los lectores de una empresa son justo quienes pueden leerla según RLS", async () => {

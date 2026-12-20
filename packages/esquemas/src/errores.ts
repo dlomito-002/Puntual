@@ -14,6 +14,7 @@ export const CODIGOS_ERROR = {
   CONTRASENA_REQUERIDA: "Elige una contraseña para activar tu acceso.",
   SIN_PERMISO: "No tienes permiso para hacer esto.",
   CENTRO_NO_PERMITIDO: "El centro de costo no está dentro de tu alcance.",
+  PERSONA_PROPIA: "No puedes cambiar tu propio rol, centro o acceso. Pídeselo a otro super administrador.",
   PERFIL_EXISTENTE: "Ese correo ya pertenece a una persona registrada.",
   CORREO_NO_ENVIADO: "No se pudo enviar el correo, así que la invitación no se creó. Inténtalo de nuevo.",
   DEMASIADAS_INVITACIONES: "Demasiadas invitaciones seguidas. Espera unos minutos e inténtalo de nuevo.",

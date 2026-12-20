@@ -15,8 +15,8 @@ Cada regla debe tener al menos una prueba automática en el nuevo sistema que in
 
 ## Personas, roles y altas
 
-- **RN-07:** nadie puede asignarse ni cambiarse el rol, la empresa o el centro. Solo los fija el sistema, mediante una invitación o la aprobación de un alta.
-- **RN-08:** si la cuenta pierde sus datos de rol o alcance, el perfil se **desactiva**. Restaurar esos datos **no** reactiva una baja: reactivar es una decisión explícita.
+- **RN-07:** nadie puede asignarse ni cambiarse el rol, la empresa o el centro. Los fija el sistema, mediante una invitación o la aprobación de un alta, y después solo los cambia un super admin de la empresa, nunca los suyos. Así una empresa no puede quedarse sin ninguno.
+- **RN-08:** si la cuenta pierde sus datos de rol o alcance, el perfil se **desactiva**. Restaurar esos datos **no** reactiva una baja: reactivar es una decisión explícita. Las sesiones de antes de la baja no vuelven a valer.
 - **RN-09:** las personas se dan de baja desactivándolas. No se puede borrar una cuenta que tenga jornadas, solicitudes, revisiones firmadas o ajustes.
 - **RN-10:** una persona solo puede pertenecer a una empresa. Para cambiarla de empresa, se da de baja y se crea una cuenta nueva.
 - **RN-11:** un alta por código de empresa siempre termina como `empleado`. El admin que aprueba solo puede asignar un centro de **su** subárbol. El puesto declarado se conserva.
