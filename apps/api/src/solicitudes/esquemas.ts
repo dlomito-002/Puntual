@@ -19,6 +19,13 @@ export const esquemaRevisar = z.strictObject({
     .default(null),
 });
 
+/** Postgres no tiene el año 0. */
+const PRIMER_DIA = "0001-01-01";
+const dia = z.iso.date().refine((fecha) => fecha >= PRIMER_DIA);
+
+/** C8: días de la empresa, los dos incluidos. */
+export const esquemaPeriodo = z.strictObject({ desde: dia, hasta: dia }).refine(({ desde, hasta }) => desde <= hasta);
+
 export const esquemaIdSolicitud = z.uuid();
 
 export type DatosSolicitud = z.infer<typeof esquemaSolicitar>;

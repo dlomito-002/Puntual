@@ -1,10 +1,13 @@
+import type { Periodo } from "@carrousel/dominio";
 import {
   type CentroHabilitado,
   esquemaCentrosHabilitados,
   esquemaHorasDetectadas,
+  esquemaReporteHoras,
   esquemaSolicitudes,
   esquemaSolicitudesPendientes,
   esquemaSolicitudHoras,
+  type HorasDelReporte,
   type HorasDetectadas,
   type SolicitudHoras,
   type SolicitudPendiente,
@@ -44,6 +47,10 @@ export const cancelarSolicitud = (id: string): Promise<unknown> => pedir(hecho, 
 
 export const consultarSolicitudesPendientes = (): Promise<SolicitudPendiente[]> =>
   pedir(esquemaSolicitudesPendientes, "GET", "/solicitudes/pendientes");
+
+/** C8: todas las del periodo. Los totales y el CSV se calculan con ellas en `packages/dominio`. */
+export const consultarReporte = ({ desde, hasta }: Periodo): Promise<HorasDelReporte[]> =>
+  pedir(esquemaReporteHoras, "GET", `/solicitudes/reporte?${new URLSearchParams({ desde, hasta }).toString()}`);
 
 export const aprobarSolicitud = (id: string, comentario: string): Promise<unknown> =>
   pedir(hecho, "POST", `/solicitudes/${id}/aprobar`, { comentario });

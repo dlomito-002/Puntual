@@ -15,6 +15,7 @@ import { Empresa } from "./admin/Empresa.js";
 import { Equipo } from "./admin/Equipo.js";
 import { Horarios } from "./admin/Horarios.js";
 import { Invitaciones } from "./admin/Invitaciones.js";
+import { Reporte } from "./admin/Reporte.js";
 import { Armazon } from "./Armazon.js";
 import { Cargando, FalloDeCarga } from "./componentes/Cargando.js";
 import { PaginaSimple } from "./componentes/PaginaSimple.js";
@@ -93,6 +94,7 @@ function SegunEstado() {
                 <Route path={RUTAS.aprobaciones} element={<Aprobaciones />} />
                 <Route path={RUTAS.altas} element={<Altas />} />
                 <Route path={RUTAS.cumplimiento} element={<Cumplimiento />} />
+                <Route path={RUTAS.reporte} element={<Reporte />} />
                 <Route path={RUTAS.horarios} element={<Horarios />} />
                 <Route path={RUTAS.invitaciones} element={<Invitaciones rol={estado.data.rol} />} />
               </>

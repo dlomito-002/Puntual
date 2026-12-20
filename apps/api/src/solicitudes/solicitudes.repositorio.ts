@@ -10,7 +10,7 @@ const BANDEJA_MAXIMA = 200;
 /** Historial de la persona, de la más reciente a la más antigua. */
 const HISTORIAL_MAXIMO = 100;
 
-interface Lugar {
+export interface Lugar {
   parque: { id: string; nombre: string };
   centro: { id: string; codigo: string; nombre: string };
 }

@@ -20,6 +20,7 @@ import {
   esquemaMiSolicitud,
   esquemaParques,
   esquemaPuestos,
+  esquemaReporteHoras,
   esquemaResumen,
   esquemaSolicitudes,
   esquemaSolicitudHoras,
@@ -262,6 +263,13 @@ describe("RNF-22: las respuestas reales cumplen los esquemas que usa la app", ()
     expect(await pedir(esquemaSolicitudes, "GET", "/solicitudes", { cookie })).toMatchObject([
       { id: sinJornada.id, estado: "pendiente", comentario: null },
       { id: conJornada.id, estado: "aprobada", comentario: "Gracias" },
+    ]);
+    const reporte = await pedir(esquemaReporteHoras, "GET", "/solicitudes/reporte?desde=2026-12-14&hasta=9999-12-31", {
+      cookie: admin,
+    });
+    expect(reporte).toMatchObject([
+      { id: conJornada.id, estado: "aprobada", empleado: { id: propio.empleado }, revisor: "Persona API" },
+      { id: sinJornada.id, estado: "pendiente", centro: { id: propio.rama }, revisor: null },
     ]);
   });
 

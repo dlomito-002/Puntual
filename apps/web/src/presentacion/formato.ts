@@ -20,6 +20,10 @@ export const hora = (instante: Date, zona: string): string =>
 export const dia = (instante: Date, zona: string): string =>
   new Intl.DateTimeFormat("es", { timeZone: zona, weekday: "short", day: "numeric", month: "short" }).format(instante);
 
+/** «1 dic 2026», de «2026-12-01». */
+export const fechaCorta = (fecha: string): string =>
+  new Intl.DateTimeFormat("es", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }).format(new Date(fecha));
+
 /** Para cantidades que suelen ser cortas: «25 min», «1 h 15 min». */
 export function minutosLegibles(minutos: number): string {
   if (minutos < 1) {

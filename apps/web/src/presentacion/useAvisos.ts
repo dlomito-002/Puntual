@@ -3,7 +3,7 @@ import { type QueryKey, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { escucharAvisos } from "../datos/avisos.js";
 import { CLAVE_MI_ALTA } from "./acceso/useMiAlta.js";
-import { CLAVE_ALTAS, CLAVE_APROBACIONES, CLAVE_CUMPLIMIENTO, CLAVE_EMPRESA } from "./admin/consultas.js";
+import { CLAVE_ALTAS, CLAVE_APROBACIONES, CLAVE_CUMPLIMIENTO, CLAVE_EMPRESA, CLAVE_REPORTE } from "./admin/consultas.js";
 import { CLAVE_ESTADO } from "./consultas.js";
 import { CLAVE_MI_PERFIL } from "./cuenta/useMiPerfil.js";
 import { CLAVE_HORARIOS, CLAVE_MI_HORARIO } from "./horarios/consultas.js";
@@ -25,8 +25,8 @@ function clavesDe({ tema, propio }: Aviso): readonly QueryKey[] {
       // La propia: pudieron aprobarla, y entonces cambia la pantalla entera (A4).
       return propio ? [CLAVE_ESTADO, CLAVE_MI_ALTA] : [CLAVE_ALTAS];
     case "empresa":
-      // La zona horaria va en el perfil, y los totales de horas dependen de ella (RN-33).
-      return [CLAVE_MI_PERFIL, CLAVE_RESUMEN, CLAVE_EMPRESA];
+      // La zona horaria va en el perfil, y de ella dependen los totales de horas y los días del reporte (RN-33).
+      return [CLAVE_MI_PERFIL, CLAVE_RESUMEN, CLAVE_EMPRESA, CLAVE_REPORTE];
     case "horarios":
       // El propio de un admin también sale en la lista de su equipo.
       return propio ? [CLAVE_MI_HORARIO, CLAVE_HORARIOS] : [CLAVE_HORARIOS];
@@ -35,7 +35,7 @@ function clavesDe({ tema, propio }: Aviso): readonly QueryKey[] {
       return propio ? [CLAVE_RESUMEN, CLAVE_DETECTADAS, CLAVE_CUMPLIMIENTO, CLAVE_AJUSTES] : [CLAVE_CUMPLIMIENTO, CLAVE_AJUSTES];
     case "solicitudes":
       // Al resolverse una, la jornada que respaldaba puede volver a detectarse (RN-26).
-      return propio ? [CLAVE_SOLICITUDES, CLAVE_DETECTADAS] : [CLAVE_APROBACIONES];
+      return propio ? [CLAVE_SOLICITUDES, CLAVE_DETECTADAS, CLAVE_REPORTE] : [CLAVE_APROBACIONES, CLAVE_REPORTE];
   }
 }
 

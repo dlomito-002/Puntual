@@ -170,6 +170,20 @@ export const esquemaSolicitudesPendientes = z.array(
   }),
 );
 
+/** C8: todas las solicitudes del periodo, de la más reciente a la más antigua. */
+export const esquemaReporteHoras = z.array(
+  z.object({
+    id: z.uuid(),
+    empleado: z.object({ id: z.uuid(), nombre: z.string() }),
+    parque: z.object({ id: z.uuid(), nombre: z.string() }),
+    centro: z.object({ id: z.uuid(), codigo: z.string(), nombre: z.string() }),
+    estado: z.enum(["pendiente", "aprobada", "rechazada", "cancelada"]),
+    inicio: instante,
+    fin: instante,
+    revisor: z.string().nullable(),
+  }),
+);
+
 /** B6 y C5: los días con turno, desde el lunes (1). Horas locales de la empresa, «HH:MM». */
 export const esquemaHorario = z.array(
   z.object({
@@ -247,6 +261,7 @@ export type CentroHabilitado = z.infer<typeof esquemaCentrosHabilitados>[number]
 export type HorasDetectadas = z.infer<typeof esquemaHorasDetectadas>[number];
 export type SolicitudHoras = z.infer<typeof esquemaSolicitudHoras>;
 export type SolicitudPendiente = z.infer<typeof esquemaSolicitudesPendientes>[number];
+export type HorasDelReporte = z.infer<typeof esquemaReporteHoras>[number];
 export type Turno = z.infer<typeof esquemaHorario>[number];
 export type PersonaDelEquipo = z.infer<typeof esquemaEquipo>[number];
 export type AltaPendiente = z.infer<typeof esquemaAltasPendientes>[number];

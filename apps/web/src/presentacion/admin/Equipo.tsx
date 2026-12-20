@@ -12,6 +12,7 @@ export function Equipo({ rol }: { rol: Rol }) {
     { ruta: RUTAS.aprobaciones, texto: "Aprobar horas extras", pendientes: aprobaciones },
     { ruta: RUTAS.altas, texto: "Altas", pendientes: altas },
     { ruta: RUTAS.cumplimiento, texto: "Cumplimiento", pendientes: 0 },
+    { ruta: RUTAS.reporte, texto: "Reporte de horas extras", pendientes: 0 },
     { ruta: RUTAS.horarios, texto: "Horarios", pendientes: 0 },
     { ruta: RUTAS.invitaciones, texto: "Invitar", pendientes: 0 },
     ...(rol === "superadmin" ? [{ ruta: RUTAS.empresa, texto: "Configuración de la empresa", pendientes: 0 }] : []),

@@ -107,6 +107,14 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - Los nombres del lugar y del centro se leen con `app_solicitudes_lugar(ids)`, que calcula el alcance una vez para toda la lista.
 - La bandeja (`GET /solicitudes/pendientes`) no incluye las del propio admin (RN-28): las revisa otro admin que lo tenga en su subárbol.
 
+### Reporte de horas extras (6b)
+- `GET /solicitudes/reporte?desde&hasta` devuelve todas las del periodo, sin totales. Los totales, el CSV y el mes en curso los calcula `packages/dominio/src/reportes` (RNF-20), y la web filtra por estado sin volver a preguntar.
+- Nunca se recorta: si pasan de `REPORTE_MAXIMO` responde `REPORTE_DEMASIADO_GRANDE`. Unos totales incompletos parecerían buenos.
+- Los minutos se truncan por solicitud y después se suman, para que el total cuadre con las filas del CSV.
+- En el CSV, todo texto que haya escrito alguien pasa por `sinFormula`: una hoja de cálculo ejecuta lo que empieza por `=`, `+`, `-` o `@`.
+- El nombre del revisor se lee con `app_solicitudes_revisor(ids)`: puede ser un admin de un centro superior, que la política de `perfil` oculta.
+- La descarga usa un enlace `blob:`. En el webview de la APK no funcionará sin un complemento nativo.
+
 ### Horarios (5a)
 - `horario` tiene una fila por persona y día ISO (1 = lunes), con horas locales de la empresa. Salida menor que entrada = turno nocturno, que termina al día siguiente (`esNocturno`). El día de hoy se calcula con `diaSemana(instante, zona)`, de `packages/dominio`.
 - Solo se escribe con `app_horario_guardar(persona, dias)`, que sustituye la semana entera: los días que no vienen se borran. No es historial. `PUT /equipo/:id/horario` hace lo mismo.

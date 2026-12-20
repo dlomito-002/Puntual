@@ -283,6 +283,40 @@ section,
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.tabla caption {
+  padding-bottom: 0.4rem;
+  font-weight: 700;
+  text-align: start;
+}
+.tabla th,
+.tabla td {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--linea);
+  text-align: end;
+  vertical-align: top;
+}
+.tabla thead th {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+.tabla :is(th, td) + :is(th, td) {
+  padding-inline-start: 0.75rem;
+}
+.tabla td {
+  white-space: nowrap;
+}
+.tabla th:first-child {
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.tabla tbody th {
+  font-weight: 400;
+}
 .marcajes {
   margin: 0;
   padding: 0;
