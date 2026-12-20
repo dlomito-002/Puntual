@@ -205,6 +205,20 @@ export const esquemaEquipo = z.array(
   }),
 );
 
+/** C9: una persona de la empresa, esté de alta o de baja. */
+export const esquemaPersona = z.object({
+  id: z.uuid(),
+  nombre: z.string(),
+  email: z.string(),
+  rol,
+  centro: z.object({ id: z.uuid(), codigo: z.string(), nombre: z.string() }),
+  activo: z.boolean(),
+  /** De baja no podría marcar la salida: la tendría que cerrar un admin. */
+  jornadaAbierta: z.boolean(),
+});
+
+export const esquemaPersonas = z.array(esquemaPersona);
+
 /** C2: bandeja de altas del admin. */
 export const esquemaAltasPendientes = z.array(
   z.object({ id: z.uuid(), email: z.string(), nombre: z.string(), puesto: z.string(), creadaEn: instante }),
@@ -239,7 +253,7 @@ export const esquemaEmpresa = z.object({ zonaHoraria: z.string(), precisionGpsMa
  * pudieron perderse avisos.
  */
 export const esquemaAviso = z.object({
-  tema: z.enum(["altas", "empresa", "horarios", "jornadas", "solicitudes", "todo"]),
+  tema: z.enum(["altas", "empresa", "horarios", "jornadas", "personas", "solicitudes", "todo"]),
   propio: z.boolean(),
 });
 
@@ -264,6 +278,7 @@ export type SolicitudPendiente = z.infer<typeof esquemaSolicitudesPendientes>[nu
 export type HorasDelReporte = z.infer<typeof esquemaReporteHoras>[number];
 export type Turno = z.infer<typeof esquemaHorario>[number];
 export type PersonaDelEquipo = z.infer<typeof esquemaEquipo>[number];
+export type Persona = z.infer<typeof esquemaPersona>;
 export type AltaPendiente = z.infer<typeof esquemaAltasPendientes>[number];
 export type InvitacionPendiente = z.infer<typeof esquemaInvitaciones>[number];
 export type Centro = z.infer<typeof esquemaCentros>[number];

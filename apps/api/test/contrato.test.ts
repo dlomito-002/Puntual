@@ -19,6 +19,8 @@ import {
   esquemaJornada,
   esquemaMiSolicitud,
   esquemaParques,
+  esquemaPersona,
+  esquemaPersonas,
   esquemaPuestos,
   esquemaReporteHoras,
   esquemaResumen,
@@ -305,6 +307,16 @@ describe("RNF-22: las respuestas reales cumplen los esquemas que usa la app", ()
     const cuerpo = { zonaHoraria: "America/Bogota", precisionGpsMaxima: 50 };
     expect(await pedir(esquemaEmpresa, "PATCH", "/empresa", { cookie, cuerpo })).toEqual(cuerpo);
     expect(await pedir(esquemaEmpresa, "GET", "/empresa", { cookie })).toEqual(cuerpo);
+  });
+
+  it("personas de la empresa (C9)", async () => {
+    const propio = await crearEquipo(su);
+    await hacerSuperadmin(su, propio.admin);
+    const cookie = await crearSesion(su, propio.admin);
+    const cuerpo = { rol: "admin", centroCostoId: propio.raiz, activo: false };
+    const cambiada = await pedir(esquemaPersona, "PATCH", `/personas/${propio.empleado}`, { cookie, cuerpo });
+    expect(cambiada).toMatchObject({ rol: "admin", activo: false, jornadaAbierta: false });
+    expect(await pedir(esquemaPersonas, "GET", "/personas", { cookie })).toContainEqual(cambiada);
   });
 
   it("bandejas y selectores del admin (C2 y C3)", async () => {

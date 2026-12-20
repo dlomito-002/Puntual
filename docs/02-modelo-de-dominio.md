@@ -83,7 +83,7 @@ Catálogo de cargos por empresa: `nombre` (único en la empresa, 1–120 caracte
 | id | identificador | Coincide con la identidad de la cuenta de acceso. |
 | empresa_id | referencia | |
 | centro_costo_id | referencia | De la misma empresa. |
-| rol | enumerado `empleado` \| `admin` \| `superadmin` | Solo lo asigna el sistema (RN-07). |
+| rol | enumerado `empleado` \| `admin` \| `superadmin` | Lo asigna el sistema, y después solo lo cambia un super admin (RN-07). |
 | email | texto, sin distinguir mayúsculas | |
 | nombre_completo | texto, sin distinguir mayúsculas | 1–160 caracteres. |
 | puesto_id | referencia a Puesto | Opcional. |

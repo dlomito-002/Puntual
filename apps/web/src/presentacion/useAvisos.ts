@@ -3,7 +3,14 @@ import { type QueryKey, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { escucharAvisos } from "../datos/avisos.js";
 import { CLAVE_MI_ALTA } from "./acceso/useMiAlta.js";
-import { CLAVE_ALTAS, CLAVE_APROBACIONES, CLAVE_CUMPLIMIENTO, CLAVE_EMPRESA, CLAVE_REPORTE } from "./admin/consultas.js";
+import {
+  CLAVE_ALTAS,
+  CLAVE_APROBACIONES,
+  CLAVE_CUMPLIMIENTO,
+  CLAVE_EMPRESA,
+  CLAVE_PERSONAS,
+  CLAVE_REPORTE,
+} from "./admin/consultas.js";
 import { CLAVE_ESTADO } from "./consultas.js";
 import { CLAVE_MI_PERFIL } from "./cuenta/useMiPerfil.js";
 import { CLAVE_HORARIOS, CLAVE_MI_HORARIO } from "./horarios/consultas.js";
@@ -32,7 +39,13 @@ function clavesDe({ tema, propio }: Aviso): readonly QueryKey[] {
       return propio ? [CLAVE_MI_HORARIO, CLAVE_HORARIOS] : [CLAVE_HORARIOS];
     case "jornadas":
       // Las del propio admin también salen en el cumplimiento de su equipo.
-      return propio ? [CLAVE_RESUMEN, CLAVE_DETECTADAS, CLAVE_CUMPLIMIENTO, CLAVE_AJUSTES] : [CLAVE_CUMPLIMIENTO, CLAVE_AJUSTES];
+      return propio
+        ? [CLAVE_RESUMEN, CLAVE_DETECTADAS, CLAVE_CUMPLIMIENTO, CLAVE_AJUSTES]
+        : [CLAVE_CUMPLIMIENTO, CLAVE_AJUSTES, CLAVE_PERSONAS];
+    case "personas":
+      // La propia: le cambiaron el rol, el centro o el acceso, y la sesión ya no vale (RP-03).
+      // Las del equipo: alguien entra o sale de él, y con esa persona, todo lo suyo.
+      return propio ? [CLAVE_ESTADO] : [TODAS];
     case "solicitudes":
       // Al resolverse una, la jornada que respaldaba puede volver a detectarse (RN-26).
       return propio ? [CLAVE_SOLICITUDES, CLAVE_DETECTADAS, CLAVE_REPORTE] : [CLAVE_APROBACIONES, CLAVE_REPORTE];

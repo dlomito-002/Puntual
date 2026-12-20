@@ -137,6 +137,14 @@ Solo la ve y la cambia un `superadmin`.
 - Filtro por estado, con los **totales de horas aprobadas y pendientes**, en total y por centro de costo. Los totales son siempre los del periodo, sea cual sea el estado elegido.
 - **Exportación a CSV**, generada a partir del modelo de dominio y no de la interfaz. Lleva las solicitudes del estado elegido, o todas.
 
+### C9. Personas
+Solo la ve y la usa un `superadmin`.
+- Lista de todas las personas de la empresa, con su rol y su centro, y las que están de baja aparte.
+- **Cambiar el rol o el centro:** la persona tiene que volver a iniciar sesión. Lo que ya marcó o solicitó no cambia.
+- **Dar de baja:** pierde el acceso al momento y su historial se conserva (RN-09). Si tiene una jornada abierta, se avisa: ya no podrá marcar la salida y la cerrará un admin con un ajuste.
+- **Reactivar:** vuelve con el rol y el centro que se elijan, y tiene que iniciar sesión de nuevo.
+- CA: nadie cambia lo suyo, así que siempre queda al menos un super admin.
+
 ---
 
 ## D. Interfaz y navegación

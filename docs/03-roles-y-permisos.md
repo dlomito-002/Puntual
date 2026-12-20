@@ -13,6 +13,7 @@ Solo existen tres roles. No se pueden crear otros sin cambiar esta especificaci�
 Un `superadmin` puede todo lo que puede un `admin`, con toda su empresa como subárbol. Donde estas especificaciones dicen «admin», vale también para él. Solo él, además:
 
 - cambia la configuración de la empresa;
+- cambia el rol o el centro de las demás personas, y las da de baja o las reactiva. Nunca lo suyo (RN-07);
 - invita a otro `superadmin`, y ve o anula esas invitaciones.
 
 Sigue sin poder revisar sus propias horas extras (RN-28). Un admin cuyo subárbol incluye el centro de un superadmin gestiona sus horarios, jornadas y solicitudes como los de cualquier otra persona de ese centro.
@@ -42,7 +43,8 @@ Cada petición se evalúa con el **estado actual** de la persona, no con lo que 
 | **Parques:** ver | ✅ los de su alcance | ✅ subárbol |
 | **Parques:** habilitar o deshabilitar CECO adicionales | ❌ | ✅ subárbol (el principal solo cambia desde el parque) |
 | **Perfiles:** ver | Propio | ✅ subárbol |
-| **Perfiles:** cambiar rol, empresa o centro | ❌ nunca | ❌ directamente; solo mediante invitación o aprobación de alta |
+| **Perfiles:** cambiar rol o centro, dar de baja o reactivar | ❌ nunca | Solo `superadmin`, y nunca los suyos. Un `admin` solo asigna rol y centro al invitar o aprobar un alta |
+| **Perfiles:** cambiar de empresa | ❌ nunca | ❌ nunca (RN-10) |
 | **Invitar usuario** (rol `empleado` o `admin`) | ❌ | ✅ a un centro de su subárbol |
 | **Invitar usuario** (rol `superadmin`) | ❌ | Solo `superadmin` |
 | **Registros pendientes:** crear | ✅ (cuenta nueva sin perfil, con código de empresa) | — |

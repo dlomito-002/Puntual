@@ -4,18 +4,21 @@ import { consultarAltas, consultarCentros, consultarInvitaciones, consultarPuest
 import { consultarEmpresa } from "../../datos/empresa.js";
 import { consultarReporte, consultarSolicitudesPendientes } from "../../datos/horas-extras.js";
 import { consultarCumplimiento, type FiltroCumplimiento } from "../../datos/jornadas.js";
+import { consultarPersonas } from "../../datos/personas.js";
 
 export const CLAVE_ALTAS = ["altas"] as const;
 export const CLAVE_APROBACIONES = ["aprobaciones"] as const;
 export const CLAVE_CUMPLIMIENTO = ["cumplimiento"] as const;
 export const CLAVE_EMPRESA = ["empresa"] as const;
 export const CLAVE_INVITACIONES = ["invitaciones"] as const;
+export const CLAVE_PERSONAS = ["personas"] as const;
 export const CLAVE_REPORTE = ["reporte"] as const;
 
 export const useAltas = () => useQuery({ queryKey: CLAVE_ALTAS, queryFn: consultarAltas });
 export const useAprobaciones = () => useQuery({ queryKey: CLAVE_APROBACIONES, queryFn: consultarSolicitudesPendientes });
 export const useEmpresa = () => useQuery({ queryKey: CLAVE_EMPRESA, queryFn: consultarEmpresa });
 export const useInvitaciones = () => useQuery({ queryKey: CLAVE_INVITACIONES, queryFn: consultarInvitaciones });
+export const usePersonas = () => useQuery({ queryKey: CLAVE_PERSONAS, queryFn: consultarPersonas });
 export const useCentros = () => useQuery({ queryKey: ["centros"], queryFn: consultarCentros });
 export const usePuestos = () => useQuery({ queryKey: ["puestos"], queryFn: consultarPuestos });
 

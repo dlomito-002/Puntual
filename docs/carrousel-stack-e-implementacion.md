@@ -19,6 +19,7 @@
 > - Jornada abierta de una persona desactivada: la cierra un admin con un ajuste y su motivo (Fase 5).
 > - Ajustes (5c): tras corregir una jornada solo se muestran las incidencias de las horas nuevas; las anteriores quedan en el historial. Un admin puede ajustar la suya, con motivo y a su nombre.
 > - Roles (5e): cada admin está limitado a su subárbol y un **super admin** controla toda su empresa. Al migrar, los admins activos de un centro raíz pasan a ser super admins. El dueño de la plataforma, que crea y supervisa empresas, queda para una fase propia (2026-12-19).
+> - Personas (6c): el super admin cambia el rol y el centro de los demás, los da de baja y los reactiva, nunca a sí mismo. Al reactivar hay que volver a iniciar sesión (2026-12-20).
 > - Configuración de la empresa (C7): solo la cambia un super admin. Un cambio de zona horaria vale desde la próxima entrada: lo ya marcado conserva su horario (2026-12-19).
 > - Horas extras (B3): se pueden solicitar antes de hacerlas. Si una jornada respalda la solicitud, el lugar es el de esa jornada (2026-12-18).
 > - Horas extra detectadas (B4): una solicitud hecha por adelantado cubre las horas de la jornada aunque no esté ligada a ella; solo se propone lo que falte por pedir, si son 15 minutos seguidos o más (2026-12-19).
