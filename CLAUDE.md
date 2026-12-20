@@ -75,6 +75,7 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
   - Cuenta como prueba de posesión del correo, igual que la recuperación, una invitación aceptada o Google como autoridad.
 - **Rutas de admin:** `@AdminActual()` da el usuario (admin o super admin) o responde 403. La base de datos lo comprueba igualmente.
 - **Orden de bloqueo:** las funciones que tocan una cuenta y lo que cuelga de ella bloquean primero la fila de `cuenta`.
+- **Permiso vigente (6c):** los roles cambian desde la app mientras la gente trabaja. Toda escritura de un admin vuelve a comprobar su permiso con su fila de `perfil` ya bloqueada (`admin_fijar_perfil`, o `FOR NO KEY UPDATE` si además debe ir de una en una), nunca solo al entrar.
 
 ### Super admin (5e)
 - «Es un admin» se pregunta siempre con `rol_es_admin(rol)` en la base de datos y `esAdmin(rol)` (`packages/esquemas`) en la API y la web. Nunca con `rol = 'admin'`: dejaría fuera al super admin.
