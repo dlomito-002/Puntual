@@ -1,5 +1,15 @@
 const MS_POR_DIA = 86_400_000;
 
+/** C7: si se puede calcular con ella. Con una que Intl no conozca, fallarían todas las fechas. */
+export function esZonaHoraria(zona: string): boolean {
+  try {
+    desfase(0, zona);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Milisegundos que la hora local de `zona` va por delante de UTC en ese instante. */
 export function desfase(instante: number, zona: string): number {
   const partes = new Intl.DateTimeFormat("en-US", {

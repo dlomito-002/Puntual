@@ -1,6 +1,6 @@
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { comoUsuario, comoUsuarioConfirmando, conectar, conectarComoApp, insertar } from "../apoyo.js";
+import { comoUsuario, comoUsuarioConfirmando, conectar, conectarComoApp, dejarEsperando, insertar } from "../apoyo.js";
 import { crearEscenario, type Escenario } from "../seguridad/escenario.js";
 
 const viola = (constraint: string) => ({ code: "23514", constraint });
@@ -145,20 +145,18 @@ describe("Horarios (doc 02, B6, C5)", () => {
       const { adminNorte, empNorte1 } = e.a.perfiles;
       await su.query("BEGIN");
       await su.query(`UPDATE perfil SET ${cambio} WHERE id = $1`, [adminNorte]);
-      const intento = guardar(adminNorte, empNorte1, [turno(1)]).catch((error: unknown) => error);
-      await new Promise((seguir) => setTimeout(seguir, 100));
+      const resultado = await dejarEsperando(app, otra, () => guardar(adminNorte, empNorte1, [turno(1)]));
       await su.query("COMMIT");
-      expect(await intento).toMatchObject(viola("horario_solo_admin"));
+      expect(await resultado()).toMatchObject(viola("horario_solo_admin"));
     });
 
     it("RP-01: si la trasladan fuera del subárbol mientras guarda, no entra", async () => {
       const { adminNorte, empNorte1 } = e.a.perfiles;
       await su.query("BEGIN");
       await su.query("UPDATE perfil SET centro_costo_id = $2 WHERE id = $1", [empNorte1, e.a.centros.sur]);
-      const intento = guardar(adminNorte, empNorte1, [turno(1)]).catch((error: unknown) => error);
-      await new Promise((seguir) => setTimeout(seguir, 100));
+      const resultado = await dejarEsperando(app, otra, () => guardar(adminNorte, empNorte1, [turno(1)]));
       await su.query("COMMIT");
-      expect(await intento).toMatchObject(viola("horario_persona_en_alcance"));
+      expect(await resultado()).toMatchObject(viola("horario_persona_en_alcance"));
     });
 
     it("RP-01: quien no puede cambiarlo tampoco bloquea a la persona mientras tanto", async () => {

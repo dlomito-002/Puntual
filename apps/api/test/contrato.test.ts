@@ -5,6 +5,7 @@ import {
   esquemaCentros,
   esquemaCentrosHabilitados,
   esquemaCumplimiento,
+  esquemaEmpresa,
   esquemaEnlaceCorreo,
   esquemaEquipo,
   esquemaEstado,
@@ -65,7 +66,7 @@ describe("RNF-22: las respuestas reales cumplen los esquemas que usa la app", ()
   /** Pide y valida; devuelve los datos ya convertidos. */
   async function pedir<E extends z.ZodType>(
     esquema: E,
-    method: "GET" | "POST" | "PUT",
+    method: "GET" | "POST" | "PUT" | "PATCH",
     url: string,
     { cookie, cuerpo }: { cookie?: string; cuerpo?: object } = {},
   ): Promise<z.infer<E>> {
@@ -274,6 +275,14 @@ describe("RNF-22: las respuestas reales cumplen los esquemas que usa la app", ()
     expect((await pedir(esquemaEquipo, "GET", "/equipo", { cookie: admin })).find(({ id }) => id === propio.empleado)).toMatchObject({
       diasConHorario: 1,
     });
+  });
+
+  it("configuración de la empresa (C7)", async () => {
+    const propio = await crearEquipo(su);
+    const cookie = await crearSesion(su, propio.admin);
+    const cuerpo = { zonaHoraria: "America/Bogota", precisionGpsMaxima: 50 };
+    expect(await pedir(esquemaEmpresa, "PATCH", "/empresa", { cookie, cuerpo })).toEqual(cuerpo);
+    expect(await pedir(esquemaEmpresa, "GET", "/empresa", { cookie })).toEqual(cuerpo);
   });
 
   it("bandejas y selectores del admin (C2 y C3)", async () => {

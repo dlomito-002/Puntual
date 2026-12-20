@@ -9,4 +9,5 @@ export {
 export { type Coordenadas, desplazamientoMetros, distanciaMetros } from "./ubicacion/distancia.js";
 export { diaSemana, esNocturno } from "./horarios/horarios.js";
 export { instanteDesdeLocal, localDesdeInstante, rangoValido } from "./tiempo/hora-local.js";
+export { esZonaHoraria } from "./tiempo/zona.js";
 export { type NodoCentro, ordenarArbol } from "./centros/arbol.js";

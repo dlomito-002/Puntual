@@ -67,6 +67,7 @@ function FormularioHoras({ lugares, zona }: { lugares: readonly Parque[]; zona: 
   const centroCostoId = elegida(centros.data ?? [], centro);
   const { enviar, enviando, error } = useSolicitar();
 
+  // Con la zona vigente, aunque cambie mientras se escribe: la hora escrita es la que se verá en la lista.
   const desde = instanteDesdeLocal(inicio, zona);
   const hasta = instanteDesdeLocal(fin, zona);
   const rango = desde && hasta && rangoValido(desde, hasta) ? { inicio: desde, fin: hasta } : null;

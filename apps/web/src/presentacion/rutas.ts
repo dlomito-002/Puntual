@@ -19,5 +19,6 @@ export const RUTAS = {
   cumplimiento: "/equipo/cumplimiento",
   horarios: "/equipo/horarios",
   invitaciones: "/equipo/invitaciones",
+  empresa: "/equipo/empresa",
   perfil: "/perfil",
 } as const;

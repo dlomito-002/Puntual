@@ -82,6 +82,14 @@ describe("Avisos de cambios (RNF-14, RP-05)", () => {
     expect(await avisos()).toEqual([aviso, aviso]);
   });
 
+  it("C7: avisa de un cambio en la configuración de la empresa, y no de guardar lo mismo", async () => {
+    const configurar = () => ejecutar(e.a.perfiles.adminNorte, "SELECT app_empresa_configurar($1, $2)", ["America/Bogota", 50]);
+    await configurar();
+    expect(await avisos()).toEqual([{ tema: "empresa", persona: null, empresa: e.a.empresa }]);
+    await configurar();
+    expect(await avisos()).toEqual([]);
+  });
+
   it("RNF-14: lo que no se confirma no se avisa", async () => {
     await comoUsuario(app, e.a.perfiles.empNorte1, (c) =>
       c.query("SELECT app_jornada_entrar($1, 14.6349, -90.5069, 5)", [e.a.parques.pqNorte1]),
@@ -141,6 +149,30 @@ describe("Avisos de cambios (RNF-14, RP-05)", () => {
     expect(await deAlta()).toEqual(ordenar([cuenta, adminRaiz]));
     await su.query("UPDATE empresa SET activa = false WHERE id = $1", [e.a.empresa]);
     expect(await deAlta()).toEqual([cuenta]);
+  });
+
+  it("RP-05: los lectores de una empresa son justo quienes pueden leerla según RLS", async () => {
+    const todos = [...Object.values(e.a.perfiles), e.b.adminB];
+    const segunLaPolitica = async () => {
+      const ven: string[] = [];
+      for (const lector of todos) {
+        const { rowCount } = await comoUsuario(app, lector, (c) => c.query("SELECT 1 FROM empresa WHERE id = $1", [e.a.empresa]));
+        if (rowCount) {
+          ven.push(lector);
+        }
+      }
+      return ordenar(ven);
+    };
+    const lectoresDeA = () => lectores("SELECT id FROM app_lectores_de_empresa($1) AS id", [e.a.empresa]);
+    expect(await lectoresDeA()).toEqual(ordenar(Object.values(e.a.perfiles)));
+    expect(await lectoresDeA()).toEqual(await segunLaPolitica());
+
+    await su.query("UPDATE perfil SET activo = false WHERE id = $1", [e.a.perfiles.empSur]);
+    expect(await lectoresDeA()).toHaveLength(Object.keys(e.a.perfiles).length - 1);
+    expect(await lectoresDeA()).toEqual(await segunLaPolitica());
+    await su.query("UPDATE empresa SET activa = false WHERE id = $1", [e.a.empresa]);
+    expect(await lectoresDeA()).toEqual([]);
+    expect(await segunLaPolitica()).toEqual([]);
   });
 
   it("RNF-03: de varias sesiones, dice cuáles siguen vivas", async () => {

@@ -203,13 +203,16 @@ export const esquemaCentros = z.array(
 
 export const esquemaPuestos = z.array(z.object({ id: z.uuid(), nombre: z.string() }));
 
+/** C7: lo que el admin puede cambiar de su empresa. */
+export const esquemaEmpresa = z.object({ zonaHoraria: z.string(), precisionGpsMaxima: z.number() });
+
 /**
  * RNF-14: lo que llega por GET /avisos. Solo dice qué cambió; los datos se
  * vuelven a pedir. `propio`: es algo de la persona, no de su equipo. `todo`:
  * pudieron perderse avisos.
  */
 export const esquemaAviso = z.object({
-  tema: z.enum(["altas", "horarios", "jornadas", "solicitudes", "todo"]),
+  tema: z.enum(["altas", "empresa", "horarios", "jornadas", "solicitudes", "todo"]),
   propio: z.boolean(),
 });
 
@@ -235,5 +238,6 @@ export type PersonaDelEquipo = z.infer<typeof esquemaEquipo>[number];
 export type AltaPendiente = z.infer<typeof esquemaAltasPendientes>[number];
 export type InvitacionPendiente = z.infer<typeof esquemaInvitaciones>[number];
 export type Centro = z.infer<typeof esquemaCentros>[number];
+export type ConfiguracionEmpresa = z.infer<typeof esquemaEmpresa>;
 export type Puesto = z.infer<typeof esquemaPuestos>[number];
 export type Rol = z.infer<typeof rol>;

@@ -84,7 +84,6 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - El nombre del parque de una jornada se lee con `app_jornada_parque(id)`: el parque puede haber salido del alcance.
 - Las jornadas no se borran (RNF-09).
 - Los totales de hoy, la semana (desde el lunes) y el mes los calcula `minutosPorPeriodo` en `packages/dominio`, en la zona de la empresa (RN-33). Solo suman jornadas cerradas, y un turno que cruza la medianoche se reparte entre sus dos días.
-- Usa `Intl`: cuando la zona horaria sea editable (Fase 5), valida que `Intl` también la acepte, además de Postgres.
 
 ### Solicitudes de horas extras (4a)
 - Las invariantes RN-22 a RN-29 están en restricciones y en el trigger `solicitud_validar`: valen aunque escriba el sistema. Quién puede pedir, cancelar o revisar lo deciden `app_solicitud_crear`, `app_solicitud_cancelar` y `app_solicitud_revisar`, el único camino de la app.
@@ -106,7 +105,7 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - La web envía la semana entera. Mientras se edita, los días sin tocar siguen lo último que dijo el servidor (`cambios` solo tiene los tocados), y ese horario no se guarda en caché: partir de una copia vieja desharía cambios de otro admin. Si dos guardan casi a la vez, gana el último.
 
 ### Incidencias y cumplimiento (5b)
-- Al entrar, la jornada guarda las horas programadas (instantes), las tolerancias y si el parque es de otro centro que la persona (`jornada_turno_programado`, RN-19). Cambiar después el horario, la zona horaria o el centro no altera lo ya marcado: no lo recalcules con los datos de hoy.
+- Al entrar, la jornada guarda las horas programadas (instantes), las tolerancias, la zona horaria y si el parque es de otro centro que la persona (`jornada_turno_programado`, RN-19). Cambiar después el horario, la zona horaria o el centro no altera lo ya marcado: no lo recalcules con los datos de hoy.
 - `jornada_80_incidencias` las genera al cerrarse la jornada, cierre quien cierre (RN-18). `incidencia` es de solo inserción, también para el sistema (RNF-09).
 - Los minutos de tarde o de salida temprana se cuentan desde la hora programada, sin descontar la tolerancia, y se truncan.
 - `jornada_cumplimiento` es una vista con `security_invoker`: aplica el RLS de quien consulta (RNF-05). Las vistas nuevas, igual. Incluye los minutos extra (RN-31): solo los trabajados, nunca desde antes de entrar.
@@ -117,17 +116,23 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - Solo se ajusta con `app_jornada_ajustar` (`POST /equipo/jornadas/:id/ajuste`). Una hora que no se envía se queda como está, con sus segundos.
 - Cada ajuste es una versión de la jornada: `jornada.ajuste_id` es el vigente (NULL: las horas marcadas) e `incidencia.ajuste_id` dice de qué versión es cada una. **Al leer incidencias, filtra por la versión vigente** (`i.ajuste_id IS NOT DISTINCT FROM j.ajuste_id`) o usa `jornada_cumplimiento`.
 - `ajuste_jornada` es de solo inserción, y cada fila apunta a la que reemplaza (`anterior_id`).
-- Si la entrada vuelve al día en que se marcó, se recupera el horario guardado entonces (`*_programada_anterior` del primer ajuste). En otro día se usa el vigente.
+- Si la entrada vuelve al día en que se marcó, se recupera el horario guardado entonces (`*_programada_anterior` del primer ajuste). En otro día se usa el vigente. Qué día es se decide con `jornada.zona_horaria`, la de cuando se marcó, nunca con la de la empresa.
 - Un ajuste corrige tiempos, no marcajes: las incidencias de parque y de GPS se copian de la versión anterior; las de horario se recalculan.
 - `version` viaja de ida y vuelta: si la jornada se cerró o se ajustó mientras tanto, responde `JORNADA_CAMBIADA`.
 - El cruce con otra jornada se comprueba solo aquí, nunca con una restricción: un marcaje no se puede bloquear por un ajuste.
 - Orden de bloqueo: las filas de `perfil` por `id` y después la jornada. El permiso se comprueba antes y después de bloquear (`jornada_exigir_ajuste`).
 - El historial (`GET /jornadas/:id/ajustes`) lo ve también la propia persona, con el nombre de quien ajustó.
 
+### Configuración de la empresa (5d)
+- Solo se cambia con `app_empresa_configurar` (`PATCH /empresa`), y puede cualquier admin de la empresa, sea cual sea su subárbol (doc 03). Lo que no se envía se queda como está.
+- **La zona horaria la tienen que admitir Postgres y `Intl`**: la API y la web calculan con `Intl`, y con una zona que no conozca fallan todas las fechas. `esZonaHoraria` comprueba la segunda; la restricción de la tabla, la primera.
+- Cambiarla no altera lo ya marcado (RN-19), pero sí las horas que se ven y los totales (RN-33). Por eso el tema `empresa` de los avisos le llega a toda la empresa, con `persona` a NULL.
+- Un formulario que muestra un instante ya guardado para corregirlo fija la zona al abrirse (`AjustarJornada`): si cambiara a mitad, lo escrito pasaría a ser otra hora. Lo que se escribe desde cero (`Solicitar`) se lee en la zona vigente, que es como se verá después.
+
 ### Avisos en tiempo real (4b)
 - Un trigger (`<tabla>_90_avisar`) hace `pg_notify('carrousel_cambios', …)` con el tema, la persona y la empresa; la API lo escucha por una conexión propia (`EscuchaCambios`) y avisa por `GET /avisos` (SSE). No hay Redis ni cola.
 - **Un aviso nunca lleva datos**, solo `{ tema, propio }`: la web vuelve a pedir lo que muestra y la lectura pasa por RLS como siempre. `todo` significa que pudieron perderse avisos.
-- RP-05: en cada cambio se pregunta a la base de datos quién puede leerlo con su perfil de ese momento (`app_lectores_de_persona`, la inversa de `app_personas_en_alcance`, y `app_lectores_de_alta`). Si cambias una regla de lectura, cambia las dos funciones; una prueba las compara.
+- RP-05: en cada cambio se pregunta a la base de datos quién puede leerlo con su perfil de ese momento (`app_lectores_de_persona`, la inversa de `app_personas_en_alcance`, `app_lectores_de_alta` y `app_lectores_de_empresa`). Si cambias una regla de lectura, cambia también la suya; las pruebas las comparan.
 - Una tabla nueva que se vea en pantalla necesita su trigger, su tema en `esquemaAviso` y sus claves en `useAvisos`.
 - La app vuelve a pedir lo que muestra cada vez que el canal se abre: lo que cambió antes no se le avisó.
 - El servidor da un pulso cada 25 s y en él corta los canales de las sesiones cerradas (RNF-03).

@@ -30,11 +30,24 @@ const CABECERAS = {
 const TODO: Aviso = { tema: "todo", propio: true };
 
 const esquemaCambio = z.object({
-  tema: z.enum(["altas", "horarios", "jornadas", "solicitudes"]),
-  persona: z.uuid(),
+  tema: z.enum(["altas", "empresa", "horarios", "jornadas", "solicitudes"]),
+  /** Null: no es de una persona, sino de toda la empresa. */
+  persona: z.uuid().nullable(),
   empresa: z.uuid(),
 });
 type Cambio = z.infer<typeof esquemaCambio>;
+
+/** A quién preguntar por cada tema. */
+function consultaDeLectores({ tema, persona, empresa }: Cambio): [sql: string, parametros: unknown[]] {
+  switch (tema) {
+    case "altas":
+      return ["SELECT id FROM app_lectores_de_alta($1, $2) AS id", [persona, empresa]];
+    case "empresa":
+      return ["SELECT id FROM app_lectores_de_empresa($1) AS id", [empresa]];
+    default:
+      return ["SELECT id FROM app_lectores_de_persona($1) AS id", [persona]];
+  }
+}
 
 interface Conexion {
   cuentaId: string;
@@ -167,12 +180,9 @@ export class Avisos implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private lectoresDe({ tema, persona, empresa }: Cambio): Promise<Set<string>> {
+  private lectoresDe(cambio: Cambio): Promise<Set<string>> {
     return this.db.enTransaccion(null, async (c) => {
-      const { rows } =
-        tema === "altas"
-          ? await c.query<{ id: string }>("SELECT id FROM app_lectores_de_alta($1, $2) AS id", [persona, empresa])
-          : await c.query<{ id: string }>("SELECT id FROM app_lectores_de_persona($1) AS id", [persona]);
+      const { rows } = await c.query<{ id: string }>(...consultaDeLectores(cambio));
       return new Set(rows.map(({ id }) => id));
     });
   }

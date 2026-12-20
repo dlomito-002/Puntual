@@ -90,9 +90,12 @@ describe("Incidencias y cumplimiento (C4, RN-18, RN-19, RN-31)", () => {
       };
       expect(esperado.entrada_programada_en).toBeInstanceOf(Date);
       expect(await jornada(id)).toMatchObject(esperado);
+      const zona = async () => (await su.query("SELECT zona_horaria FROM jornada WHERE id = $1", [id])).rows[0];
+      expect(await zona()).toEqual({ zona_horaria: "America/Guatemala" });
       await comoUsuarioConfirmando(app, adminNorte, (c) => c.query("SELECT app_horario_guardar($1, '[]')", [empNorte1]));
       await su.query("UPDATE empresa SET zona_horaria = 'Asia/Tokyo' WHERE id = $1", [e.a.empresa]);
       expect(await jornada(id)).toMatchObject(esperado);
+      expect(await zona()).toEqual({ zona_horaria: "America/Guatemala" });
     });
 
     it("sin horario ese día, la jornada se abre igual", async () => {

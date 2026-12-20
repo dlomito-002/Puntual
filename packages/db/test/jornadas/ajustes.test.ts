@@ -1,6 +1,6 @@
 import type pg from "pg";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { comoUsuario, comoUsuarioConfirmando, conectar, conectarComoApp, insertar } from "../apoyo.js";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { comoUsuario, comoUsuarioConfirmando, conectar, conectarComoApp, dejarEsperando, insertar } from "../apoyo.js";
 import { crearEscenario, type Escenario } from "../seguridad/escenario.js";
 import { abrirJornada, CENTRO, cerrarJornada, lunes, martes, SIN_HORARIO } from "./jornada-de-prueba.js";
 
@@ -225,6 +225,50 @@ describe("Ajuste de una jornada (C4, RN-18, RN-20)", () => {
     });
   });
 
+  describe("RN-19 / C7: si la empresa cambió de zona horaria después de marcar", () => {
+    const aBogota = () => su.query("UPDATE empresa SET zona_horaria = 'America/Bogota' WHERE id = $1", [e.a.empresa]);
+    // Turno del lunes a las 23:00. Entró a las 23:05, que en Bogotá (UTC-5) ya es martes.
+    const NOCTURNA = {
+      entrada_en: lunes("23:05:00"),
+      entrada_programada_en: lunes("23:00:00"),
+      salida_programada_en: martes("07:00:00"),
+    };
+    const DE_ENTONCES = { entrada_programada_en: lunes("23:00:00"), salida_programada_en: martes("07:00:00") };
+
+    it("corregir unos minutos no la saca del día en que se marcó: conserva su horario", async () => {
+      const id = await cerrada(NOCTURNA, martes("06:50:00"));
+      await aBogota();
+      // Un ajuste ya hecho en la zona nueva tampoco cambia la de entonces.
+      await ajustar(id, { salida: martes("07:00:00") });
+      await ajustar(id, { entrada: lunes("22:55:00") });
+      expect(await jornada(id)).toMatchObject(DE_ENTONCES);
+      expect(await incidencias(id)).toEqual([]);
+    });
+
+    it("si la habían llevado a otro día, al devolverla recupera el de entonces", async () => {
+      const id = await cerrada(NOCTURNA, martes("12:00:00"));
+      await ajustar(id, { entrada: martes("08:00:00") });
+      expect(await jornada(id)).toMatchObject({ entrada_programada_en: null });
+      await aBogota();
+      await ajustar(id, { entrada: lunes("22:55:00") });
+      expect(await jornada(id)).toMatchObject(DE_ENTONCES);
+    });
+
+    it("en un día distinto vale el horario vigente, en la zona vigente", async () => {
+      const id = await cerrada({}, martes("16:00:00"));
+      await insertar(
+        su,
+        "horario",
+        { empresa_id: e.a.empresa, empleado_id: e.a.perfiles.empNorte1, dia_semana: 2, hora_entrada: "08:00", hora_salida: "17:00" },
+        "empleado_id",
+      );
+      await aBogota();
+      await ajustar(id, { entrada: martes("07:30:00") });
+      expect(await jornada(id)).toMatchObject({ entrada_programada_en: martes("07:00:00"), salida_programada_en: martes("16:00:00") });
+      expect(await incidencias(id)).toEqual([["llegada_tarde", 30]]);
+    });
+  });
+
   describe("Qué se rechaza", () => {
     it.each([
       ["sin motivo", { motivo: null }, { code: "23502" }],
@@ -305,14 +349,9 @@ describe("Ajuste de una jornada (C4, RN-18, RN-20)", () => {
       const vista = await version(id);
       await su.query("BEGIN");
       await su.query(`UPDATE perfil SET ${cambio} WHERE id = $1`, [e.a.perfiles[quien]]);
-      const intento = ajustar(id, { salida: lunes("17:30:00"), version: vista }).catch((error: unknown) => error);
-      // Hasta que esté de verdad esperando a la fila: si no, se probaría la comprobación de antes del bloqueo.
-      await vi.waitFor(async () => {
-        const { rows } = await otra.query("SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()");
-        expect(rows).toHaveLength(1);
-      });
+      const resultado = await dejarEsperando(app, otra, () => ajustar(id, { salida: lunes("17:30:00"), version: vista }));
       await su.query("COMMIT");
-      expect(await intento).toMatchObject(viola(regla));
+      expect(await resultado()).toMatchObject(viola(regla));
     });
 
     it("RP-01: el historial lo ven la propia persona y sus admins, con el nombre de quien ajustó", async () => {

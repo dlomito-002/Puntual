@@ -40,6 +40,8 @@ import type { Configuracion } from "./configuracion/configuracion.js";
 import { CONFIGURACION } from "./configuracion/token.js";
 import { Cartero } from "./correo/cartero.js";
 import { TRANSPORTE_CORREO, type TransporteCorreo } from "./correo/correo.js";
+import { EmpresaController } from "./empresa/empresa.controller.js";
+import { EmpresaRepositorio } from "./empresa/empresa.repositorio.js";
 import { GoogleController } from "./google/google.controller.js";
 import { GoogleRepositorio } from "./google/google.repositorio.js";
 import { PROVEEDOR_GOOGLE, type ProveedorGoogle } from "./google/proveedor.js";
@@ -100,6 +102,7 @@ export class AppModule implements OnApplicationShutdown {
         SolicitudesController,
         EquipoController,
         HorariosController,
+        EmpresaController,
         AvisosController,
       ],
       providers: [
@@ -131,6 +134,7 @@ export class AppModule implements OnApplicationShutdown {
         { provide: LIMITADOR_SOLICITUDES, useValue: new LimitadorIntentos(SOLICITUDES_POR_VENTANA) },
         SolicitudesRepositorio,
         HorariosRepositorio,
+        EmpresaRepositorio,
         Avisos,
         YoRepositorio,
         { provide: APP_GUARD, useClass: GuardSesion },
