@@ -22,9 +22,6 @@ ALTER TABLE perfil
 ALTER TABLE sesion
   DROP CONSTRAINT sesion_rol_check,
   ADD CONSTRAINT sesion_rol_check CHECK (rol IN ('empleado', 'admin', 'superadmin'));
-ALTER TABLE invitacion
-  DROP CONSTRAINT invitacion_rol_valido,
-  ADD CONSTRAINT invitacion_rol_valido CHECK (rol IN ('empleado', 'admin', 'superadmin'));
 
 -- ── Alcance ────────────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION app_contexto() RETURNS TABLE(usuario_id uuid, empresa_id uuid, centro_costo_id uuid, rol text, ruta ltree)
@@ -283,9 +280,6 @@ UPDATE perfil p SET rol = 'superadmin'
 
 -- Down Migration
 UPDATE perfil SET rol = 'admin' WHERE rol = 'superadmin';
--- Las pendientes se anulan: nadie quiso invitar a un admin.
-DELETE FROM invitacion WHERE rol = 'superadmin' AND aceptada_en IS NULL;
-UPDATE invitacion SET rol = 'admin' WHERE rol = 'superadmin';
 DELETE FROM sesion WHERE rol = 'superadmin';
 
 DROP TRIGGER perfil_10_quitar_jefaturas ON perfil;
@@ -535,9 +529,6 @@ $$;
 DROP FUNCTION rol_alcance(text, ltree);
 DROP FUNCTION rol_es_admin(text);
 
-ALTER TABLE invitacion
-  DROP CONSTRAINT invitacion_rol_valido,
-  ADD CONSTRAINT invitacion_rol_valido CHECK (rol IN ('empleado', 'admin'));
 ALTER TABLE sesion
   DROP CONSTRAINT sesion_rol_check,
   ADD CONSTRAINT sesion_rol_check CHECK (rol IN ('empleado', 'admin'));

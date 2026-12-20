@@ -45,6 +45,10 @@ AS $$
           OR EXISTS (SELECT 1 FROM perfil p WHERE p.id = admin AND p.rol = 'superadmin'))
 $$;
 
+ALTER TABLE invitacion
+  DROP CONSTRAINT invitacion_rol_valido,
+  ADD CONSTRAINT invitacion_rol_valido CHECK (rol IN ('empleado', 'admin', 'superadmin'));
+
 CREATE OR REPLACE FUNCTION app_invitacion_crear(correo citext, nombre_invitado text, rol_invitado text, centro uuid, hash bytea) RETURNS TABLE(id uuid, expira timestamp with time zone, empresa text)
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, pg_temp
@@ -134,7 +138,9 @@ BEGIN
   SELECT * INTO inv FROM invitacion i
    WHERE i.token_hash = hash AND i.aceptada_en IS NULL AND i.expira_en > now()
      FOR UPDATE;
-  IF NOT FOUND OR NOT admin_puede_invitar(inv.invitado_por, inv.rol, inv.centro_costo_id) THEN
+  -- Que no puedan degradar a quien invitó entre esta comprobación y el alta del perfil.
+  PERFORM 1 FROM perfil p WHERE p.id = inv.invitado_por FOR SHARE;
+  IF inv.id IS NULL OR NOT admin_puede_invitar(inv.invitado_por, inv.rol, inv.centro_costo_id) THEN
     RAISE EXCEPTION 'C3: la invitación no existe, caducó o ya no es válida'
       USING ERRCODE = 'check_violation', CONSTRAINT = 'invitacion_vigente';
   END IF;
@@ -178,6 +184,13 @@ REVOKE ALL ON FUNCTION app_es_superadmin(), admin_puede_invitar(uuid, text, uuid
 GRANT EXECUTE ON FUNCTION app_es_superadmin() TO carrousel_app;
 
 -- Down Migration
+-- Las pendientes se anulan: nadie quiso invitar a un admin.
+DELETE FROM invitacion WHERE rol = 'superadmin' AND aceptada_en IS NULL;
+UPDATE invitacion SET rol = 'admin' WHERE rol = 'superadmin';
+ALTER TABLE invitacion
+  DROP CONSTRAINT invitacion_rol_valido,
+  ADD CONSTRAINT invitacion_rol_valido CHECK (rol IN ('empleado', 'admin'));
+
 ALTER POLICY invitacion_leer ON invitacion
   USING (app_es_admin() AND app_centro_en_subarbol(centro_costo_id));
 

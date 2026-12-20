@@ -8,6 +8,7 @@ import {
   conectarComoApp,
   crearCuenta,
   crearPerfil,
+  dejarEsperando,
   idsVisibles,
   insertar,
   sufijo,
@@ -35,13 +36,14 @@ const CONSULTAS = {
 describe("Super admin: toda su empresa, y solo la suya (doc 03)", () => {
   let su: pg.Client;
   let app: pg.Client;
+  let otra: pg.Client;
   let e: Escenario;
   /** Su centro es una hoja sin nadie debajo: lo que alcanza no puede venir del subárbol. */
   let superA: string;
   let superB: string;
 
   beforeAll(async () => {
-    [su, app] = await Promise.all([conectar(), conectarComoApp()]);
+    [su, app, otra] = await Promise.all([conectar(), conectarComoApp(), conectar()]);
   });
   beforeEach(async () => {
     e = await crearEscenario(su);
@@ -49,7 +51,7 @@ describe("Super admin: toda su empresa, y solo la suya (doc 03)", () => {
     superB = (await crearPerfil(su, e.b.empresa, e.b.raiz, { rol: "superadmin" })).id;
   });
   afterAll(async () => {
-    await Promise.all([su.end(), app.end()]);
+    await Promise.all([su.end(), app.end(), otra.end()]);
   });
 
   const ejecutar = <T extends pg.QueryResultRow>(quien: string | null, sql: string, params: unknown[] = []) =>
@@ -224,6 +226,19 @@ describe("Super admin: toda su empresa, y solo la suya (doc 03)", () => {
       await su.query(`UPDATE perfil SET ${cambio} WHERE id = $1`, [superA]);
       expect((await consultar(hash)).rows).toEqual([]);
       await expect(aceptar(hash)).rejects.toMatchObject(viola("invitacion_vigente"));
+    });
+
+    it.each([
+      ["lo degradan", "rol = 'empleado'"],
+      ["le dan de baja", "activo = false"],
+    ])("si mientras la aceptan a quien invitó %s, no entra", async (_caso, cambio) => {
+      const { hash, email } = await invitar(superA, "superadmin");
+      await su.query("BEGIN");
+      await su.query(`UPDATE perfil SET ${cambio} WHERE id = $1`, [superA]);
+      const resultado = await dejarEsperando(app, otra, () => aceptar(hash));
+      await su.query("COMMIT");
+      expect(await resultado()).toMatchObject(viola("invitacion_vigente"));
+      expect((await su.query("SELECT 1 FROM cuenta WHERE email = $1", [email])).rowCount).toBe(0);
     });
 
     it("al volver a invitarlo, el enlace anterior deja de valer", async () => {
