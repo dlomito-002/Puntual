@@ -15,11 +15,14 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Primero se desmonta la app: un efecto pendiente aún puede usar lo simulado.
+  if (hayPagina) {
+    cleanup();
+  }
   vi.unstubAllGlobals();
   if (!hayPagina) {
     return;
   }
-  cleanup();
   localStorage.clear();
   sessionStorage.clear();
   delete document.documentElement.dataset["tema"];
