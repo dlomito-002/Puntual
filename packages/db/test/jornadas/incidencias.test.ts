@@ -2,13 +2,10 @@ import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { comoUsuario, comoUsuarioConfirmando, conectar, conectarComoApp, insertar } from "../apoyo.js";
 import { crearEscenario, type Escenario } from "../seguridad/escenario.js";
+import { abrirJornada, CENTRO, cerrarJornada, lunes, martes, SIN_HORARIO } from "./jornada-de-prueba.js";
 
 const sinPermiso = { code: "42501" };
 const viola = (constraint: string) => ({ code: "23514", constraint });
-const CENTRO = { lat: 14.6349, lon: -90.5069 };
-/** Guatemala: UTC-6 todo el año. El 14 de diciembre de 2026 es lunes. */
-const lunes = (hora: string) => new Date(`2026-12-14T${hora}-06:00`);
-const martes = (hora: string) => new Date(`2026-12-15T${hora}-06:00`);
 
 describe("Incidencias y cumplimiento (C4, RN-18, RN-19, RN-31)", () => {
   let su: pg.Client;
@@ -114,38 +111,9 @@ describe("Incidencias y cumplimiento (C4, RN-18, RN-19, RN-31)", () => {
     });
   });
 
-  const PROGRAMADA = {
-    entrada_programada_en: lunes("08:00:00"),
-    salida_programada_en: lunes("17:00:00"),
-    tolerancia_entrada_min: 10,
-    tolerancia_salida_min: 10,
-  };
-  const abrir = async (cambios: object = {}) =>
-    (
-      await insertar(su, "jornada", {
-        empresa_id: e.a.empresa,
-        empleado_id: e.a.perfiles.empNorte1,
-        parque_id: e.a.parques.pqNorte1,
-        entrada_en: lunes("08:00:00"),
-        entrada_lat: CENTRO.lat,
-        entrada_lon: CENTRO.lon,
-        entrada_precision_metros: 10,
-        entrada_dentro_geocerca: true,
-        entrada_parque_lat: CENTRO.lat,
-        entrada_parque_lon: CENTRO.lon,
-        entrada_parque_radio_metros: 100,
-        ...PROGRAMADA,
-        ...cambios,
-      })
-    ).id;
+  const abrir = (cambios: object = {}) => abrirJornada(su, e, cambios);
   const cerrar = (id: string, salida: Date, precision: number | null = 10, dentro = true) =>
-    precision === null
-      ? su.query("UPDATE jornada SET salida_en = $2 WHERE id = $1", [id, salida])
-      : su.query(
-          `UPDATE jornada SET salida_en = $2, salida_lat = $3, salida_lon = $4, salida_precision_metros = $5,
-                  salida_dentro_geocerca = $6 WHERE id = $1`,
-          [id, salida, CENTRO.lat, CENTRO.lon, precision, dentro],
-        );
+    cerrarJornada(su, id, salida, precision, dentro);
   const incidencias = async (id: string) =>
     (await su.query("SELECT tipo, minutos, detalle FROM incidencia WHERE jornada_id = $1 ORDER BY tipo", [id])).rows;
 
@@ -180,12 +148,7 @@ describe("Incidencias y cumplimiento (C4, RN-18, RN-19, RN-31)", () => {
     });
 
     it("sin horario ese día no hay llegada tarde ni salida temprana", async () => {
-      const id = await abrir({
-        entrada_programada_en: null,
-        salida_programada_en: null,
-        tolerancia_entrada_min: null,
-        tolerancia_salida_min: null,
-      });
+      const id = await abrir(SIN_HORARIO);
       await cerrar(id, lunes("09:00:00"));
       expect(await incidencias(id)).toEqual([]);
     });
@@ -326,13 +289,7 @@ describe("Incidencias y cumplimiento (C4, RN-18, RN-19, RN-31)", () => {
       ["cero si sale antes de su hora", {}, "16:55:00", true, 0],
       ["cero si marcó la salida fuera del parque", {}, "19:00:00", false, 0],
       ["solo el tiempo trabajado: no cuentan desde antes de entrar", { entrada_en: lunes("19:00:00") }, "21:00:00", true, 120],
-      [
-        "cero si no había horario",
-        { entrada_programada_en: null, salida_programada_en: null, tolerancia_entrada_min: null, tolerancia_salida_min: null },
-        "21:00:00",
-        true,
-        0,
-      ],
+      ["cero si no había horario", SIN_HORARIO, "21:00:00", true, 0],
     ])("%s", async (_caso, cambios, salida, dentro, minutos) => {
       const id = await abrir(cambios);
       expect(await extra(id)).toBe(0);

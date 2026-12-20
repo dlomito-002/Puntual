@@ -347,7 +347,7 @@ describe("Marcajes de entrada y salida (B2, RN-13 a RN-17)", () => {
           WHERE proname LIKE 'app\\_jornada\\_%' 
              OR proname IN ('app_personas_en_alcance', 'dentro_de_geocerca', 'jornada_bloquear_persona')`,
       );
-      expect(rows).toEqual(Array.from({ length: 6 }, () => ({ p: false })));
+      expect(rows).toEqual(Array.from({ length: 8 }, () => ({ p: false })));
     });
   });
 });

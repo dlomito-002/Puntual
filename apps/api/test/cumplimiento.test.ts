@@ -1,12 +1,8 @@
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { conectarSuperusuario, crearEquipo, crearSesion, type Equipo, levantarApp, sufijo } from "./apoyo.js";
-
-const CENTRO = { lat: 14.6349, lon: -90.5069 };
-/** Guatemala: UTC-6. */
-const el = (dia: number, hora: string) => `2026-12-${String(dia).padStart(2, "0")}T${hora}:00-06:00`;
-const iso = (instante: string) => new Date(instante).toISOString();
+import { conectarSuperusuario, crearEquipo, crearSesion, type Equipo, levantarApp } from "./apoyo.js";
+import { CENTRO, crearJornada, crearParqueDe, el, iso, type OpcionesJornada } from "./jornada-de-prueba.js";
 
 interface Respuesta {
   jornadas: { id: string; empleado: { id: string } }[];
@@ -34,39 +30,9 @@ describe("Cumplimiento del equipo (C4)", () => {
     await app.close();
   });
 
-  const crearParque = async (de: Equipo = equipo) =>
-    (
-      await su.query<{ id: string }>(
-        `INSERT INTO parque (empresa_id, centro_costo_id, codigo, nombre, latitud, longitud)
-         VALUES ($1, $2, $3, 'Parque Central', $4, $5) RETURNING id`,
-        [de.empresa, de.rama, `PQ-${sufijo()}`, CENTRO.lat, CENTRO.lon],
-      )
-    ).rows[0]?.id as string;
-
-  interface Opciones {
-    de?: Equipo;
-    persona?: string;
-    programada?: [string, string] | null;
-    precision?: number;
-    dentro?: boolean;
-  }
-  /** Jornada ya cerrada, o abierta si no hay salida. El trigger genera sus incidencias. */
-  const jornada = async (parque: string, entrada: string, salida: string | null, opciones: Opciones = {}) => {
-    const { de = equipo, persona = de.empleado, programada = null, precision = 5, dentro = true } = opciones;
-    const { rows } = await su.query<{ id: string }>(
-      `INSERT INTO jornada (empresa_id, empleado_id, parque_id, entrada_en, entrada_lat, entrada_lon,
-                            entrada_precision_metros, entrada_dentro_geocerca,
-                            entrada_parque_lat, entrada_parque_lon, entrada_parque_radio_metros,
-                            entrada_programada_en, salida_programada_en, tolerancia_entrada_min, tolerancia_salida_min,
-                            salida_en, salida_lat, salida_lon, salida_precision_metros, salida_dentro_geocerca)
-       SELECT $1, $2, $3, $4, $5, $6, $7, $8, $5, $6, 100, $9, $10, t, t, $11, s.lat, s.lon, s.precision, s.dentro
-         FROM (SELECT CASE WHEN $9::timestamptz IS NULL THEN NULL ELSE 10 END AS t) tolerancia
-         LEFT JOIN (SELECT $5::numeric AS lat, $6::numeric AS lon, 5 AS precision, true AS dentro) s ON $11::timestamptz IS NOT NULL
-       RETURNING id`,
-      [de.empresa, persona, parque, entrada, CENTRO.lat, CENTRO.lon, precision, dentro, programada?.[0], programada?.[1], salida],
-    );
-    return rows[0]?.id as string;
-  };
+  const crearParque = (de: Equipo = equipo) => crearParqueDe(su, de);
+  const jornada = (parque: string, entrada: string, salida: string | null, opciones: OpcionesJornada = {}) =>
+    crearJornada(su, parque, entrada, salida, { de: equipo, ...opciones });
   const pedir = async (consulta = "", cookie = admin) => {
     const r = await app.inject({ method: "GET", url: `/equipo/jornadas${consulta}`, headers: { cookie } });
     const { datos, error } = r.json<{ datos: Respuesta; error?: { codigo: string } }>();
@@ -92,6 +58,8 @@ describe("Cumplimiento del equipo (C4)", () => {
           programada: null,
           minutosExtra: 0,
           incidencias: [],
+          version: expect.any(String),
+          ajustada: false,
         },
         {
           ...comun,
@@ -102,6 +70,8 @@ describe("Cumplimiento del equipo (C4)", () => {
           programada: { entrada: iso(el(14, "08:00")), salida: iso(el(14, "17:00")) },
           minutosExtra: 65,
           incidencias: [{ tipo: "llegada_tarde", minutos: 25, detalle: null }],
+          version: expect.any(String),
+          ajustada: false,
         },
       ],
       siguiente: null,

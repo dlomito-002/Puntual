@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  esquemaAjustes,
   esquemaAltasPendientes,
   esquemaCentros,
   esquemaCentrosHabilitados,
@@ -25,9 +26,10 @@ import {
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { z } from "zod";
+import { z } from "zod";
 import type { MensajeCorreo } from "../src/correo/correo.js";
 import { NOMBRE_COOKIE_SESION, conectarSuperusuario, crearEquipo, crearSesion, type Equipo, levantarApp } from "./apoyo.js";
+import { crearJornada, crearParqueDe, el } from "./jornada-de-prueba.js";
 
 const CONTRASENA = "una-clave-larga-1";
 const nuevoEmail = (): string => `contrato-${randomUUID().slice(0, 8)}@ejemplo.test`;
@@ -163,7 +165,9 @@ describe("RNF-22: las respuestas reales cumplen los esquemas que usa la app", ()
     expect((await pedir(esquemaResumen, "GET", "/jornadas/resumen", { cookie })).actual).toEqual(entrada);
     const salida = await pedir(esquemaJornada, "POST", "/jornadas/salida", { cookie, cuerpo: posicion });
     expect(salida.salidaEn).toBeInstanceOf(Date);
-    expect((await pedir(esquemaResumen, "GET", "/jornadas/resumen", { cookie })).ultimas).toEqual([{ ...salida, incidencias: [] }]);
+    expect((await pedir(esquemaResumen, "GET", "/jornadas/resumen", { cookie })).ultimas).toEqual([
+      { ...salida, incidencias: [], ajustada: false },
+    ]);
   });
 
   it("cumplimiento del equipo (C4)", async () => {
@@ -190,6 +194,25 @@ describe("RNF-22: las respuestas reales cumplen los esquemas que usa la app", ()
       tipo: "gps_impreciso",
       minutos: null,
       detalle: "entrada 500 m, salida 500 m, máximo 100 m",
+    });
+  });
+
+  it("ajuste de una jornada y su historial (C4)", async () => {
+    const propio = await crearEquipo(su);
+    const [cookie, admin] = [await crearSesion(su, propio.empleado), await crearSesion(su, propio.admin)];
+    const id = await crearJornada(su, await crearParqueDe(su, propio), el(14, "08:40"), el(14, "17:00"), {
+      de: propio,
+      programada: [el(14, "08:00"), el(14, "17:00")],
+    });
+    const leer = async () => (await pedir(esquemaCumplimiento, "GET", "/equipo/jornadas", { cookie: admin })).jornadas[0];
+    expect(await leer()).toMatchObject({ id, ajustada: false });
+    const cuerpo = { version: (await leer())?.version, entradaEn: el(14, "08:00"), motivo: "Olvidó marcar" };
+    await pedir(z.object({ id: z.uuid() }), "POST", `/equipo/jornadas/${id}/ajuste`, { cookie: admin, cuerpo });
+    expect(await leer()).toMatchObject({ id, ajustada: true, incidencias: [] });
+    const historial = await pedir(esquemaAjustes, "GET", `/jornadas/${id}/ajustes`, { cookie });
+    expect(historial).toMatchObject({
+      parque: "Parque Central",
+      ajustes: [{ motivo: "Olvidó marcar", anterior: { incidencias: [{ tipo: "llegada_tarde", minutos: 40 }] } }],
     });
   });
 

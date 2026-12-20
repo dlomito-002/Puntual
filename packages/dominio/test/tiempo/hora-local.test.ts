@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { instanteDesdeLocal, rangoValido } from "../../src/tiempo/hora-local.js";
+import { instanteDesdeLocal, localDesdeInstante, rangoValido } from "../../src/tiempo/hora-local.js";
 
 const f = (iso: string): Date => new Date(iso);
 
@@ -31,6 +31,18 @@ describe("RN-33: la hora que se escribe es la de la empresa", () => {
       expect(instanteDesdeLocal(texto, "America/Guatemala")).toBeNull();
     },
   );
+});
+
+describe("RN-33: un instante, como lo escribe un campo de fecha y hora", () => {
+  it.each([
+    ["en invierno", "2026-12-15T00:00:00Z", "America/Guatemala", "2026-12-14T18:00"],
+    ["sin segundos ni milisegundos", "2026-12-15T00:00:59.999Z", "America/Guatemala", "2026-12-14T18:00"],
+    ["al este de UTC", "2026-12-13T16:30:00Z", "Asia/Tokyo", "2026-12-14T01:30"],
+    ["con desfase de minutos", "2026-12-14T06:30:00Z", "Asia/Kolkata", "2026-12-14T12:00"],
+    ["en horario de verano", "2026-07-01T10:00:00Z", "Europe/Madrid", "2026-07-01T12:00"],
+  ])("%s", (_caso, instante, zona, esperado) => {
+    expect(localDesdeInstante(f(instante), zona)).toBe(esperado);
+  });
 });
 
 describe("B3: rango de una solicitud de horas extras", () => {

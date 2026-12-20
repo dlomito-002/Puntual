@@ -121,7 +121,7 @@ Catálogo de cargos por empresa: `nombre` (único en la empresa, 1–120 caracte
 
 ## AjusteJornada (historial inmutable)
 
-`jornada_id`, `empleado_id`, `ajustado_por`, `motivo` (obligatorio), `entrada_en_anterior`, `salida_en_anterior`, `entrada_en_nueva`, `salida_en_nueva` y `creado_en`. **Solo se insertan filas**; no se pueden modificar ni borrar.
+`jornada_id`, `empleado_id`, `ajustado_por`, `motivo` (obligatorio), `entrada_en_anterior`, `salida_en_anterior`, `entrada_en_nueva`, `salida_en_nueva`, el horario que tenía la jornada y `creado_en`. **Solo se insertan filas**; no se pueden modificar ni borrar.
 
 ## SolicitudHorasExtras
 

@@ -32,7 +32,7 @@ Cada regla debe tener al menos una prueba automática en el nuevo sistema que in
   - **Entrada:** solo en parques activos del alcance del empleado.
   - **Salida:** se permite aunque el parque se haya desactivado después de entrar.
   - El instante de entrada y salida lo fija el servidor, no el dispositivo.
-- **RN-18:** al cerrar una jornada, o al ajustarla, el sistema genera automáticamente las incidencias que correspondan. Se calculan igual cierre o no la salida con coordenadas.
+- **RN-18:** al cerrar una jornada, o al ajustarla, el sistema genera automáticamente las incidencias que correspondan. Se calculan igual cierre o no la salida con coordenadas. Tras un ajuste solo cuentan las de las horas corregidas; las anteriores se conservan en el historial del ajuste.
 
 | Incidencia | Condición |
 |---|---|
@@ -43,10 +43,12 @@ Cada regla debe tener al menos una prueba automática en el nuevo sistema que in
 
 - **RN-19:** el horario del día se busca por el **día local de la entrada**, en la zona horaria de la empresa. Los turnos nocturnos terminan al día siguiente. La jornada **guarda el horario vigente al entrar**: cambiarlo después no altera las jornadas ya marcadas.
 - **RN-20:** el **ajuste** de una jornada:
-  - lo hace un admin del subárbol;
+  - lo hace un admin del subárbol, que también puede ajustar la suya;
   - exige un motivo;
   - guarda los valores anteriores y nuevos en un historial **inmutable**;
-  - **no** vuelve a validar la geocerca, porque corrige tiempos y no marcajes.
+  - **no** vuelve a validar la geocerca, porque corrige tiempos y no marcajes: el parque distinto y el GPS impreciso se quedan como estaban;
+  - no admite horas futuras, ni horas que se crucen con otra jornada de la misma persona, ni volver a abrir una jornada cerrada;
+  - si lleva la entrada a otro día local, usa el horario vigente de ese día; en el día en que se marcó la entrada vale siempre el guardado entonces (RN-19).
 - **RN-21:** las operaciones internas especiales (el ajuste y la sincronización del CECO principal) se habilitan con marcas que **el cliente no puede fijar ni adivinar**.
 
 ## Solicitudes de horas extras

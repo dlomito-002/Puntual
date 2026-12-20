@@ -22,6 +22,7 @@ import { MiHorario } from "./horarios/MiHorario.js";
 import { HorasExtras } from "./horas-extras/HorasExtras.js";
 import { Solicitar } from "./horas-extras/Solicitar.js";
 import { Inicio } from "./inicio/Inicio.js";
+import { Historial } from "./jornadas/Historial.js";
 import { Marcar } from "./jornadas/Marcar.js";
 import { RUTAS } from "./rutas.js";
 import { useAvisos } from "./useAvisos.js";
@@ -82,6 +83,7 @@ function SegunEstado() {
             <Route path={RUTAS.marcar} element={<Marcar />} />
             <Route path={RUTAS.horasExtras} element={<HorasExtras />} />
             <Route path={RUTAS.solicitarHoras} element={<Solicitar />} />
+            <Route path={RUTAS.ajustes} element={<Historial />} />
             <Route path={RUTAS.miHorario} element={<MiHorario />} />
             {estado.data.rol === "admin" && (
               <>

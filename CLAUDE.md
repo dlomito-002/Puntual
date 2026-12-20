@@ -111,7 +111,18 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - Los minutos de tarde o de salida temprana se cuentan desde la hora programada, sin descontar la tolerancia, y se truncan.
 - `jornada_cumplimiento` es una vista con `security_invoker`: aplica el RLS de quien consulta (RNF-05). Las vistas nuevas, igual. Incluye los minutos extra (RN-31): solo los trabajados, nunca desde antes de entrar.
 - `GET /equipo/jornadas` pagina por cursor: `siguiente` lleva la posición (entrada e id), no depende de que la jornada siga siendo visible. `revisar=true` deja las que tienen incidencias o marcajes fuera del parque.
-- No hay tema de avisos propio: una incidencia solo nace con un cambio de su jornada, que ya avisa.
+- No hay tema de avisos propio: una incidencia o un ajuste solo nacen con un cambio de su jornada, que ya avisa.
+
+### Ajustes de jornadas (5c)
+- Solo se ajusta con `app_jornada_ajustar` (`POST /equipo/jornadas/:id/ajuste`). Una hora que no se envía se queda como está, con sus segundos.
+- Cada ajuste es una versión de la jornada: `jornada.ajuste_id` es el vigente (NULL: las horas marcadas) e `incidencia.ajuste_id` dice de qué versión es cada una. **Al leer incidencias, filtra por la versión vigente** (`i.ajuste_id IS NOT DISTINCT FROM j.ajuste_id`) o usa `jornada_cumplimiento`.
+- `ajuste_jornada` es de solo inserción, y cada fila apunta a la que reemplaza (`anterior_id`).
+- Si la entrada vuelve al día en que se marcó, se recupera el horario guardado entonces (`*_programada_anterior` del primer ajuste). En otro día se usa el vigente.
+- Un ajuste corrige tiempos, no marcajes: las incidencias de parque y de GPS se copian de la versión anterior; las de horario se recalculan.
+- `version` viaja de ida y vuelta: si la jornada se cerró o se ajustó mientras tanto, responde `JORNADA_CAMBIADA`.
+- El cruce con otra jornada se comprueba solo aquí, nunca con una restricción: un marcaje no se puede bloquear por un ajuste.
+- Orden de bloqueo: las filas de `perfil` por `id` y después la jornada. El permiso se comprueba antes y después de bloquear (`jornada_exigir_ajuste`).
+- El historial (`GET /jornadas/:id/ajustes`) lo ve también la propia persona, con el nombre de quien ajustó.
 
 ### Avisos en tiempo real (4b)
 - Un trigger (`<tabla>_90_avisar`) hace `pg_notify('carrousel_cambios', …)` con el tema, la persona y la empresa; la API lo escucha por una conexión propia (`EscuchaCambios`) y avisa por `GET /avisos` (SSE). No hay Redis ni cola.
@@ -160,7 +171,8 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - Lo que se marca se fija al tocar el botón y viaja con el intento: los datos de la pantalla pueden cambiar mientras el GPS busca. Si la persona sale de la pantalla antes de enviar, no se marca. Si se corta la red al enviar, la app comprueba si llegó antes de ofrecer otro marcaje.
 - **Pantallas del admin (3e, `presentacion/admin`):** cuelgan de `/equipo` y solo se registran para el rol admin. El menú no pasa de cinco secciones, que es lo que cabe en un móvil: lo nuevo del admin va en `Equipo.tsx`. Las bandejas usan `useResolver`. Lo que cierra una pantalla al responder va en `mutate(datos, { onSuccess })`, no en las opciones de `useMutation`: esas se ejecutan aunque la persona ya esté en otra solicitud. Lo que borra algo usa `BotonConfirmar`.
 - El croquis se dibuja en la app: un mapa con calles enviaría la ubicación a un tercero.
-- Las horas y fechas se muestran, y se escriben, en la zona de la empresa, no en la del teléfono. Lo que da un campo `datetime-local` se convierte con `instanteDesdeLocal`.
+- Los filtros que deban seguir puestos al volver de otra pantalla van en la dirección (`useSearchParams`, con `replace`).
+- Las horas y fechas se muestran, y se escriben, en la zona de la empresa, no en la del teléfono. Para pedirlas, `CampoFechaHora`; lo que da se convierte con `instanteDesdeLocal`, y lo que muestra con `localDesdeInstante`.
 - `ConDatos` espera a varias consultas y ofrece reintentar las que fallen.
 - Pruebas: `simularApi` y `abrir` en `apps/web/test/apoyo.tsx`; se busca por rol y etiqueta, como lo haría una persona.
 

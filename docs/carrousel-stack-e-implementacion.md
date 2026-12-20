@@ -17,6 +17,7 @@
 > - Horas trabajadas (B1): la semana empieza en lunes, un turno que cruza la medianoche se reparte entre los dos días y la jornada en curso no suma hasta cerrarla.
 > - Mapa de marcaje (B2): croquis propio con la geocerca y la posición a escala, sin calles, para no enviar la ubicación a un proveedor externo.
 > - Jornada abierta de una persona desactivada: la cierra un admin con un ajuste y su motivo (Fase 5).
+> - Ajustes (5c): tras corregir una jornada solo se muestran las incidencias de las horas nuevas; las anteriores quedan en el historial. Un admin puede ajustar la suya, con motivo y a su nombre.
 > - Horas extras (B3): se pueden solicitar antes de hacerlas. Si una jornada respalda la solicitud, el lugar es el de esa jornada (2026-12-18).
 > - Admin principal: nadie revisa sus propias horas extras (RN-28), así que conviene que cada empresa tenga dos admins en la raíz. La app avisa a quien no tiene quien se las revise (2026-12-18).
 > - No hay sistema anterior: no se migran datos (se descarta la sección 5.15).

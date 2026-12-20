@@ -5,6 +5,7 @@ import { Titulo } from "../componentes/Titulo.js";
 import { useMiPerfil } from "../cuenta/useMiPerfil.js";
 import { useAhora, useResumen } from "../jornadas/consultas.js";
 import { dia, duracion, hora, minutosEntre, tramo } from "../formato.js";
+import { EnlaceAjustes } from "../jornadas/EnlaceAjustes.js";
 import { Senales } from "../jornadas/Senales.js";
 import { HorarioDeHoy } from "../horarios/HorarioDeHoy.js";
 import { SinRevisor } from "../horas-extras/SinRevisor.js";
@@ -94,6 +95,7 @@ function FilaJornada({ jornada, zona }: { jornada: Resumen["ultimas"][number]; z
         <strong>{parque.nombre}</strong>
         <span>{tramo(entradaEn, salidaEn, zona)}</span>
         <Senales jornada={jornada} />
+        <EnlaceAjustes jornada={jornada} zona={zona} />
       </div>
       {salidaEn && <span>{duracion(minutosEntre(entradaEn, salidaEn))}</span>}
     </li>

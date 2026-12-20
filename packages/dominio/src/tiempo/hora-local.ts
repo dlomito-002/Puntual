@@ -1,4 +1,4 @@
-import { instanteEnZona } from "./zona.js";
+import { desfase, instanteEnZona } from "./zona.js";
 
 /** Lo que da un campo de fecha y hora del navegador. */
 const FECHA_Y_HORA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/;
@@ -16,6 +16,12 @@ export function instanteDesdeLocal(texto: string, zona: string): Date | null {
     return null;
   }
   return instanteEnZona(local.getTime(), zona);
+}
+
+/** RN-33: lo contrario, para rellenar ese campo: «2026-12-14T18:00», sin los segundos. */
+export function localDesdeInstante(instante: Date, zona: string): string {
+  const local = new Date(instante.getTime() + desfase(instante.getTime(), zona));
+  return local.toISOString().slice(0, "AAAA-MM-DDTHH:MM".length);
 }
 
 /** B3: el fin es posterior al inicio y no hay más de 24 horas. El servidor lo vuelve a comprobar. */
