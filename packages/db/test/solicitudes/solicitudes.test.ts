@@ -175,6 +175,38 @@ describe("Solicitudes de horas extras (B3, B5, C1, RN-22 a RN-30)", () => {
       await expect(crear({ parque: pqSur, centro: sur, jornada: propia })).resolves.toBeTruthy();
     });
 
+    describe("Centros para imputar las horas de una jornada (B4, RN-23)", () => {
+      const centrosDe = (jornadaId: string, quien: string | null = emp) =>
+        comoUsuario(app, quien, async (c) =>
+          (await c.query<{ id: string }>("SELECT id, codigo, nombre FROM app_jornada_centros($1)", [jornadaId])).rows.map(({ id }) => id),
+        );
+
+      it("son los habilitados en su lugar, primero el principal", async () => {
+        const { norte1, extra, sur } = e.a.centros;
+        const enNorte = await jornada();
+        await su.query("UPDATE centro_costo SET nombre = 'AAA' WHERE id = $1", [extra]);
+        expect(await centrosDe(enNorte)).toEqual([norte1, extra]);
+        await su.query("UPDATE parque_centro SET activo = false WHERE parque_id = $1 AND centro_costo_id = $2", [e.a.parques.pqNorte1, extra]);
+        expect(await centrosDe(enNorte)).toEqual([norte1]);
+        // La trasladaron después de trabajar allí: puede solicitarlas, así que tiene que poder elegir el centro.
+        const lejos = await jornada({ parque_id: e.a.parques.pqSur, entrada_en: "2026-12-13T12:00:00Z", salida_en: "2026-12-13T20:00:00Z" });
+        expect(await centrosDe(lejos)).toEqual([sur]);
+      });
+
+      it("RP-01: solo de una jornada propia, ni siquiera el admin que puede verla", async () => {
+        const ajena = await jornada();
+        for (const quien of [e.a.perfiles.adminNorte, e.a.perfiles.empSur, e.b.adminB, null]) {
+          expect(await centrosDe(ajena, quien)).toEqual([]);
+        }
+      });
+
+      it("RP-02: una persona de baja no los ve", async () => {
+        const propia = await jornada();
+        await su.query("UPDATE perfil SET activo = false WHERE id = $1", [emp]);
+        expect(await centrosDe(propia)).toEqual([]);
+      });
+    });
+
     it("B3: rechaza un rango vacío, al revés o de más de 24 horas", async () => {
       for (const fin of [a("18:00"), a("17:00"), "2026-12-15T18:00:00.001Z"]) {
         await expect(crear({ fin })).rejects.toMatchObject(viola("solicitud_rango"));

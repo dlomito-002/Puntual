@@ -99,7 +99,10 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - El trigger solo vuelve a validar lo que cambia: deshabilitar el centro, ajustar la jornada o dar de baja al revisor no afecta a lo ya guardado (RN-26, RN-29).
 - Hay un tope de solicitudes por persona (en memoria), solo contra abusos: no es una regla de negocio.
 - Orden de bloqueo: la fila de `perfil` de quien actúa (`jornada_bloquear_persona`) y después la solicitud.
-- Una jornada solo respalda una solicitud de su mismo lugar (RN-25, 4c). La web todavía no permite ligarlas: llega con las horas extra detectadas (Fase 6).
+- Una jornada solo respalda una solicitud de su mismo lugar (RN-25, 4c).
+- **Detectadas (6a):** qué jornadas se proponen y con qué rango lo decide `detectarHorasExtra`, en `packages/dominio` (RN-32); la API solo le pasa las jornadas y las solicitudes vivas. `GET /jornadas/detectadas` son las de la propia persona.
+- Los centros para imputarlas salen de `GET /jornadas/:id/centros` (`app_jornada_centros`), no del parque: pudieron trasladar a la persona y el parque ya no estar en su alcance.
+- Se solicitan en `/horas-extras/solicitar?jornada=…`. El formulario se queda con la jornada y la zona con las que se abrió, y usa `instanteEscrito`: una hora que coincide con un marcaje es el marcaje, con sus segundos. Si no, «08:00» empezaría antes que una entrada de las 08:00:20 y el servidor la rechazaría.
 - `GET /yo` dice en `tieneRevisor` si hay otro admin que pueda revisar las horas extras de la persona (RN-28).
 - Los nombres del lugar y del centro se leen con `app_solicitudes_lugar(ids)`, que calcula el alcance una vez para toda la lista.
 - La bandeja (`GET /solicitudes/pendientes`) no incluye las del propio admin (RN-28): las revisa otro admin que lo tenga en su subárbol.

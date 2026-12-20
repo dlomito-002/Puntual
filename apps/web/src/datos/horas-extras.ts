@@ -1,9 +1,11 @@
 import {
   type CentroHabilitado,
   esquemaCentrosHabilitados,
+  esquemaHorasDetectadas,
   esquemaSolicitudes,
   esquemaSolicitudesPendientes,
   esquemaSolicitudHoras,
+  type HorasDetectadas,
   type SolicitudHoras,
   type SolicitudPendiente,
 } from "@carrousel/esquemas";
@@ -15,6 +17,8 @@ const hecho = z.unknown();
 
 export interface DatosSolicitudHoras {
   parqueId: string;
+  /** RN-25: la jornada ya trabajada que las respalda. */
+  jornadaId?: string;
   centroCostoId: string;
   inicio: Date;
   fin: Date;
@@ -25,6 +29,13 @@ export const consultarSolicitudes = (): Promise<SolicitudHoras[]> => pedir(esque
 
 export const consultarCentrosHabilitados = (parqueId: string): Promise<CentroHabilitado[]> =>
   pedir(esquemaCentrosHabilitados, "GET", `/parques/${parqueId}/centros`);
+
+/** RN-23: los del lugar de una jornada propia, aunque ya no esté en su alcance. */
+export const consultarCentrosDeJornada = (jornadaId: string): Promise<CentroHabilitado[]> =>
+  pedir(esquemaCentrosHabilitados, "GET", `/jornadas/${jornadaId}/centros`);
+
+export const consultarDetectadas = (): Promise<HorasDetectadas[]> =>
+  pedir(esquemaHorasDetectadas, "GET", "/jornadas/detectadas");
 
 export const solicitarHoras = (datos: DatosSolicitudHoras): Promise<SolicitudHoras> =>
   pedir(esquemaSolicitudHoras, "POST", "/solicitudes", datos);

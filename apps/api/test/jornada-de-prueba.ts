@@ -21,6 +21,7 @@ export interface OpcionesJornada {
   programada?: [string, string] | null;
   precision?: number;
   dentro?: boolean;
+  salidaDentro?: boolean;
 }
 
 /** Jornada ya cerrada, o abierta si no hay salida. El trigger genera sus incidencias. */
@@ -29,7 +30,7 @@ export async function crearJornada(
   parque: string,
   entrada: string,
   salida: string | null,
-  { de, persona = de.empleado, programada = null, precision = 5, dentro = true }: OpcionesJornada & { de: Equipo },
+  { de, persona = de.empleado, programada = null, precision = 5, dentro = true, salidaDentro = true }: OpcionesJornada & { de: Equipo },
 ): Promise<string> {
   const { rows } = await su.query<{ id: string }>(
     `INSERT INTO jornada (empresa_id, empleado_id, parque_id, entrada_en, entrada_lat, entrada_lon,
@@ -39,9 +40,9 @@ export async function crearJornada(
                           salida_en, salida_lat, salida_lon, salida_precision_metros, salida_dentro_geocerca)
      SELECT $1, $2, $3, $4, $5, $6, $7, $8, $5, $6, 100, $9, $10, t, t, $11, s.lat, s.lon, s.precision, s.dentro
        FROM (SELECT CASE WHEN $9::timestamptz IS NULL THEN NULL ELSE 10 END AS t) tolerancia
-       LEFT JOIN (SELECT $5::numeric AS lat, $6::numeric AS lon, 5 AS precision, true AS dentro) s ON $11::timestamptz IS NOT NULL
+       LEFT JOIN (SELECT $5::numeric AS lat, $6::numeric AS lon, 5 AS precision, $12::boolean AS dentro) s ON $11::timestamptz IS NOT NULL
      RETURNING id`,
-    [de.empresa, persona, parque, entrada, CENTRO.lat, CENTRO.lon, precision, dentro, programada?.[0], programada?.[1], salida],
+    [de.empresa, persona, parque, entrada, CENTRO.lat, CENTRO.lon, precision, dentro, programada?.[0], programada?.[1], salida, salidaDentro],
   );
   return rows[0]?.id as string;
 }

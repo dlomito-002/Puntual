@@ -52,6 +52,8 @@ import { AjustesController } from "./jornadas/ajustes.controller.js";
 import { AjustesRepositorio } from "./jornadas/ajustes.repositorio.js";
 import { CumplimientoController } from "./jornadas/cumplimiento.controller.js";
 import { CumplimientoRepositorio } from "./jornadas/cumplimiento.repositorio.js";
+import { DetectadasController } from "./jornadas/detectadas.controller.js";
+import { DetectadasRepositorio } from "./jornadas/detectadas.repositorio.js";
 import { JornadasController } from "./jornadas/jornadas.controller.js";
 import { JornadasRepositorio } from "./jornadas/jornadas.repositorio.js";
 import { EquipoController } from "./equipo/equipo.controller.js";
@@ -98,6 +100,7 @@ export class AppModule implements OnApplicationShutdown {
         JornadasController,
         AjustesController,
         CumplimientoController,
+        DetectadasController,
         AltasController,
         SolicitudesController,
         EquipoController,
@@ -131,6 +134,7 @@ export class AppModule implements OnApplicationShutdown {
         JornadasRepositorio,
         AjustesRepositorio,
         CumplimientoRepositorio,
+        DetectadasRepositorio,
         { provide: LIMITADOR_SOLICITUDES, useValue: new LimitadorIntentos(SOLICITUDES_POR_VENTANA) },
         SolicitudesRepositorio,
         HorariosRepositorio,
