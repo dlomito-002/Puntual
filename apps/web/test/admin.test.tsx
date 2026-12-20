@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { abrir, estado, exito, fallo, PERFIL, simularApi } from "./apoyo.js";
+import { abrir, estado, exito, fallo, PERFIL, sesionDe, simularApi } from "./apoyo.js";
 
 const id = (n: number) => `5b0a7f3e-6f0d-4c57-9d39-0d5f3c1f1b${String(n).padStart(2, "0")}`;
 const RAIZ = { id: id(1), codigo: "CC-1", nombre: "Dirección", padreId: null };
@@ -19,8 +19,7 @@ const INVITACION = {
 
 const admin = (respuestas: object = {}) =>
   simularApi({
-    "GET /auth/estado": exito({ estado: "activo", rol: "admin" }),
-    "GET /yo": exito({ ...PERFIL, rol: "admin" }),
+    ...sesionDe("admin"),
     "GET /altas": exito([ANA, LUIS]),
     "GET /invitaciones": exito([INVITACION]),
     "GET /centros": exito([RAIZ, NORTE]),
@@ -40,6 +39,24 @@ describe("D: el menú depende del rol", () => {
     abrir(ruta);
     expect(await titulo("Inicio")).toBeInTheDocument();
     expect(api.enviado(peticion)).toEqual([]);
+  });
+
+  it("un admin no ve la configuración de la empresa ni escribiendo la dirección", async () => {
+    const api = admin();
+    const persona = abrir("/equipo/empresa");
+    expect(await titulo("Inicio")).toBeInTheDocument();
+    expect(api.enviado("GET /empresa")).toEqual([]);
+    await persona.click(screen.getByRole("link", { name: /Equipo/ }));
+    expect(await titulo("Equipo")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Configuración de la empresa" })).not.toBeInTheDocument();
+  });
+
+  it("un super admin tiene las mismas pantallas que un admin", async () => {
+    admin(sesionDe("superadmin"));
+    const persona = abrir();
+    await persona.click(await screen.findByRole("link", { name: /Equipo/ }));
+    await persona.click(await screen.findByRole("link", { name: /Altas/ }));
+    expect(await boton("Aprobar a Ana López")).toBeInTheDocument();
   });
 });
 
@@ -192,6 +209,28 @@ describe("C3: invitar", () => {
     expect(await screen.findByText(/Administrador en Norte/)).toHaveTextContent("Caduca el dom, 20 dic a las 09:00");
     expect(screen.getByLabelText("Correo")).toHaveValue("");
     expect(api.enviado("POST /invitaciones")).toEqual([DATOS]);
+  });
+
+  it("un admin no puede ofrecer el rol de super administrador", async () => {
+    admin();
+    abrir("/equipo/invitaciones");
+    const roles = await screen.findAllByRole("radio");
+    expect(roles.map((rol) => rol.closest("label")?.textContent?.trim())).toEqual(["Empleado", "Administrador"]);
+  });
+
+  it("un super admin invita a otro, y la pantalla dice lo que podrá hacer", async () => {
+    const suya = { ...INVITACION, rol: "superadmin" };
+    const api = admin({ ...sesionDe("superadmin"), "GET /invitaciones": exito([suya]), "POST /invitaciones": exito({}) });
+    const persona = abrir("/equipo/invitaciones");
+    await rellenar(persona);
+    expect(screen.queryByText(/Gestionará toda la empresa/)).not.toBeInTheDocument();
+    await persona.click(screen.getByRole("radio", { name: "Super administrador" }));
+    expect(screen.getByText(/Gestionará toda la empresa/)).toBeInTheDocument();
+    expect(screen.queryByText(/Gestionará el centro que elijas/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Super administrador en Norte/)).toBeInTheDocument();
+    await persona.click(await boton("Enviar invitación"));
+    await screen.findByText(/Invitación enviada/);
+    expect(api.enviado("POST /invitaciones")).toEqual([{ ...DATOS, rol: "superadmin" }]);
   });
 
   it("si el correo no sale, lo dice y conserva los datos", async () => {

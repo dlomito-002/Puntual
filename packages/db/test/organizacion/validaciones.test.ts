@@ -87,8 +87,8 @@ describe("Doc 02: validaciones de las entidades de organización", () => {
   });
 
   describe("Perfil", () => {
-    it("rechaza un rol distinto de empleado o admin", async () => {
-      await expect(crearPerfil(c, empresa, centro, { rol: "superadmin" })).rejects.toMatchObject(violaCheck);
+    it("rechaza un rol distinto de empleado, admin o superadmin", async () => {
+      await expect(crearPerfil(c, empresa, centro, { rol: "dueño" })).rejects.toMatchObject(violaCheck);
     });
 
     it.each([["vacío", "  "], ["de más de 160 caracteres", "n".repeat(161)]])(

@@ -1,4 +1,4 @@
-import type { Rol } from "@carrousel/esquemas";
+import { esAdmin, type Rol } from "@carrousel/esquemas";
 import { NavLink, Outlet } from "react-router";
 import { PendientesDelEquipo } from "./admin/Equipo.js";
 import { Icono, type NombreIcono } from "./componentes/Icono.js";
@@ -39,7 +39,7 @@ export function Armazon({ rol }: { rol: Rol }) {
         </button>
       </header>
       <nav className="menu" aria-label="Secciones">
-        {SECCIONES.filter(({ soloAdmin }) => !soloAdmin || rol === "admin").map(({ ruta, texto, icono }) => (
+        {SECCIONES.filter(({ soloAdmin }) => !soloAdmin || esAdmin(rol)).map(({ ruta, texto, icono }) => (
           <NavLink key={ruta} to={ruta} end={ruta === RUTAS.inicio}>
             <Icono nombre={icono} />
             <span>{texto}</span> {ruta === RUTAS.equipo && <PendientesDelEquipo />}

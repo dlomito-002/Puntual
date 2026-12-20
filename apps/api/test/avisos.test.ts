@@ -7,7 +7,7 @@ import type pg from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Avisos, CONEXIONES_POR_PERSONA } from "../src/avisos/avisos.js";
 import { BASE_DATOS, type BaseDatos } from "../src/base-datos/base-datos.js";
-import { conectarSuperusuario, crearEquipo, crearSesion, type Equipo, levantarApp } from "./apoyo.js";
+import { conectarSuperusuario, crearEquipo, crearSesion, type Equipo, hacerSuperadmin, levantarApp } from "./apoyo.js";
 
 const ESPERA = { timeout: 5000, interval: 20 };
 const aviso = (tema: string, propio: boolean) => ({ tema, propio });
@@ -134,6 +134,7 @@ describe("Avisos en tiempo real (RNF-14, RP-05)", () => {
 
   it("C7: un cambio en la configuración le llega a toda la empresa, y a nadie más", async () => {
     const ajeno = await crearEquipo(su);
+    await Promise.all([equipo.admin, ajeno.admin].map((id) => hacerSuperadmin(su, id)));
     const [suyo, delAdmin, deOtraEmpresa] = [
       await abrirComo(equipo.empleado),
       await abrirComo(equipo.admin),

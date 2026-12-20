@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ROLES } from "./roles.js";
 
 /**
  * Respuestas de la API que usa la app (RNF-22). La app las valida al recibirlas
@@ -6,7 +7,7 @@ import { z } from "zod";
  * Son tolerantes a campos nuevos: una app instalada puede ir por detrás de la API.
  */
 const instante = z.iso.datetime().transform((texto) => new Date(texto));
-const rol = z.enum(["empleado", "admin"]);
+const rol = z.enum(ROLES);
 
 /** A5: adónde enviar a la persona al abrir la app. */
 export const esquemaEstado = z.discriminatedUnion("estado", [
@@ -240,4 +241,3 @@ export type InvitacionPendiente = z.infer<typeof esquemaInvitaciones>[number];
 export type Centro = z.infer<typeof esquemaCentros>[number];
 export type ConfiguracionEmpresa = z.infer<typeof esquemaEmpresa>;
 export type Puesto = z.infer<typeof esquemaPuestos>[number];
-export type Rol = z.infer<typeof rol>;

@@ -12,7 +12,7 @@ export interface ConfiguracionEmpresa {
 
 /** Reglas de la base de datos que se explican a la persona. */
 const ERROR_POR_REGLA: Partial<Record<string, () => ErrorApi>> = {
-  empresa_solo_admin: () => new ErrorApi(403, "SIN_PERMISO"),
+  empresa_solo_superadmin: () => new ErrorApi(403, "SIN_PERMISO"),
   empresa_zona_horaria_valida: () => new ErrorApi(400, "ZONA_INVALIDA"),
 };
 
@@ -37,17 +37,17 @@ async function leer(c: Consultor): Promise<ConfiguracionEmpresa> {
 export class EmpresaRepositorio {
   constructor(@Inject(BASE_DATOS) private readonly db: BaseDatos) {}
 
-  consultar(adminId: string): Promise<ConfiguracionEmpresa> {
-    return this.db.enTransaccion(adminId, leer);
+  consultar(superadminId: string): Promise<ConfiguracionEmpresa> {
+    return this.db.enTransaccion(superadminId, leer);
   }
 
-  async configurar(adminId: string, { zonaHoraria, precisionGpsMaxima }: CambiosEmpresa): Promise<ConfiguracionEmpresa> {
+  async configurar(superadminId: string, { zonaHoraria, precisionGpsMaxima }: CambiosEmpresa): Promise<ConfiguracionEmpresa> {
     // Postgres comprueba la suya, pero la API y la app calculan con Intl: tienen que admitirla los dos.
     if (zonaHoraria !== undefined && !esZonaHoraria(zonaHoraria)) {
       throw new ErrorApi(400, "ZONA_INVALIDA");
     }
     return this.db
-      .enTransaccion(adminId, async (c) => {
+      .enTransaccion(superadminId, async (c) => {
         await c.query("SELECT app_empresa_configurar($1, $2)", [zonaHoraria ?? null, precisionGpsMaxima ?? null]);
         return leer(c);
       })

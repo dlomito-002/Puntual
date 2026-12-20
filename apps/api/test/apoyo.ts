@@ -76,6 +76,11 @@ export async function crearEquipo(su: pg.Client): Promise<Equipo> {
   return { empresa, raiz, rama, admin: await persona(raiz, "admin"), empleado: await persona(rama, "empleado") };
 }
 
+/** Fase 5e: gestiona toda su empresa y es el único que la configura. */
+export async function hacerSuperadmin(su: pg.Client, personaId: string): Promise<void> {
+  await su.query("UPDATE perfil SET rol = 'superadmin' WHERE id = $1", [personaId]);
+}
+
 export interface DatosSesion {
   empresaId: string | null;
   rol: string | null;

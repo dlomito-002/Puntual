@@ -1,6 +1,5 @@
+import type { Rol } from "@carrousel/esquemas";
 import type { CodigoError } from "../comun/error-api.js";
-
-export type Rol = "empleado" | "admin";
 
 export type EstadoAcceso = "sin_sesion" | "sin_perfil" | "perfil_inactivo" | "empresa_inactiva" | "activo";
 

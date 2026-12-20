@@ -1,7 +1,7 @@
+import type { Rol } from "@carrousel/esquemas";
 import { Inject, Injectable } from "@nestjs/common";
 import { BASE_DATOS, type BaseDatos } from "../base-datos/base-datos.js";
 import { ErrorApi } from "../comun/error-api.js";
-import type { Rol } from "../autenticacion/decidir-acceso.js";
 
 export interface MiPerfil {
   id: string;

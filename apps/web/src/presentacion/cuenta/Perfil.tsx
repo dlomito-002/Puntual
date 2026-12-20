@@ -9,6 +9,7 @@ import { CampoContrasenaNueva } from "../componentes/CampoContrasenaNueva.js";
 import { Cargando, FalloDeCarga } from "../componentes/Cargando.js";
 import { Formulario } from "../componentes/Formulario.js";
 import { Titulo } from "../componentes/Titulo.js";
+import { NOMBRE_ROL } from "../roles.js";
 import { useTema } from "../tema.js";
 import { useMiPerfil } from "./useMiPerfil.js";
 
@@ -41,7 +42,7 @@ function Datos() {
       <dt>Empresa</dt>
       <dd>{empresa.nombre}</dd>
       <dt>Rol</dt>
-      <dd>{rol === "admin" ? "Administrador" : "Empleado"}</dd>
+      <dd>{NOMBRE_ROL[rol]}</dd>
     </dl>
   );
 }

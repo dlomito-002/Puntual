@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { leerTema } from "../src/datos/tema.js";
-import { abrir, CONTRASENA, estado, exito, fallo, PERFIL, simularApi } from "./apoyo.js";
+import { abrir, CONTRASENA, estado, exito, fallo, PERFIL, sesionDe, simularApi } from "./apoyo.js";
 
 const tema = () => document.documentElement.dataset["tema"];
 
@@ -11,6 +11,15 @@ describe("A6: perfil", () => {
     abrir("/perfil");
     expect(await screen.findByText("ana@ejemplo.test")).toBeInTheDocument();
     expect(screen.getByText("Empleado")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["admin", "Administrador"],
+    ["superadmin", "Super administrador"],
+  ] as const)("el rol %s se lee «%s»", async (rol, nombre) => {
+    simularApi(sesionDe(rol));
+    abrir("/perfil");
+    expect(await screen.findByText(nombre)).toBeInTheDocument();
   });
 
   it("cambia la contraseña y vacía el formulario", async () => {

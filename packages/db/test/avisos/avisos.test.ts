@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { comoUsuario, comoUsuarioConfirmando, conectar, conectarComoApp, crearCuenta, insertar } from "../apoyo.js";
+import { comoUsuario, comoUsuarioConfirmando, conectar, conectarComoApp, crearCuenta, crearPerfil, insertar } from "../apoyo.js";
 import { crearEscenario, type Escenario, ordenar } from "../seguridad/escenario.js";
 
 describe("Avisos de cambios (RNF-14, RP-05)", () => {
@@ -83,7 +83,8 @@ describe("Avisos de cambios (RNF-14, RP-05)", () => {
   });
 
   it("C7: avisa de un cambio en la configuración de la empresa, y no de guardar lo mismo", async () => {
-    const configurar = () => ejecutar(e.a.perfiles.adminNorte, "SELECT app_empresa_configurar($1, $2)", ["America/Bogota", 50]);
+    const superadmin = (await crearPerfil(su, e.a.empresa, e.a.centros.sur, { rol: "superadmin" })).id;
+    const configurar = () => ejecutar(superadmin, "SELECT app_empresa_configurar($1, $2)", ["America/Bogota", 50]);
     await configurar();
     expect(await avisos()).toEqual([{ tema: "empresa", persona: null, empresa: e.a.empresa }]);
     await configurar();

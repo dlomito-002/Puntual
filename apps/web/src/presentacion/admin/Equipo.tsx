@@ -1,3 +1,4 @@
+import type { Rol } from "@carrousel/esquemas";
 import { Link } from "react-router";
 import { Insignia } from "../componentes/Insignia.js";
 import { Titulo } from "../componentes/Titulo.js";
@@ -5,7 +6,7 @@ import { RUTAS } from "../rutas.js";
 import { usePendientes } from "./consultas.js";
 
 /** Lo que gestiona el admin. Va en su propia pantalla: en la barra del móvil no cabe todo. */
-export function Equipo() {
+export function Equipo({ rol }: { rol: Rol }) {
   const { altas, aprobaciones } = usePendientes();
   const secciones = [
     { ruta: RUTAS.aprobaciones, texto: "Aprobar horas extras", pendientes: aprobaciones },
@@ -13,7 +14,7 @@ export function Equipo() {
     { ruta: RUTAS.cumplimiento, texto: "Cumplimiento", pendientes: 0 },
     { ruta: RUTAS.horarios, texto: "Horarios", pendientes: 0 },
     { ruta: RUTAS.invitaciones, texto: "Invitar", pendientes: 0 },
-    { ruta: RUTAS.empresa, texto: "Configuración de la empresa", pendientes: 0 },
+    ...(rol === "superadmin" ? [{ ruta: RUTAS.empresa, texto: "Configuración de la empresa", pendientes: 0 }] : []),
   ];
   return (
     <>

@@ -36,5 +36,5 @@ El personal de campo trabaja en parques o lugares físicos repartidos, lejos de 
 ## Fuera de alcance (por ahora)
 
 - Cálculo de nómina o del valor monetario de las horas extras.
-- Roles distintos de `empleado` y `admin`.
+- Roles distintos de `empleado`, `admin` y `superadmin`.
 - Seguimiento continuo de la ubicación. Solo se registra la posición en el momento de marcar.

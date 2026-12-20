@@ -107,7 +107,7 @@ Incluye todo lo de la sección B, más lo siguiente. El alcance siempre es su su
 - **Rechazar:** con un motivo obligatorio.
 
 ### C3. Invitar usuario
-- Correo, nombre, rol (`empleado` o `admin`) y centro de costo de su subárbol. El selector se construye con el árbol dinámico de centros.
+- Correo, nombre, rol (`empleado` o `admin`; `superadmin` solo si invita otro) y centro de costo de su subárbol. El selector se construye con el árbol dinámico de centros.
 - El servidor crea la cuenta, envía el correo de invitación y asigna el rol y el alcance.
 - CA:
   - se rechaza si el admin está inactivo, si su empresa está inactiva o si el centro elegido está fuera de su subárbol;
@@ -128,6 +128,7 @@ Incluye todo lo de la sección B, más lo siguiente. El alcance siempre es su su
 - Para cada parque: ver los CECO habilitados y **añadir**, **activar** o **desactivar** los adicionales. El principal no se toca desde aquí.
 
 ### C7. Configuración de la empresa
+Solo la ve y la cambia un `superadmin`.
 - **Zona horaria:** una zona IANA, validada por el servidor.
 - **Umbral de precisión GPS:** de 10 a 1000 m.
 

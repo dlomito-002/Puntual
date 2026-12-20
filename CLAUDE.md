@@ -31,6 +31,7 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - **Marcas internas (RN-21):** `pg_trigger_depth() > 1`, es decir, que la escritura venga de otro trigger. El cliente no puede fijarla.
 - **Alcance:**
   - Un admin ve su subárbol.
+  - Un super admin ve toda su empresa (5e).
   - Un empleado ve los parques donde su CECO está habilitado (como principal o como adicional activo) y nada más de su subárbol.
 
 ### Frontera de confianza y autenticación
@@ -72,8 +73,15 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - **Confirmar el correo (2f):** el registro envía un enlace (24 horas, un solo uso, como mucho 5 por cuenta y día) y `POST /auth/correo/enlace` envía otro.
   - `POST /auth/correo/confirmar` exige la sesión de la misma cuenta, nunca solo el token: si no, quien registra un correo ajeno se lo haría validar a su dueño al pulsar. La pantalla web debe conservar el token mientras la persona inicia sesión, mostrar el correo de la cuenta y confirmar con un clic, no sola al abrirse.
   - Cuenta como prueba de posesión del correo, igual que la recuperación, una invitación aceptada o Google como autoridad.
-- **Rutas de admin:** `@AdminActual()` da el usuario o responde 403. La base de datos lo comprueba igualmente.
+- **Rutas de admin:** `@AdminActual()` da el usuario (admin o super admin) o responde 403. La base de datos lo comprueba igualmente.
 - **Orden de bloqueo:** las funciones que tocan una cuenta y lo que cuelga de ella bloquean primero la fila de `cuenta`.
+
+### Super admin (5e)
+- «Es un admin» se pregunta siempre con `rol_es_admin(rol)` en la base de datos y `esAdmin(rol)` (`packages/esquemas`) en la API y la web. Nunca con `rol = 'admin'`: dejaría fuera al super admin.
+- Su alcance es `rol_alcance(rol, ruta)`, que para él es la ruta vacía. **Esa ruta contiene también los centros de otras empresas**: toda comparación de rutas filtra además por `empresa_id`.
+- Lo que solo hace él (configurar la empresa, invitar a otro) lleva `app_es_superadmin()` o `admin_puede_invitar`, y `@SuperadminActual()` en la API. `GET /invitaciones` no enseña a un admin las de super admin.
+- Una invitación de super admin vale mientras quien la envió lo siga siendo.
+- Nadie cambia roles desde la app. El primer super admin de una empresa se da de alta por SQL, hasta la fase del dueño de la plataforma.
 
 ### Jornadas (3a)
 - `jornada` solo se escribe con `app_jornada_entrar` y `app_jornada_salir`. El cliente envía la posición y, al entrar, el parque; la persona, la hora (`clock_timestamp()` tras el bloqueo) y la geocerca (`dentro_de_geocerca`, distancia esférica) los pone la base de datos.
@@ -124,7 +132,7 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - El historial (`GET /jornadas/:id/ajustes`) lo ve también la propia persona, con el nombre de quien ajustó.
 
 ### Configuración de la empresa (5d)
-- Solo se cambia con `app_empresa_configurar` (`PATCH /empresa`), y puede cualquier admin de la empresa, sea cual sea su subárbol (doc 03). Lo que no se envía se queda como está.
+- Solo se cambia con `app_empresa_configurar` (`PATCH /empresa`), y solo puede un super admin. Lo que no se envía se queda como está.
 - **La zona horaria la tienen que admitir Postgres y `Intl`**: la API y la web calculan con `Intl`, y con una zona que no conozca fallan todas las fechas. `esZonaHoraria` comprueba la segunda; la restricción de la tabla, la primera.
 - Cambiarla no altera lo ya marcado (RN-19), pero sí las horas que se ven y los totales (RN-33). Por eso el tema `empresa` de los avisos le llega a toda la empresa, con `persona` a NULL.
 - Un formulario que muestra un instante ya guardado para corregirlo fija la zona al abrirse (`AjustarJornada`): si cambiara a mitad, lo escrito pasaría a ser otra hora. Lo que se escribe desde cero (`Solicitar`) se lee en la zona vigente, que es como se verá después.
@@ -174,7 +182,7 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - **Tiempo real (4b):** nada de `refetchInterval`. `useAvisos` escucha el canal mientras hay sesión y la app está a la vista, e invalida las consultas de cada tema. En las pruebas, el canal es `canalAbierto()` (`apps/web/test/canal-simulado.ts`).
 - **Marcar (B2):** `useMarcar` pide la posición al tocar el botón, nunca antes, y sin usar una guardada. El aviso de «fuera» es orientativo (`distanciaMetros`, la misma fórmula que el servidor) y nunca impide marcar. La salida no depende de la lista de parques (RN-17).
 - Lo que se marca se fija al tocar el botón y viaja con el intento: los datos de la pantalla pueden cambiar mientras el GPS busca. Si la persona sale de la pantalla antes de enviar, no se marca. Si se corta la red al enviar, la app comprueba si llegó antes de ofrecer otro marcaje.
-- **Pantallas del admin (3e, `presentacion/admin`):** cuelgan de `/equipo` y solo se registran para el rol admin. El menú no pasa de cinco secciones, que es lo que cabe en un móvil: lo nuevo del admin va en `Equipo.tsx`. Las bandejas usan `useResolver`. Lo que cierra una pantalla al responder va en `mutate(datos, { onSuccess })`, no en las opciones de `useMutation`: esas se ejecutan aunque la persona ya esté en otra solicitud. Lo que borra algo usa `BotonConfirmar`.
+- **Pantallas del admin (3e, `presentacion/admin`):** cuelgan de `/equipo` y solo se registran para quien es admin (la de configurar la empresa, solo para el super admin). El menú no pasa de cinco secciones, que es lo que cabe en un móvil: lo nuevo del admin va en `Equipo.tsx`. Las bandejas usan `useResolver`. Lo que cierra una pantalla al responder va en `mutate(datos, { onSuccess })`, no en las opciones de `useMutation`: esas se ejecutan aunque la persona ya esté en otra solicitud. Lo que borra algo usa `BotonConfirmar`.
 - El croquis se dibuja en la app: un mapa con calles enviaría la ubicación a un tercero.
 - Los filtros que deban seguir puestos al volver de otra pantalla van en la dirección (`useSearchParams`, con `replace`).
 - Las horas y fechas se muestran, y se escriben, en la zona de la empresa, no en la del teléfono. Para pedirlas, `CampoFechaHora`; lo que da se convierte con `instanteDesdeLocal`, y lo que muestra con `localDesdeInstante`.

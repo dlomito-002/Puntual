@@ -1,3 +1,4 @@
+import { esAdmin } from "@carrousel/esquemas";
 import { createParamDecorator, type ExecutionContext, SetMetadata } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import { ErrorApi } from "../comun/error-api.js";
@@ -43,14 +44,23 @@ export const CuentaActual = createParamDecorator((_dato: unknown, contexto: Exec
   return cuentaId;
 });
 
-/** Como UsuarioActual, pero 403 si no es admin. La base de datos lo comprueba igualmente. */
-export const AdminActual = createParamDecorator((_dato: unknown, contexto: ExecutionContext): UsuarioAutenticado => {
+function exigir(contexto: ExecutionContext, puede: (usuario: UsuarioAutenticado) => boolean): UsuarioAutenticado {
   const usuario = usuarioDe(contexto);
-  if (usuario.rol !== "admin") {
+  if (!puede(usuario)) {
     throw new ErrorApi(403, "SIN_PERMISO");
   }
   return usuario;
-});
+}
+
+/** Como UsuarioActual, pero 403 si no es admin o super admin. La base de datos lo comprueba igualmente. */
+export const AdminActual = createParamDecorator((_dato: unknown, contexto: ExecutionContext) =>
+  exigir(contexto, ({ rol }) => esAdmin(rol)),
+);
+
+/** Para lo que solo hace el super admin (doc 03). La base de datos lo comprueba igualmente. */
+export const SuperadminActual = createParamDecorator((_dato: unknown, contexto: ExecutionContext) =>
+  exigir(contexto, ({ rol }) => rol === "superadmin"),
+);
 
 /** Hash de la sesión validada por el guard. Falla cerrado si no existe. */
 export const HashSesionActual = createParamDecorator((_dato: unknown, contexto: ExecutionContext): Buffer => {

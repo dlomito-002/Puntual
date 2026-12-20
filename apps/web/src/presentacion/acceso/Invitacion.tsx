@@ -8,6 +8,7 @@ import { Cargando, FalloDeCarga } from "../componentes/Cargando.js";
 import { Formulario } from "../componentes/Formulario.js";
 import { PaginaSimple } from "../componentes/PaginaSimple.js";
 import { useFijarEstado } from "../consultas.js";
+import { NOMBRE_ROL } from "../roles.js";
 import { RUTAS } from "../rutas.js";
 import { useTokenDelEnlace } from "../useTokenDelEnlace.js";
 
@@ -57,7 +58,7 @@ function Aceptar({ token }: { token: string }) {
   return (
     <>
       <p>
-        {nombre}, <strong>{empresa}</strong> te invitó como {rol === "admin" ? "administrador" : "empleado"}. Entrarás con{" "}
+        {nombre}, <strong>{empresa}</strong> te invitó como {NOMBRE_ROL[rol].toLowerCase()}. Entrarás con{" "}
         <strong>{email}</strong>.
       </p>
       <Formulario
