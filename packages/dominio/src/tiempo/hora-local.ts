@@ -24,6 +24,14 @@ export function localDesdeInstante(instante: Date, zona: string): string {
   return local.toISOString().slice(0, "AAAA-MM-DDTHH:MM".length);
 }
 
+/**
+ * Como `instanteDesdeLocal`, pero si coincide con una de esas marcas devuelve la
+ * marca: el campo no tiene segundos, y lo escrito empezaría antes que ella.
+ */
+export function instanteEscrito(texto: string, zona: string, marcas: readonly Date[]): Date | null {
+  return marcas.find((marca) => localDesdeInstante(marca, zona) === texto) ?? instanteDesdeLocal(texto, zona);
+}
+
 /** B3: el fin es posterior al inicio y no hay más de 24 horas. El servidor lo vuelve a comprobar. */
 export function rangoValido(inicio: Date, fin: Date): boolean {
   const duracion = fin.getTime() - inicio.getTime();

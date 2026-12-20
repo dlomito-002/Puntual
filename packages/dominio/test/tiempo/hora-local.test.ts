@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { instanteDesdeLocal, localDesdeInstante, rangoValido } from "../../src/tiempo/hora-local.js";
+import { instanteDesdeLocal, instanteEscrito, localDesdeInstante, rangoValido } from "../../src/tiempo/hora-local.js";
 
 const f = (iso: string): Date => new Date(iso);
 
@@ -55,5 +55,20 @@ describe("B3: rango de una solicitud de horas extras", () => {
     ["al revés", "2026-12-14T17:00:00Z", false],
   ])("%s", (_caso, fin, valido) => {
     expect(rangoValido(inicio, f(fin))).toBe(valido);
+  });
+});
+
+describe("B4: una hora escrita que coincide con un marcaje", () => {
+  const ZONA = "America/Guatemala";
+  const marca = new Date("2026-12-14T14:00:42.500Z");
+
+  it("es el marcaje, con sus segundos", () => {
+    expect(instanteEscrito("2026-12-14T08:00", ZONA, [new Date("2026-12-14T15:00:00Z"), marca])).toEqual(marca);
+  });
+
+  it("si no coincide con ninguno, es la hora escrita", () => {
+    expect(instanteEscrito("2026-12-14T08:01", ZONA, [marca])).toEqual(new Date("2026-12-14T14:01:00Z"));
+    expect(instanteEscrito("2026-12-14T08:00", ZONA, [])).toEqual(new Date("2026-12-14T14:00:00Z"));
+    expect(instanteEscrito("", ZONA, [marca])).toBeNull();
   });
 });

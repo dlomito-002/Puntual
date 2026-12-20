@@ -21,6 +21,7 @@
 > - Roles (5e): cada admin está limitado a su subárbol y un **super admin** controla toda su empresa. Al migrar, los admins activos de un centro raíz pasan a ser super admins. El dueño de la plataforma, que crea y supervisa empresas, queda para una fase propia (2026-12-19).
 > - Configuración de la empresa (C7): solo la cambia un super admin. Un cambio de zona horaria vale desde la próxima entrada: lo ya marcado conserva su horario (2026-12-19).
 > - Horas extras (B3): se pueden solicitar antes de hacerlas. Si una jornada respalda la solicitud, el lugar es el de esa jornada (2026-12-18).
+> - Horas extra detectadas (B4): una solicitud hecha por adelantado cubre las horas de la jornada aunque no esté ligada a ella; solo se propone lo que falte por pedir, si son 15 minutos seguidos o más (2026-12-19).
 > - Super admin único: nadie revisa sus propias horas extras (RN-28), así que conviene que cada empresa tenga dos super admins. La app avisa a quien no tiene quien se las revise (2026-12-18).
 > - No hay sistema anterior: no se migran datos (se descarta la sección 5.15).
 > - Imagen de Postgres: `imresamu/postgis` (multi-arquitectura).

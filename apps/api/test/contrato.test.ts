@@ -11,6 +11,7 @@ import {
   esquemaEstado,
   esquemaGoogleDisponible,
   esquemaHorario,
+  esquemaHorasDetectadas,
   esquemaInvitaciones,
   esquemaInvitacionRecibida,
   esquemaMiAlta,
@@ -262,6 +263,18 @@ describe("RNF-22: las respuestas reales cumplen los esquemas que usa la app", ()
       { id: sinJornada.id, estado: "pendiente", comentario: null },
       { id: conJornada.id, estado: "aprobada", comentario: "Gracias" },
     ]);
+  });
+
+  it("horas extra detectadas (B4)", async () => {
+    const propio = await crearEquipo(su);
+    const cookie = await crearSesion(su, propio.empleado);
+    const hace = (minutos: number) => new Date(Date.now() - minutos * 60_000).toISOString();
+    const [entrada, programada, salida] = [hace(600), hace(120), hace(60)];
+    const id = await crearJornada(su, await crearParqueDe(su, propio), entrada, salida, { de: propio, programada: [entrada, programada] });
+    expect(await pedir(esquemaHorasDetectadas, "GET", "/jornadas/detectadas", { cookie })).toMatchObject([
+      { id, parque: { nombre: "Parque Central" }, entradaEn: new Date(entrada), inicio: new Date(programada), fin: new Date(salida) },
+    ]);
+    expect(await pedir(esquemaCentrosHabilitados, "GET", `/jornadas/${id}/centros`, { cookie })).toMatchObject([{ id: propio.rama }]);
   });
 
   it("equipo y horarios (B6, C4 y C5)", async () => {

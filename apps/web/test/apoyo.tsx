@@ -39,6 +39,7 @@ export function simularApi(iniciales: Respuestas) {
   const respuestas: Respuestas = {
     "GET /auth/google/disponible": exito({ disponible: false }),
     "GET /jornadas/resumen": exito({ minutos: { hoy: 0, semana: 0, mes: 0 }, actual: null, ultimas: [] }),
+    "GET /jornadas/detectadas": exito([]),
     "GET /horario": exito([]),
     // El menú del admin cuenta lo que espera en cada bandeja.
     "GET /altas": exito([]),

@@ -84,7 +84,7 @@ Los estados `aprobada`, `rechazada` y `cancelada` son **finales**.
 ## Detección de horas extra
 
 - **RN-31:** los **minutos extra** de una jornada son el tiempo entre la salida programada del día y la salida real, truncado hacia abajo. Solo cuentan si la salida se marcó dentro de la geocerca y hay un horario para ese día.
-- **RN-32:** se proponen como "detectadas" las jornadas propias de los últimos **14 días** con **15 minutos extra o más** y sin solicitud viva. El rango propuesto termina en la salida real y empieza en la salida menos los minutos extra, sin ser nunca anterior a la entrada.
+- **RN-32:** se proponen como "detectadas" las jornadas propias de los últimos **14 días** con **15 minutos extra o más** y sin solicitud viva. El rango propuesto termina en la salida real y empieza en la salida menos los minutos extra, sin ser nunca anterior a la entrada. Lo que ya cubre otra solicitud viva, aunque no esté ligada a la jornada (pudo pedirse por adelantado), no se propone: si queda un tramo de 15 minutos o más sin pedir, se propone solo ese tramo (el más largo, si hay varios).
 
 ## Tiempo
 

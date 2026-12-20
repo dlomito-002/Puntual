@@ -132,6 +132,18 @@ export const esquemaResumen = z.object({
 /** B3: centros a los que se pueden imputar horas en un lugar, primero el principal. */
 export const esquemaCentrosHabilitados = z.array(z.object({ id: z.uuid(), codigo: z.string(), nombre: z.string() }));
 
+/** B4: jornadas propias con horas extra sin solicitar, y el rango que se propone (RN-32). */
+export const esquemaHorasDetectadas = z.array(
+  z.object({
+    id: z.uuid(),
+    parque: z.object({ id: z.uuid(), nombre: z.string() }),
+    entradaEn: instante,
+    salidaEn: instante,
+    inicio: instante,
+    fin: instante,
+  }),
+);
+
 const solicitudHoras = z.object({
   id: z.uuid(),
   inicio: instante,
@@ -232,6 +244,7 @@ export type HistorialAjustes = z.infer<typeof esquemaAjustes>;
 export type Ajuste = HistorialAjustes["ajustes"][number];
 export type Resumen = z.infer<typeof esquemaResumen>;
 export type CentroHabilitado = z.infer<typeof esquemaCentrosHabilitados>[number];
+export type HorasDetectadas = z.infer<typeof esquemaHorasDetectadas>[number];
 export type SolicitudHoras = z.infer<typeof esquemaSolicitudHoras>;
 export type SolicitudPendiente = z.infer<typeof esquemaSolicitudesPendientes>[number];
 export type Turno = z.infer<typeof esquemaHorario>[number];
