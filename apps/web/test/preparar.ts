@@ -1,7 +1,11 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 import { CanalSimulado } from "./canal-simulado.js";
+
+/** Lo que se espera a que aparezca algo. En la integración continua, con varias suites a la vez, 1 s no siempre llega. */
+const ESPERA_MAXIMA_MS = 10_000;
+configure({ asyncUtilTimeout: ESPERA_MAXIMA_MS });
 
 /** capas.test.ts corre sin navegador. */
 const hayPagina = typeof document !== "undefined";

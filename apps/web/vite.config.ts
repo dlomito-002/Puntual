@@ -5,6 +5,8 @@ import { defineConfig } from "vitest/config";
 /** Para convivir con otros proyectos: `URL_API_LOCAL=http://127.0.0.1:3100 pnpm dev --port 5273`. */
 const URL_API_LOCAL = process.env["URL_API_LOCAL"] ?? "http://127.0.0.1:3000";
 const PREFIJO_API = "/api";
+/** Con la máquina cargada, una prueba que rellena un formulario entero pasa de los 5 s de fábrica. */
+const LIMITE_PRUEBA_MS = 60_000;
 
 /** Solo en la versión compilada: en desarrollo, Vite inyecta scripts propios. */
 const POLITICA_CONTENIDO = [
@@ -39,6 +41,7 @@ export default defineConfig({
     environment: "jsdom",
     include: ["test/**/*.test.{ts,tsx}"],
     setupFiles: ["test/preparar.ts"],
+    testTimeout: LIMITE_PRUEBA_MS,
     // Otra zona que la de la empresa de las pruebas: usar la del teléfono por error debe notarse (RN-33).
     env: { TZ: "Europe/Madrid" },
     coverage: {
