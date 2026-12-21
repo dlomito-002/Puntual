@@ -30,7 +30,7 @@ const CABECERAS = {
 const TODO: Aviso = { tema: "todo", propio: true };
 
 const esquemaCambio = z.object({
-  tema: z.enum(["altas", "empresa", "horarios", "jornadas", "parques", "personas", "solicitudes"]),
+  tema: z.enum(["altas", "centros", "empresa", "horarios", "jornadas", "parques", "personas", "solicitudes"]),
   /** Null: no es de una persona, sino de toda la empresa. */
   persona: z.uuid().nullable(),
   empresa: z.uuid(),
@@ -44,6 +44,8 @@ function consultaDeLectores({ tema, persona, empresa, centro }: Cambio): [sql: s
   switch (tema) {
     case "altas":
       return ["SELECT id FROM app_lectores_de_alta($1, $2) AS id", [persona, empresa]];
+    // Un centro movido cambia el alcance de toda una rama: se avisa a toda la empresa.
+    case "centros":
     case "empresa":
       return ["SELECT id FROM app_lectores_de_empresa($1) AS id", [empresa]];
     case "parques":

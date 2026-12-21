@@ -42,6 +42,9 @@ function clavesDe({ tema, propio }: Aviso): readonly QueryKey[] {
       return propio
         ? [CLAVE_RESUMEN, CLAVE_DETECTADAS, CLAVE_CUMPLIMIENTO, CLAVE_AJUSTES]
         : [CLAVE_CUMPLIMIENTO, CLAVE_AJUSTES, CLAVE_PERSONAS];
+    case "centros":
+      // Mover un centro cambia lo que ve cada admin de esa rama, y su nombre sale en casi todas las pantallas.
+      return [TODAS];
     case "parques":
       // Un parque sale en casi todas las pantallas (marcar, solicitudes, jornadas del equipo, reportes) y cambia poco.
       return [TODAS];

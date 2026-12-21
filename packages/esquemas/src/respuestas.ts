@@ -269,7 +269,7 @@ export const esquemaEmpresa = z.object({ zonaHoraria: z.string(), precisionGpsMa
  * pudieron perderse avisos.
  */
 export const esquemaAviso = z.object({
-  tema: z.enum(["altas", "empresa", "horarios", "jornadas", "parques", "personas", "solicitudes", "todo"]),
+  tema: z.enum(["altas", "centros", "empresa", "horarios", "jornadas", "parques", "personas", "solicitudes", "todo"]),
   propio: z.boolean(),
 });
 

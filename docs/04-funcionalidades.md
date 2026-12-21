@@ -169,7 +169,7 @@ Conviene reconstruirlas también, aunque no forman parte de la app:
 
 | Herramienta | Qué hace |
 |---|---|
-| **Importador de centros de costo** | Convierte un CSV con la jerarquía de CECO en una carga **idempotente**: ejecutarlo dos veces no duplica nada. |
+| **Importador de centros de costo** | Convierte un CSV con la jerarquía de CECO en una carga **idempotente**: ejecutarlo dos veces no duplica nada. Lo ejecuta quien opera el servidor. Crea los centros nuevos, renombra y mueve los que ya existen y no borra ninguno. Antes de guardar, una simulación enseña los cambios. |
 | **Consola de pruebas** | Interfaz mínima, independiente de la app, para ejecutar consultas y acciones contra la API con distintas identidades. No guarda credenciales. |
 | **Verificador del entorno desplegado** | Comprobación previa de que el backend en producción tiene el esquema, los permisos y las funciones que se esperan. |
 | **Arnés de validación de reglas** | Batería de pruebas que ataca cada regla de negocio y cada permiso directamente contra el backend, sin pasar por la app. |

@@ -23,6 +23,7 @@ Control de asistencia con geocerca y aprobación de horas extras para personal d
 | `pnpm --filter @carrousel/api dev` | Levanta la API en modo desarrollo (ver `.env.example`) |
 | `pnpm --filter @carrousel/web dev` | Levanta la web en http://localhost:5173, con la API detrás de `/api` |
 | `pnpm build` | Compila la web en `apps/web/dist` |
+| `DATABASE_URL=… pnpm importar-centros --empresa … --archivo …` | Carga los centros de costo de un CSV (ver [Herramientas](#herramientas)) |
 
 Si los puertos 3000 o 5173 están ocupados, arranca la API con otro `PUERTO` y la web con `URL_API_LOCAL=http://127.0.0.1:3100 pnpm --filter @carrousel/web dev --port 5273`. Ajusta también `URL_APP` y `ORIGENES_PERMITIDOS`.
 
@@ -55,12 +56,31 @@ CREATE ROLE carrousel_api LOGIN PASSWORD '…' IN ROLE carrousel_app;
 
 En cada petición la API fija solo `app.usuario_id` (`set_config('app.usuario_id', $1, true)`); la empresa, el rol y el alcance se leen del perfil vigente en la base de datos.
 
+## Herramientas
+
+Comandos para quien opera el servidor (docs/04, E). No forman parte de la app.
+
+### Importar centros de costo
+
+```sh
+DATABASE_URL=postgres://<usuario de las migraciones>@servidor/carrousel \
+  pnpm importar-centros --empresa <código de la empresa> --archivo centros.csv [--aplicar]
+```
+
+- El CSV va en UTF-8 (con o sin BOM), separado por comas y con la cabecera `codigo,nombre,padre`, en cualquier orden. `padre` es el código del centro del que cuelga; vacío, es una raíz.
+- Es idempotente: crea los centros nuevos, renombra y mueve los que ya existen (por código, sin distinguir mayúsculas) y deja como están los que no vienen. No borra ninguno.
+- **Sin `--aplicar` solo simula**: ensaya la carga entera en la base de datos, enseña qué cambiaría y no guarda nada. Con `--aplicar` lo guarda todo en una sola transacción, o nada si algo falla.
+- Antes de tocar nada valida el árbol que quedaría, con los centros que no vienen: códigos repetidos, padres que no existen, ciclos y más de 32 niveles (RN-02).
+- `DATABASE_URL` es la del usuario de las migraciones: el RLS está forzado también para el dueño de las tablas, así que el usuario de la API no puede.
+- Las rutas relativas del archivo se leen desde la carpeta en la que se lanza el comando.
+
 ## Estructura
 
 ```
 apps/
   api/       API NestJS (Fastify): guard de sesión, envoltorio { ok, datos | error }
   web/       App React (Vite), instalable en el móvil
+  herramientas/  Comandos para operar el sistema: importador de centros de costo
 packages/
   esquemas/  Contrato entre la API y la web: respuestas (Zod) y códigos de error (RNF-22)
   dominio/   Reglas de negocio puras, sin I/O (RNF-19)
