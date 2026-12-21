@@ -60,6 +60,8 @@ import { EquipoController } from "./equipo/equipo.controller.js";
 import { HorariosController } from "./horarios/horarios.controller.js";
 import { HorariosRepositorio } from "./horarios/horarios.repositorio.js";
 import { ParquesController } from "./parques/parques.controller.js";
+import { ParquesEmpresaController } from "./parques/parques-empresa.controller.js";
+import { ParquesEmpresaRepositorio } from "./parques/parques-empresa.repositorio.js";
 import { PersonasController } from "./personas/personas.controller.js";
 import { PersonasRepositorio } from "./personas/personas.repositorio.js";
 import { PuestosController } from "./puestos/puestos.controller.js";
@@ -110,6 +112,7 @@ export class AppModule implements OnApplicationShutdown {
         ReporteController,
         EquipoController,
         HorariosController,
+        ParquesEmpresaController,
         PersonasController,
         EmpresaController,
         AvisosController,
@@ -145,6 +148,7 @@ export class AppModule implements OnApplicationShutdown {
         SolicitudesRepositorio,
         ReporteRepositorio,
         HorariosRepositorio,
+        ParquesEmpresaRepositorio,
         PersonasRepositorio,
         EmpresaRepositorio,
         Avisos,

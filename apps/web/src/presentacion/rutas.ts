@@ -20,6 +20,7 @@ export const RUTAS = {
   reporte: "/equipo/reporte",
   horarios: "/equipo/horarios",
   invitaciones: "/equipo/invitaciones",
+  parques: "/equipo/parques",
   personas: "/equipo/personas",
   empresa: "/equipo/empresa",
   perfil: "/perfil",

@@ -15,6 +15,7 @@ import { Empresa } from "./admin/Empresa.js";
 import { Equipo } from "./admin/Equipo.js";
 import { Horarios } from "./admin/Horarios.js";
 import { Invitaciones } from "./admin/Invitaciones.js";
+import { Parques } from "./admin/Parques.js";
 import { Personas } from "./admin/Personas.js";
 import { Reporte } from "./admin/Reporte.js";
 import { Armazon } from "./Armazon.js";
@@ -102,6 +103,7 @@ function SegunEstado() {
             )}
             {estado.data.rol === "superadmin" && (
               <>
+                <Route path={RUTAS.parques} element={<Parques />} />
                 <Route path={RUTAS.personas} element={<Personas />} />
                 <Route path={RUTAS.empresa} element={<Empresa />} />
               </>

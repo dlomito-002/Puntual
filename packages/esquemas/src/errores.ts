@@ -27,6 +27,8 @@ export const CODIGOS_ERROR = {
   DEMASIADAS_ENTRADAS: "Demasiadas entradas seguidas. Espera unos minutos e inténtalo de nuevo.",
   SIN_JORNADA_ABIERTA: "No tienes ninguna jornada abierta.",
   PARQUE_NO_PERMITIDO: "Ese parque no está disponible para marcar la entrada.",
+  PARQUE_CODIGO_REPETIDO: "Ya hay un parque con ese código en la empresa. Elige otro.",
+  CENTRO_PRINCIPAL: "El centro principal no se desactiva. Para cambiarlo, elige otro en los datos del parque.",
   JORNADA_CAMBIADA: "La jornada cambió mientras la ajustabas. Vuelve a la lista y revísala antes de repetir el ajuste.",
   JORNADA_SOLAPADA: "Esas horas se cruzan con otra jornada de la misma persona.",
   AJUSTE_SIN_CAMBIOS: "Cambia la entrada o la salida para ajustar la jornada.",

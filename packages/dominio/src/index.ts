@@ -25,6 +25,7 @@ export {
   totalesHorasExtra,
 } from "./reportes/horas-extras.js";
 export { type Coordenadas, desplazamientoMetros, distanciaMetros } from "./ubicacion/distancia.js";
+export { leerCoordenadas } from "./ubicacion/coordenadas.js";
 export { diaSemana, esNocturno } from "./horarios/horarios.js";
 export { instanteDesdeLocal, instanteEscrito, localDesdeInstante, rangoValido } from "./tiempo/hora-local.js";
 export { esZonaHoraria } from "./tiempo/zona.js";

@@ -14,7 +14,8 @@ Un `superadmin` puede todo lo que puede un `admin`, con toda su empresa como sub
 
 - cambia la configuración de la empresa;
 - cambia el rol o el centro de las demás personas, y las da de baja o las reactiva. Nunca lo suyo (RN-07);
-- invita a otro `superadmin`, y ve o anula esas invitaciones.
+- invita a otro `superadmin`, y ve o anula esas invitaciones;
+- crea y edita los parques (ubicación, geocerca, centro principal, activo) y decide qué centros de costo se habilitan en cada uno (C6).
 
 Sigue sin poder revisar sus propias horas extras (RN-28). Un admin cuyo subárbol incluye el centro de un superadmin gestiona sus horarios, jornadas y solicitudes como los de cualquier otra persona de ese centro.
 
@@ -41,7 +42,8 @@ Cada petición se evalúa con el **estado actual** de la persona, no con lo que 
 | **Centros de costo:** ver | ✅ los necesarios para operar | ✅ subárbol |
 | **Centros de costo:** designar jefe | ❌ | Sistema o administración |
 | **Parques:** ver | ✅ los de su alcance | ✅ subárbol |
-| **Parques:** habilitar o deshabilitar CECO adicionales | ❌ | ✅ subárbol (el principal solo cambia desde el parque) |
+| **Parques:** crear, editar, desactivar o reactivar | ❌ | Solo `superadmin` |
+| **Parques:** habilitar o deshabilitar CECO adicionales | ❌ | Solo `superadmin` (el principal solo cambia desde el parque) |
 | **Perfiles:** ver | Propio | ✅ subárbol |
 | **Perfiles:** cambiar rol o centro, dar de baja o reactivar | ❌ nunca | Solo `superadmin`, y nunca los suyos. Un `admin` solo asigna rol y centro al invitar o aprobar un alta |
 | **Perfiles:** cambiar de empresa | ❌ nunca | ❌ nunca (RN-10) |

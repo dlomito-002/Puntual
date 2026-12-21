@@ -17,6 +17,7 @@ export function Equipo({ rol }: { rol: Rol }) {
     { ruta: RUTAS.invitaciones, texto: "Invitar", pendientes: 0 },
     ...(rol === "superadmin"
       ? [
+          { ruta: RUTAS.parques, texto: "Parques", pendientes: 0 },
           { ruta: RUTAS.personas, texto: "Personas", pendientes: 0 },
           { ruta: RUTAS.empresa, texto: "Configuración de la empresa", pendientes: 0 },
         ]

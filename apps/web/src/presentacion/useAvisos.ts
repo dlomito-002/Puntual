@@ -42,6 +42,9 @@ function clavesDe({ tema, propio }: Aviso): readonly QueryKey[] {
       return propio
         ? [CLAVE_RESUMEN, CLAVE_DETECTADAS, CLAVE_CUMPLIMIENTO, CLAVE_AJUSTES]
         : [CLAVE_CUMPLIMIENTO, CLAVE_AJUSTES, CLAVE_PERSONAS];
+    case "parques":
+      // Un parque sale en casi todas las pantallas (marcar, solicitudes, jornadas del equipo, reportes) y cambia poco.
+      return [TODAS];
     case "personas":
       // La propia: le cambiaron el rol, el centro o el acceso, y la sesión ya no vale (RP-03).
       // Las del equipo: alguien entra o sale de él, y con esa persona, todo lo suyo.

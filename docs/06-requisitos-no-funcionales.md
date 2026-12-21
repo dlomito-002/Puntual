@@ -55,7 +55,7 @@ Correo y contraseña, OAuth de Google con un flujo seguro para apps móviles (PK
 
 ## Tiempo real
 
-**RNF-14:** los cambios en solicitudes, jornadas, altas y personas llegan a los clientes interesados sin recargar, en unos pocos segundos, y respetando los permisos de lectura (RP-05).
+**RNF-14:** los cambios en solicitudes, jornadas, altas, personas y parques llegan a los clientes interesados sin recargar, en unos pocos segundos, y respetando los permisos de lectura (RP-05).
 
 ## Tiempo y zonas horarias
 

@@ -80,7 +80,7 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 ### Super admin (5e)
 - «Es un admin» se pregunta siempre con `rol_es_admin(rol)` en la base de datos y `esAdmin(rol)` (`packages/esquemas`) en la API y la web. Nunca con `rol = 'admin'`: dejaría fuera al super admin.
 - Su alcance es `rol_alcance(rol, ruta)`, que para él es la ruta vacía. **Esa ruta contiene también los centros de otras empresas**: toda comparación de rutas filtra además por `empresa_id`.
-- Lo que solo hace él (configurar la empresa, invitar a otro) lleva `app_es_superadmin()` o `admin_puede_invitar`, y `@SuperadminActual()` en la API. `GET /invitaciones` no enseña a un admin las de super admin.
+- Lo que solo hace él (configurar la empresa, invitar a otro, cambiar a las personas, gestionar los parques) lleva `app_es_superadmin()` o `admin_puede_invitar`, y `@SuperadminActual()` en la API. `GET /invitaciones` no enseña a un admin las de super admin.
 - Una invitación de super admin vale mientras quien la envió lo siga siendo.
 - El primer super admin de una empresa se da de alta por SQL, hasta la fase del dueño de la plataforma.
 
@@ -91,6 +91,15 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - Orden de bloqueo: la fila de `cuenta` (solo al reactivar) y después las de `perfil` por `id`.
 - El tema `personas` de los avisos lleva además el `centro`. Si la trasladan salen dos, uno por centro, para que también se entere quien la gestionaba antes. La propia persona lo recibe aunque esté de baja: así la app la lleva a su pantalla.
 - Crear un perfil también avisa. En las pruebas de la API que escuchan avisos, los canales se abren con `abrirComo`, que espera a que lo anterior esté repartido.
+
+### Parques (6d)
+- Solo el super admin los crea y edita, y habilita sus centros de costo (C6): `app_parque_crear`, `app_parque_editar` y `app_parque_centro_cambiar` (`/empresa/parques`). Ningún admin, ni en su subárbol.
+- En `app_parque_editar`, lo que no se envía se queda como está y una dirección vacía borra la que había. Un parque no se borra: se desactiva (RN-17).
+- El principal se cambia desde el parque, y `parque_10_sincronizar_principal` desactiva el anterior sin borrarlo (RN-06). Desactivarlo desde C6 lo impide `parque_centro_principal_activo`.
+- Orden de bloqueo: la fila de `perfil` de quien gestiona (`admin_fijar_perfil`), el parque (FOR NO KEY UPDATE) y después sus centros. Quien marca la entrada bloquea el parque (FOR SHARE), así que espera a un cambio en curso y usa el resultado.
+- Una solicitud bloquea al revés: su centro y, por la clave foránea, el parque (FOR KEY SHARE). Por eso `app_parque_editar` solo escribe el principal si cambia (su sincronización bloquea los centros) y deja el código, que es clave única y toma FOR UPDATE, para el final.
+- El tema `parques` de los avisos sale una vez por cada centro habilitado, y también por el que deja de estarlo, con ese `centro`. Lo reciben quienes trabajan en él o lo gestionan (`app_lectores_de_centro`), que incluye a todos los que pueden leer el parque.
+- La ubicación se escribe, se pega como la copia un mapa (`leerCoordenadas`) o se toma del GPS al tocar el botón. Desde el parque se comprueba con el `Croquis`, nunca con un mapa de terceros. Tras cambiar el principal, la edición no se cierra, para poder volver a activar el anterior.
 
 ### Jornadas (3a)
 - `jornada` solo se escribe con `app_jornada_entrar` y `app_jornada_salir`. El cliente envía la posición y, al entrar, el parque; la persona, la hora (`clock_timestamp()` tras el bloqueo) y la geocerca (`dentro_de_geocerca`, distancia esférica) los pone la base de datos.

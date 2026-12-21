@@ -224,6 +224,33 @@ describe("Avisos en tiempo real (RNF-14, RP-05)", () => {
     expect(delAdmin.texto()).not.toContain(equipo.empleado);
   });
 
+  it("C6 / RP-05: un cambio en un parque lo saben quienes trabajan en sus centros y quienes los gestionan", async () => {
+    const ajeno = await crearEquipo(su);
+    const superadmin = await nuevaPersona("superadmin");
+    const enLaRaiz = await insertar(
+      `WITH c AS (INSERT INTO cuenta (email, nombre) VALUES ($1, 'Raíz') RETURNING id, email)
+       INSERT INTO perfil (id, empresa_id, centro_costo_id, rol, email, nombre_completo)
+       SELECT id, $2, $3, 'empleado', email, 'Raíz' FROM c RETURNING id`,
+      [`raiz-${randomUUID().slice(0, 8)}@ejemplo.test`, equipo.empresa, equipo.raiz],
+    );
+    const [deLaRama, deLaRaiz, delAdmin, deOtraEmpresa] = [
+      await abrirComo(equipo.empleado),
+      await abrirComo(enLaRaiz),
+      await abrirComo(equipo.admin),
+      await abrirComo(ajeno.admin),
+    ];
+    const cookie = await crearSesion(su, superadmin);
+    const pedir = (method: "PATCH" | "PUT", url: string, payload: object) => app.inject({ method, url, headers: { cookie }, payload });
+    expect((await pedir("PATCH", `/empresa/parques/${parque}`, { nombre: "Otro" })).statusCode).toBe(200);
+    await recibe(deLaRama, [aviso("parques", false)]);
+    await recibe(delAdmin, [aviso("parques", false)]);
+    // Al habilitar la raíz se entera su gente, que ya puede marcar allí.
+    expect((await pedir("PUT", `/empresa/parques/${parque}/centros/${equipo.raiz}`, { activo: true })).statusCode).toBe(200);
+    await recibe(deLaRaiz, [aviso("parques", false)]);
+    await recibe(delAdmin, [aviso("parques", false), aviso("parques", false)]);
+    expect([deLaRama, deOtraEmpresa].map((canal) => canal.avisos())).toEqual([[aviso("parques", false)], []]);
+  });
+
   it("A4 / C2: quien espera el alta, sin perfil, se entera al resolverla; y la bandeja, al llegar", async () => {
     const cuenta = await insertar(
       "INSERT INTO cuenta (email, nombre, email_verificado_en) VALUES ($1, 'Ana', now()) RETURNING id",

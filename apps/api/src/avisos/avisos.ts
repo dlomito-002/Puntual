@@ -30,11 +30,11 @@ const CABECERAS = {
 const TODO: Aviso = { tema: "todo", propio: true };
 
 const esquemaCambio = z.object({
-  tema: z.enum(["altas", "empresa", "horarios", "jornadas", "personas", "solicitudes"]),
+  tema: z.enum(["altas", "empresa", "horarios", "jornadas", "parques", "personas", "solicitudes"]),
   /** Null: no es de una persona, sino de toda la empresa. */
   persona: z.uuid().nullable(),
   empresa: z.uuid(),
-  /** Solo en «personas»: el centro en el que está, o del que la trasladaron. */
+  /** En «personas», el centro en el que está o del que la trasladaron; en «parques», el centro afectado. */
   centro: z.uuid().optional(),
 });
 type Cambio = z.infer<typeof esquemaCambio>;
@@ -46,6 +46,8 @@ function consultaDeLectores({ tema, persona, empresa, centro }: Cambio): [sql: s
       return ["SELECT id FROM app_lectores_de_alta($1, $2) AS id", [persona, empresa]];
     case "empresa":
       return ["SELECT id FROM app_lectores_de_empresa($1) AS id", [empresa]];
+    case "parques":
+      return ["SELECT id FROM app_lectores_de_centro($1) AS id", [centro]];
     case "personas":
       return ["SELECT id FROM app_lectores_de_perfil($1, $2) AS id", [persona, centro]];
     default:
