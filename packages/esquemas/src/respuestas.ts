@@ -69,6 +69,22 @@ export const esquemaParques = z.array(
   }),
 );
 
+/** C6: un parque con todos sus centros, también los desactivados. El principal va primero. */
+export const esquemaParqueEmpresa = z.object({
+  id: z.uuid(),
+  codigo: z.string(),
+  nombre: z.string(),
+  direccion: z.string().nullable(),
+  latitud: z.number(),
+  longitud: z.number(),
+  radioMetros: z.number(),
+  activo: z.boolean(),
+  centros: z.array(
+    z.object({ id: z.uuid(), codigo: z.string(), nombre: z.string(), principal: z.boolean(), activo: z.boolean() }),
+  ),
+});
+export const esquemaParquesEmpresa = z.array(esquemaParqueEmpresa);
+
 export const esquemaJornada = z.object({
   id: z.uuid(),
   parque: z.object({ id: z.uuid(), nombre: z.string() }),
@@ -253,7 +269,7 @@ export const esquemaEmpresa = z.object({ zonaHoraria: z.string(), precisionGpsMa
  * pudieron perderse avisos.
  */
 export const esquemaAviso = z.object({
-  tema: z.enum(["altas", "empresa", "horarios", "jornadas", "personas", "solicitudes", "todo"]),
+  tema: z.enum(["altas", "empresa", "horarios", "jornadas", "parques", "personas", "solicitudes", "todo"]),
   propio: z.boolean(),
 });
 
@@ -264,6 +280,8 @@ export type MiAlta = z.infer<typeof esquemaMiAlta>;
 export type InvitacionRecibida = z.infer<typeof esquemaInvitacionRecibida>;
 export type MiPerfil = z.infer<typeof esquemaMiPerfil>;
 export type Parque = z.infer<typeof esquemaParques>[number];
+export type ParqueDeLaEmpresa = z.infer<typeof esquemaParqueEmpresa>;
+export type CentroDelParque = ParqueDeLaEmpresa["centros"][number];
 export type Jornada = z.infer<typeof esquemaJornada>;
 export type Incidencia = z.infer<typeof esquemaIncidencia>;
 export type Cumplimiento = z.infer<typeof esquemaCumplimiento>;

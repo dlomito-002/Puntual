@@ -18,7 +18,9 @@ import {
   esquemaMiPerfil,
   esquemaJornada,
   esquemaMiSolicitud,
+  esquemaParqueEmpresa,
   esquemaParques,
+  esquemaParquesEmpresa,
   esquemaPersona,
   esquemaPersonas,
   esquemaPuestos,
@@ -317,6 +319,26 @@ describe("RNF-22: las respuestas reales cumplen los esquemas que usa la app", ()
     const cambiada = await pedir(esquemaPersona, "PATCH", `/personas/${propio.empleado}`, { cookie, cuerpo });
     expect(cambiada).toMatchObject({ rol: "admin", activo: false, jornadaAbierta: false });
     expect(await pedir(esquemaPersonas, "GET", "/personas", { cookie })).toContainEqual(cambiada);
+  });
+
+  it("parques de la empresa (C6)", async () => {
+    const propio = await crearEquipo(su);
+    await hacerSuperadmin(su, propio.admin);
+    const cookie = await crearSesion(su, propio.admin);
+    const cuerpo = {
+      codigo: `PQ-${randomUUID().slice(0, 8)}`,
+      nombre: "Norte",
+      latitud: 14.6,
+      longitud: -90.5,
+      radioMetros: 120,
+      centroCostoId: propio.rama,
+    };
+    const { id } = await pedir(esquemaParqueEmpresa, "POST", "/empresa/parques", { cookie, cuerpo });
+    await pedir(esquemaParqueEmpresa, "PATCH", `/empresa/parques/${id}`, { cookie, cuerpo: { direccion: "Zona 1" } });
+    const url = `/empresa/parques/${id}/centros/${propio.raiz}`;
+    const habilitado = await pedir(esquemaParqueEmpresa, "PUT", url, { cookie, cuerpo: { activo: true } });
+    expect(habilitado).toMatchObject({ direccion: "Zona 1", centros: [{ principal: true }, { principal: false, activo: true }] });
+    expect(await pedir(esquemaParquesEmpresa, "GET", "/empresa/parques", { cookie })).toEqual([habilitado]);
   });
 
   it("bandejas y selectores del admin (C2 y C3)", async () => {

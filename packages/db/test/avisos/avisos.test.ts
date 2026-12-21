@@ -111,6 +111,39 @@ describe("Avisos de cambios (RNF-14, RP-05)", () => {
     expect(trasladada).toEqual(expect.arrayContaining([aviso(norte1), aviso(sur)]));
   });
 
+  it("C6: avisa de cada parque nuevo o que cambia, una vez por cada centro afectado", async () => {
+    const { norte, norte1, sur, extra } = e.a.centros;
+    const { pqNorte1 } = e.a.parques;
+    const superadmin = (await crearPerfil(su, e.a.empresa, sur, { rol: "superadmin" })).id;
+    await avisos();
+    const aviso = (centro: string) => ({ tema: "parques", persona: null, empresa: e.a.empresa, centro });
+    const enOrden = (lista: unknown[]) => [...(lista as { centro: string }[])].sort((x, y) => x.centro.localeCompare(y.centro));
+    const editar = (nombre: string | null, centro: string | null) =>
+      ejecutar(superadmin, "SELECT app_parque_editar($1, NULL, $2, NULL, NULL, NULL, NULL, $3, NULL)", [pqNorte1, nombre, centro]);
+    const cambiarCentro = (activo: boolean) =>
+      ejecutar(superadmin, "SELECT app_parque_centro_cambiar($1, $2, $3)", [pqNorte1, extra, activo]);
+
+    await ejecutar(superadmin, "SELECT app_parque_crear('PQ-NUEVO', 'Nuevo', NULL, 14.6, -90.5, 100, $1) AS id", [norte]);
+    expect(await avisos()).toEqual([aviso(norte)]);
+    // A quien trabaja en sus centros habilitados y a quien los gestiona.
+    await editar("Otro nombre", null);
+    expect(enOrden(await avisos())).toEqual(enOrden([aviso(norte1), aviso(extra)]));
+    // También al centro principal de antes, que deja de estar habilitado.
+    await editar(null, sur);
+    expect(enOrden(await avisos())).toEqual(enOrden([aviso(norte1), aviso(sur), aviso(extra)]));
+    await cambiarCentro(false);
+    expect(await avisos()).toEqual([aviso(extra)]);
+    // Los centros desactivados ya no se enteran de lo que cambie después.
+    await editar("Nombre final", null);
+    expect(await avisos()).toEqual([aviso(sur)]);
+    await cambiarCentro(true);
+    expect(await avisos()).toEqual([aviso(extra)]);
+    // Guardar lo mismo no es un cambio.
+    await cambiarCentro(true);
+    await editar("Nombre final", sur);
+    expect(await avisos()).toEqual([]);
+  });
+
   it("RNF-14: lo que no se confirma no se avisa", async () => {
     await comoUsuario(app, e.a.perfiles.empNorte1, (c) =>
       c.query("SELECT app_jornada_entrar($1, 14.6349, -90.5069, 5)", [e.a.parques.pqNorte1]),
@@ -184,6 +217,37 @@ describe("Avisos de cambios (RNF-14, RP-05)", () => {
     expect(await del(norte1)).toEqual(ordenar([empNorte1, adminRaiz]));
     await su.query("UPDATE empresa SET activa = false WHERE id = $1", [e.a.empresa]);
     expect(await del(norte1)).toEqual([empNorte1]);
+  });
+
+  it("RP-05: de un parque se enteran quien trabaja en sus centros habilitados y quien los gestiona: todos los que lo leen", async () => {
+    const { adminRaiz, adminNorte, empNorte1, empExtra } = e.a.perfiles;
+    const { norte1, extra, sur } = e.a.centros;
+    const deCentro = (centro: string) => lectores("SELECT id FROM app_lectores_de_centro($1) AS id", [centro]);
+    const superadmin = (await crearPerfil(su, e.a.empresa, sur, { rol: "superadmin" })).id;
+    const deBaja = (await crearPerfil(su, e.a.empresa, extra, { activo: false })).id;
+    expect(await deCentro(extra)).toEqual(ordenar([empExtra, adminRaiz, superadmin]));
+    expect(await deCentro(norte1)).toEqual(ordenar([empNorte1, adminNorte, adminRaiz, superadmin]));
+
+    const todos = [...Object.values(e.a.perfiles), superadmin, deBaja, e.b.adminB];
+    for (const parque of Object.values(e.a.parques)) {
+      const { rows } = await su.query<{ id: string }>(
+        "SELECT centro_costo_id AS id FROM parque_centro WHERE parque_id = $1 AND activo",
+        [parque],
+      );
+      const avisados = new Set((await Promise.all(rows.map(({ id }) => deCentro(id)))).flat());
+      for (const persona of todos) {
+        const lee = await comoUsuario(app, persona, async (c) => {
+          const { rowCount } = await c.query("SELECT 1 FROM parque WHERE id = $1", [parque]);
+          return rowCount === 1;
+        });
+        expect(!lee || avisados.has(persona), `${persona} lee ${parque}`).toBe(true);
+      }
+    }
+
+    await su.query("UPDATE perfil SET activo = false WHERE id = $1", [adminRaiz]);
+    expect(await deCentro(extra)).toEqual(ordenar([empExtra, superadmin]));
+    await su.query("UPDATE empresa SET activa = false WHERE id = $1", [e.a.empresa]);
+    expect(await deCentro(extra)).toEqual([]);
   });
 
   it("RP-05: los lectores de una empresa son justo quienes pueden leerla según RLS", async () => {

@@ -124,8 +124,15 @@ Incluye todo lo de la sección B, más lo siguiente. El alcance siempre es su su
 ### C5. Horarios del equipo
 - Crear, editar y borrar el horario semanal por persona y día, con tolerancias de 0 a 240 minutos.
 
-### C6. Centros de costo por lugar
+### C6. Parques y centros de costo por lugar
+Solo la ve y la usa un `superadmin`.
+- Lista de todos los parques de la empresa, con los desactivados aparte.
+- **Crear o editar un parque:** código (único en la empresa), nombre, dirección opcional, ubicación y radio de la geocerca, y centro principal. La ubicación se escribe, se pega tal como la copia un mapa o se toma de la posición del dispositivo. Desde el propio parque, un croquis dibujado en la app (sin mapas de terceros) muestra la geocerca y la posición del dispositivo.
+  - Mover o agrandar el parque no afecta a quien ya está dentro: la salida vale también con la geocerca de cuando entró (RN-14).
+  - Al cambiar el centro principal, el anterior deja de estar habilitado sin borrarse (RN-06).
+- **Desactivar:** deja de ofrecerse para entrar; quien esté dentro sale igual (RN-17). Un parque no se borra.
 - Para cada parque: ver los CECO habilitados y **añadir**, **activar** o **desactivar** los adicionales. El principal no se toca desde aquí.
+- La gente de un centro habilitado puede marcar en el parque e imputarle horas extras. Se entera al momento de que lo puede hacer o de que ya no.
 
 ### C7. Configuración de la empresa
 Solo la ve y la cambia un `superadmin`.

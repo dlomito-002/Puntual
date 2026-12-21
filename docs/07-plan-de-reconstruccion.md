@@ -50,7 +50,8 @@ Orden sugerido para reconstruir Carrousel desde cero en un stack nuevo. Cada fas
 ### Fase 6 — Horas extra detectadas y reportes
 - Ligar solicitudes con jornadas, minutos extra y tarjetas de horas extra detectadas.
 - Reportes con totales y CSV.
-- Reglas: RN-25, RN-26, RN-31, RN-32, RNF-05.
+- Gestión de personas (6c) y de parques con sus centros de costo (6d), solo para el super admin.
+- Reglas: RN-06 a RN-08, RN-25, RN-26, RN-31, RN-32, RNF-05.
 
 ### Fase 7 — Herramientas y cierre
 - Importador de CECO, consola de pruebas y verificador del entorno desplegado.

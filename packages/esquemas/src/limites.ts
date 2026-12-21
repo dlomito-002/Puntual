@@ -17,3 +17,11 @@ export const PRECISION_GPS_MAXIMA = 1000;
 export const CONTRASENA_MINIMA = 10;
 /** Máximo: acota el coste de argon2 frente a cuerpos enormes. */
 export const CONTRASENA_MAXIMA = 128;
+/** Geocerca de un parque, en metros (doc 02). */
+export const RADIO_MINIMO_M = 1;
+export const RADIO_MAXIMO_M = 10_000;
+export const RADIO_POR_DEFECTO_M = 100;
+/** Textos de un parque (C6). La base de datos solo exige que no estén en blanco. */
+export const CODIGO_PARQUE_MAXIMO = 40;
+export const NOMBRE_PARQUE_MAXIMO = 120;
+export const DIRECCION_PARQUE_MAXIMA = 200;

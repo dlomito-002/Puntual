@@ -8,11 +8,14 @@ const MITAD = 100;
 const MARGEN = 1.2;
 const RADIO_MINIMO = 3;
 
+/** Lo que hace falta para dibujar: también vale un parque a medio escribir (C6). */
+export type Geocerca = Pick<Parque, "nombre" | "latitud" | "longitud" | "radioMetros">;
+
 /**
  * Mapa informativo de B2: la geocerca y la posición, a escala. No se puede tocar
  * ni mover (RNF-13). Sin calles: un mapa de terceros recibiría la ubicación.
  */
-export function Croquis({ parque, posicion }: { parque: Parque; posicion: Posicion }) {
+export function Croquis({ parque, posicion }: { parque: Geocerca; posicion: Posicion }) {
   const { este, norte } = desplazamientoMetros(parque, posicion);
   const escala = MITAD / (Math.max(parque.radioMetros, Math.hypot(este, norte)) * MARGEN);
   const x = este * escala;
