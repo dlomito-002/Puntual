@@ -251,6 +251,23 @@ describe("Avisos en tiempo real (RNF-14, RP-05)", () => {
     expect([deLaRama, deOtraEmpresa].map((canal) => canal.avisos())).toEqual([[aviso("parques", false)], []]);
   });
 
+  it("RN-02 / RP-05: un centro nuevo, renombrado o movido lo sabe toda su empresa, y nadie de otra", async () => {
+    const ajeno = await crearEquipo(su);
+    const [delEmpleado, delAdmin, deOtraEmpresa] = [
+      await abrirComo(equipo.empleado),
+      await abrirComo(equipo.admin),
+      await abrirComo(ajeno.admin),
+    ];
+    await su.query("INSERT INTO centro_costo (empresa_id, codigo, nombre, padre_id) VALUES ($1, $2, 'Bodega', $3)", [
+      equipo.empresa,
+      `CC-${randomUUID().slice(0, 8)}`,
+      equipo.raiz,
+    ]);
+    await recibe(delEmpleado, [aviso("centros", false)]);
+    await recibe(delAdmin, [aviso("centros", false)]);
+    expect(deOtraEmpresa.avisos()).toEqual([]);
+  });
+
   it("A4 / C2: quien espera el alta, sin perfil, se entera al resolverla; y la bandeja, al llegar", async () => {
     const cuenta = await insertar(
       "INSERT INTO cuenta (email, nombre, email_verificado_en) VALUES ($1, 'Ana', now()) RETURNING id",

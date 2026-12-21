@@ -72,6 +72,18 @@ describe("RNF-14: la app se actualiza sola", () => {
     expect(await screen.findByText("Ana López")).toBeInTheDocument();
   });
 
+  it("RN-02: si mueven o renombran un centro, vuelve a pedir todo lo que muestra", async () => {
+    const api = activo();
+    abrir();
+    await inicio();
+    await pasar(1000);
+    const antes = [api.enviado("GET /jornadas/resumen").length, api.enviado("GET /yo").length];
+    canalAbierto().avisar({ tema: "centros", propio: false });
+    await waitFor(() =>
+      expect([api.enviado("GET /jornadas/resumen").length, api.enviado("GET /yo").length]).toEqual(antes.map((n) => n + 1)),
+    );
+  });
+
   it("al conectar, también tras un corte, vuelve a mirar todo: pudo cambiar mientras no escuchaba", async () => {
     const api = activo();
     abrir();

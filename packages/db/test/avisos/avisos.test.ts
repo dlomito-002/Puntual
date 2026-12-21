@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { comoUsuario, comoUsuarioConfirmando, conectar, conectarComoApp, crearCuenta, crearPerfil, insertar } from "../apoyo.js";
+import { comoUsuario, comoUsuarioConfirmando, conectar, conectarComoApp, crearCentro, crearCuenta, crearPerfil, insertar } from "../apoyo.js";
 import { crearEscenario, type Escenario, ordenar } from "../seguridad/escenario.js";
 
 describe("Avisos de cambios (RNF-14, RP-05)", () => {
@@ -89,6 +89,21 @@ describe("Avisos de cambios (RNF-14, RP-05)", () => {
     await configurar();
     expect(await avisos()).toEqual([{ tema: "empresa", persona: null, empresa: e.a.empresa }]);
     await configurar();
+    expect(await avisos()).toEqual([]);
+  });
+
+  it("RN-02: avisa a la empresa al crear, renombrar o mover centros, una vez por transacción, y no de lo demás", async () => {
+    const aviso = { tema: "centros", persona: null, empresa: e.a.empresa };
+    await su.query("BEGIN");
+    const nuevo = (await crearCentro(su, e.a.empresa, e.a.centros.raiz)).id;
+    await crearCentro(su, e.a.empresa, nuevo);
+    await su.query("COMMIT");
+    expect(await avisos()).toEqual([aviso]);
+    await su.query("UPDATE centro_costo SET nombre = 'Bodega central' WHERE id = $1", [nuevo]);
+    expect(await avisos()).toEqual([aviso]);
+    await su.query("UPDATE centro_costo SET padre_id = $2 WHERE id = $1", [nuevo, e.a.centros.sur]);
+    expect(await avisos()).toEqual([aviso]);
+    await su.query("UPDATE centro_costo SET jefe_id = NULL WHERE id = $1", [nuevo]);
     expect(await avisos()).toEqual([]);
   });
 

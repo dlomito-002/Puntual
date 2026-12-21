@@ -21,6 +21,7 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - `packages/esquemas`: contrato entre la API y la web (respuestas en Zod, códigos de error y límites compartidos).
 - `apps/api`: NestJS 12 (ESM) + Fastify.
 - `apps/web`: React 19 + Vite + TanStack Query + React Router.
+- `apps/herramientas`: comandos para quien opera el servidor (docs/04, E). No forman parte de la app.
 
 ## Modelo de seguridad (no romper)
 - **RN-01:** toda relación entre entidades lleva una FK compuesta `(empresa_id, x_id) → (empresa_id, id)`.
@@ -173,6 +174,15 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - Una tabla nueva que se vea en pantalla necesita su trigger, su tema en `esquemaAviso` y sus claves en `useAvisos`.
 - La app vuelve a pedir lo que muestra cada vez que el canal se abre: lo que cambió antes no se le avisó.
 - El servidor da un pulso cada 25 s y en él corta los canales de las sesiones cerradas (RNF-03).
+
+### Herramientas (7)
+- Son comandos de terminal para quien opera el servidor, no pantallas de la app. Cada uno exporta `ejecutar(argumentos, entorno, escribir)`, que devuelve el código de salida, para probarlo sin lanzar procesos.
+- **Importador de CECO (7a, `pnpm importar-centros`):**
+  - Se conecta con el usuario de las migraciones: el RLS está forzado también para el dueño de las tablas, y se niega con un usuario que no lo salte.
+  - Crea, renombra y mueve por código (sin distinguir mayúsculas) y nunca borra: un centro puede tener personas e historial, y no tiene estado «inactivo».
+  - `planificar` valida el árbol que quedaría entero, con los centros que no vienen en el archivo, y ordena los pasos por nivel: así un padre está en su sitio antes de colgarle un hijo y ningún movimiento pasa por un ciclo.
+  - Todo va en una transacción. Sin `--aplicar` la ensaya entera y la deshace. Dos cargas de la misma empresa van de una en una (`pg_advisory_xact_lock`).
+- El tema `centros` de los avisos sale al crear, renombrar o mover un centro, para toda la empresa (`app_lectores_de_empresa`): mover uno cambia el alcance de toda su rama. Como `pg_notify` agrupa los iguales, una carga entera da un solo aviso.
 
 ## Migraciones (`packages/db/migrations`)
 - SQL plano de node-pg-migrate, con las secciones `-- Up Migration` y `-- Down Migration`. El nombre sigue el patrón `AAAAMMDDhhmmss_tema.sql`.
