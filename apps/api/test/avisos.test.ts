@@ -6,7 +6,7 @@ import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import type pg from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Avisos, CONEXIONES_POR_PERSONA } from "../src/avisos/avisos.js";
-import { BASE_DATOS, type BaseDatos } from "../src/base-datos/base-datos.js";
+import { BASE_DATOS, type BaseDatos, type Consultor } from "../src/base-datos/base-datos.js";
 import { conectarSuperusuario, crearEquipo, crearSesion, type Equipo, hacerSuperadmin, levantarApp } from "./apoyo.js";
 
 const ESPERA = { timeout: 5000, interval: 20 };
@@ -335,11 +335,26 @@ describe("Avisos en tiempo real (RNF-14, RP-05)", () => {
 
   it("RNF-14: si no se puede saber quién lee un cambio, todos vuelven a mirar, y nadie recibe el tema", async () => {
     const [suyo, ajeno] = [await abrirComo(equipo.empleado), await abrirComo((await crearEquipo(su)).admin)];
-    vi.spyOn(app.get<BaseDatos>(BASE_DATOS), "enTransaccion").mockRejectedValueOnce(new Error("sin conexión"));
-    await su.query("SELECT pg_notify('carrousel_cambios', $1)", [
-      JSON.stringify({ tema: "jornadas", persona: equipo.empleado, empresa: equipo.empresa }),
-    ]);
-    await recibe(suyo, [aviso("todo", true)]);
+    const db = app.get<BaseDatos>(BASE_DATOS);
+    const enTransaccion = db.enTransaccion.bind(db);
+    // Solo falla la pregunta por esta persona: los otros archivos de pruebas usan la misma base de
+    // datos, y sus avisos pueden colarse antes.
+    const averia = vi.spyOn(db, "enTransaccion").mockImplementation((usuario, accion) =>
+      enTransaccion(usuario, (c) => {
+        const query = (sql: string, valores: unknown[]) =>
+          valores.includes(equipo.empleado) ? Promise.reject(new Error("sin conexión")) : c.query(sql, valores);
+        return accion({ query } as unknown as Consultor);
+      }),
+    );
+    const cambia = (tema: string, persona: string) =>
+      su.query("SELECT pg_notify('carrousel_cambios', $1)", [JSON.stringify({ tema, persona, empresa: equipo.empresa })]);
+    await cambia("jornadas", randomUUID());
+    await alDia();
+    await cambia("jornadas", equipo.empleado);
+    await alDia();
+    averia.mockRestore();
+    await cambia("horarios", equipo.empleado);
+    await recibe(suyo, [aviso("todo", true), aviso("horarios", true)]);
     await recibe(ajeno, [aviso("todo", true)]);
   });
 
