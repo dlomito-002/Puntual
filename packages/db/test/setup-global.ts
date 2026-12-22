@@ -7,6 +7,8 @@ declare module "vitest" {
     urlBaseDatos: string;
     /** Usuario de login miembro de carrousel_app: como se conecta la API. */
     urlApp: string;
+    /** El contenedor de Docker de la base de datos. */
+    contenedor: string;
   }
 }
 
@@ -16,6 +18,7 @@ export async function setup(proyecto: TestProject): Promise<void> {
   base = await levantarBaseDePruebas();
   proyecto.provide("urlBaseDatos", base.urlBaseDatos);
   proyecto.provide("urlApp", base.urlApp);
+  proyecto.provide("contenedor", base.contenedor);
 }
 
 export async function teardown(): Promise<void> {

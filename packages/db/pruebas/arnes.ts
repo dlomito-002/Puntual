@@ -13,6 +13,8 @@ export interface BaseDePruebas {
   urlBaseDatos: string;
   /** Usuario de login miembro de carrousel_app: como se conecta la API. */
   urlApp: string;
+  /** El contenedor de Docker, para usar las herramientas de Postgres que lleva dentro. */
+  contenedor: string;
   detener: () => Promise<void>;
 }
 
@@ -42,6 +44,7 @@ export async function levantarBaseDePruebas(): Promise<BaseDePruebas> {
   return {
     urlBaseDatos,
     urlApp: urlApp.toString(),
+    contenedor: contenedor.getId(),
     detener: async () => {
       await contenedor.stop();
     },

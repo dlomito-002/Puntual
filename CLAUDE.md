@@ -182,6 +182,12 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
   - Crea, renombra y mueve por código (sin distinguir mayúsculas) y nunca borra: un centro puede tener personas e historial, y no tiene estado «inactivo».
   - `planificar` valida el árbol que quedaría entero, con los centros que no vienen en el archivo, y ordena los pasos por nivel: así un padre está en su sitio antes de colgarle un hijo y ningún movimiento pasa por un ciclo.
   - Todo va en una transacción. Sin `--aplicar` la ensaya entera y la deshace. Dos cargas de la misma empresa van de una en una (`pg_advisory_xact_lock`).
+- **Verificador del entorno (7b, `pnpm verificar-entorno`):**
+  - Se conecta con la `DATABASE_URL` de la API y solo lee el catálogo de Postgres (`leerCatalogo`), que no necesita permisos: así comprueba de paso ese usuario.
+  - Compara con `packages/db/esquema-esperado.json`, la foto de lo que dejan las migraciones. Cualquier diferencia es un fallo (RNF-12), salvo las extensiones de más.
+  - De los tipos, dominios, agregados… solo comprueba que están (clase `otros`). Si una migración empieza a usarlos, dales su propia consulta en `packages/db/src/catalogo.ts`.
+  - `esquema-restaurado.json` son las definiciones que cambian de texto al restaurar una copia con `pg_dump`, y también valen. **Si aparece una nueva, comprueba que hace lo mismo:** al restaurar, `IS DISTINCT FROM` sobre un `citext` pasa a distinguir mayúsculas. En `cuenta.email` da igual porque siempre está en minúsculas; en otra columna, compara con `lower(…::text)`.
+  - `--url` revisa la app publicada desde fuera. Si cambia lo que el proxy debe hacer (README), cambia también `web.ts`.
 - El tema `centros` de los avisos sale al crear, renombrar o mover un centro, para toda la empresa (`app_lectores_de_empresa`): mover uno cambia el alcance de toda su rama. Como `pg_notify` agrupa los iguales, una carga entera da un solo aviso.
 
 ## Migraciones (`packages/db/migrations`)
@@ -190,6 +196,7 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - Errores de regla: `RAISE EXCEPTION 'RN-xx: …' USING ERRCODE = 'check_violation', CONSTRAINT = '<nombre>'`.
 - Los triggers se nombran `<tabla>_NN_<qué>`. El número ordena la ejecución; `00` es la auditoría.
 - Verifica up → `down 1` → up contra la base de desarrollo antes de abrir el PR.
+- Después de añadir una migración, actualiza la foto del esquema con `pnpm --filter @carrousel/db esquema:actualizar` y revisa su diff: enseña qué permisos y funciones cambian de verdad. Una prueba falla si no está al día.
 
 ## Pruebas
 - TDD: primero la prueba en rojo y después la implementación. Cada regla se prueba **saltándose la app**, con SQL directo o como `carrousel_app`.

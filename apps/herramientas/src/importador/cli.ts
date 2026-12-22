@@ -1,23 +1,22 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import pg from "pg";
+import {
+  conectar,
+  destino,
+  DIRECCION_INVALIDA,
+  type Entorno,
+  type Escribir,
+  lanzarSiEsElPrincipal,
+  mensaje,
+  SALIDA_BIEN,
+  SALIDA_FALLO,
+  SALIDA_USO,
+  sinSeparador,
+} from "../comun/terminal.js";
 import { leerCsvCentros } from "./csv.js";
 import { importarCentros } from "./importar.js";
 import { informe } from "./informe.js";
-
-/** Lo que el comando lee del entorno. `INIT_CWD` es la carpeta desde la que se lanzó pnpm. */
-export interface Entorno {
-  readonly DATABASE_URL?: string | undefined;
-  readonly INIT_CWD?: string | undefined;
-}
-
-type Escribir = (linea: string) => void;
-
-const SALIDA_BIEN = 0;
-const SALIDA_FALLO = 1;
-const SALIDA_USO = 2;
 
 const USO = [
   "Uso: pnpm importar-centros --empresa <código> --archivo <centros.csv> [--aplicar]",
@@ -33,8 +32,7 @@ type Opciones = { readonly empresa: string; readonly archivo: string; readonly a
 function leerOpciones(argumentos: readonly string[]): Opciones {
   try {
     const { values } = parseArgs({
-      // pnpm pasa el «--» que separa sus opciones de las del comando.
-      args: argumentos[0] === "--" ? argumentos.slice(1) : [...argumentos],
+      args: sinSeparador(argumentos),
       options: { empresa: { type: "string" }, archivo: { type: "string" }, aplicar: { type: "boolean" }, ayuda: { type: "boolean", short: "h" } },
     });
     if (values.ayuda) {
@@ -46,24 +44,9 @@ function leerOpciones(argumentos: readonly string[]): Opciones {
   }
 }
 
-/** A dónde se conecta, sin la contraseña, para que el operador vea que es el entorno que quería. */
-function destino(direccion: string): string | null {
-  try {
-    const url = new URL(direccion);
-    return `${url.hostname}:${url.port || "5432"}${url.pathname} como ${decodeURIComponent(url.username)}`;
-  } catch {
-    return null;
-  }
-}
-
-const mensaje = (error: unknown): string => (error instanceof Error ? error.message : String(error));
-
 async function importar(direccion: string, empresa: string, filas: Parameters<typeof importarCentros>[2], aplicar: boolean, escribir: Escribir): Promise<number> {
-  const cliente = new pg.Client({ connectionString: direccion });
-  try {
-    await cliente.connect();
-  } catch (error) {
-    escribir(`No se pudo conectar a la base de datos: ${mensaje(error)}`);
+  const cliente = await conectar(direccion, escribir);
+  if (!cliente) {
     return SALIDA_FALLO;
   }
   try {
@@ -96,7 +79,7 @@ export async function ejecutar(argumentos: readonly string[], entorno: Entorno, 
   }
   const base = destino(entorno.DATABASE_URL);
   if (base === null) {
-    escribir("DATABASE_URL no es una dirección válida (postgres://usuario:clave@servidor:puerto/base).");
+    escribir(DIRECCION_INVALIDA);
     return SALIDA_USO;
   }
   const ruta = resolve(entorno.INIT_CWD ?? process.cwd(), opciones.archivo);
@@ -116,6 +99,4 @@ export async function ejecutar(argumentos: readonly string[], entorno: Entorno, 
   return importar(entorno.DATABASE_URL, opciones.empresa, lectura.filas, opciones.aplicar, escribir);
 }
 
-if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  process.exitCode = await ejecutar(process.argv.slice(2), process.env, (linea) => process.stdout.write(`${linea}\n`));
-}
+await lanzarSiEsElPrincipal(import.meta.url, ejecutar);

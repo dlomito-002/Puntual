@@ -105,6 +105,12 @@ importers:
 
   apps/herramientas:
     dependencies:
+      '@carrousel/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@carrousel/esquemas':
+        specifier: workspace:*
+        version: link:../../packages/esquemas
       csv-parse:
         specifier: ^7.0.3
         version: 7.0.3
@@ -114,10 +120,10 @@ importers:
       tsx:
         specifier: ^4.23.16
         version: 4.23.16
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
-      '@carrousel/db':
-        specifier: workspace:*
-        version: link:../../packages/db
       '@types/pg':
         specifier: ^8.23.1
         version: 8.23.1

@@ -5,11 +5,13 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./catalogo": "./src/catalogo.ts",
     "./pruebas": "./pruebas/arnes.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "migrate": "node-pg-migrate --migrations-dir migrations --migration-file-language sql",
+    "esquema:actualizar": "vitest run test/catalogo -t RNF-12 -u",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
   },

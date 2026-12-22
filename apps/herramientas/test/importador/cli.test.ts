@@ -3,8 +3,9 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pg from "pg";
-import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, inject, it, vi } from "vitest";
 import { ejecutar } from "../../src/importador/cli.js";
+import { BLOQUEO_POR_EMPRESA } from "../../src/importador/importar.js";
 
 const CSV = "codigo,nombre,padre\nR,Raíz,\nN,Norte,R\nN1,Norte 1,N\n";
 
@@ -85,5 +86,26 @@ describe("Comando importar-centros", () => {
       salida: 1,
       texto: expect.stringContaining("No se ha cambiado nada:\n  No hay ninguna empresa con el código NO-EXISTE."),
     });
+  });
+
+  it("RNF-07: si la conexión se corta a media carga lo dice, sin tumbar el proceso", async () => {
+    const { rows } = await su.query<{ id: string }>("SELECT id FROM empresa WHERE codigo = $1", [codigo]);
+    const nombre = `corte_${randomUUID().slice(0, 8)}`;
+    const conNombre = new URL(url());
+    conNombre.searchParams.set("application_name", nombre);
+    await su.query("BEGIN");
+    try {
+      await su.query(BLOQUEO_POR_EMPRESA, [rows[0]?.id]);
+      const carga = lanzar(["--empresa", codigo, "--archivo", "centros.csv", "--aplicar"], { DATABASE_URL: conNombre.toString(), INIT_CWD: carpeta });
+      await vi.waitFor(async () => {
+        // `su` está en una transacción, y en ella esta vista no se refresca sola.
+        await su.query("SELECT pg_stat_clear_snapshot()");
+        const esperando = await su.query("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = $1 AND wait_event_type = 'Lock'", [nombre]);
+        expect(esperando.rowCount).toBe(1);
+      });
+      expect(await carga).toMatchObject({ salida: 1, texto: expect.stringMatching(/No se ha cambiado nada:\n.*terminating connection|No se pudo terminar la carga/) });
+    } finally {
+      await su.query("ROLLBACK");
+    }
   });
 });
