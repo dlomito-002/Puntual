@@ -18,6 +18,7 @@ Control de asistencia con geocerca y aprobación de horas extras para personal d
 | `pnpm lint` | Análisis estático (incluye la regla de capas RNF-19) |
 | `pnpm typecheck` | Comprobación de tipos en todos los paquetes |
 | `pnpm test` / `pnpm test:coverage` | Pruebas (contra un Postgres real) y cobertura ≥ 80 % |
+| `pnpm e2e` | Pruebas de extremo a extremo en un navegador (ver [más abajo](#pruebas-de-extremo-a-extremo)) |
 | `pnpm db:up` / `pnpm db:down` | Postgres local de desarrollo |
 | `DATABASE_URL=… pnpm db:migrate` | Aplica las migraciones (ver `.env.example`) |
 | `pnpm --filter @carrousel/api dev` | Levanta la API en modo desarrollo (ver `.env.example`) |
@@ -121,6 +122,22 @@ carrousel> como ana GET /equipo
 - Habla con la API como un servidor, sin cabecera `Origin`, así que no hay que añadir nada a `ORIGENES_PERMITIDOS`. No sigue redirecciones ni el canal de avisos, no lee más de 5 MB por respuesta y quita los caracteres de control de lo que enseña.
 - Exige https salvo en la propia máquina. **Contra un servidor real, lo que envíes cambia sus datos de verdad**, y los inicios de sesión cuentan para los límites de intentos, como en la app.
 
+## Pruebas de extremo a extremo
+
+`pnpm e2e` compila la web y prueba en Chromium, con la pantalla de un móvil, los flujos críticos (RNF-21):
+
+| Prueba | Qué hace |
+|---|---|
+| Marcar (`jornada.spec.ts`) | Entra dentro del parque y sale a un kilómetro: la app avisa, deja marcar y el servidor la señala fuera |
+| Solicitar y aprobar (`horas-extras.spec.ts`) | Una persona pide horas extras para mañana, un admin las aprueba desde otro teléfono y ella lo ve sin recargar |
+| Alta (`alta.spec.ts`) | Alguien crea su cuenta, confirma el correo con el enlace que recibe, pide el alta con el código de empresa y entra sola cuando un admin la aprueba |
+
+- Cada ejecución levanta todo desde cero: Postgres con las migraciones y un Mailpit (con Testcontainers, así que hace falta Docker), la API y la web compilada detrás de su proxy. Los puertos se eligen al azar, así que no choca con lo que tengas en marcha.
+- La primera vez hay que descargar el navegador: `pnpm --filter @carrousel/e2e exec playwright install chromium`.
+- Cada prueba crea sus propias personas, así que van en paralelo. No se reintentan: una prueba que falla a veces es un fallo.
+- El teléfono está en otra zona horaria que la empresa, para que se note si la app usa la del teléfono (RN-33).
+- Lo que escriben la API y la web queda en `apps/e2e/registros/`. Si una prueba falla, su traza está en `apps/e2e/test-results/` (`pnpm --filter @carrousel/e2e exec playwright show-trace …`). En el CI se guardan las dos cosas.
+
 ## Estructura
 
 ```
@@ -128,6 +145,7 @@ apps/
   api/       API NestJS (Fastify): guard de sesión, envoltorio { ok, datos | error }
   web/       App React (Vite), instalable en el móvil
   herramientas/  Comandos para operar el sistema: importador de centros de costo, verificador del entorno y consola de pruebas
+  e2e/       Pruebas de extremo a extremo (Playwright) de los flujos críticos
 packages/
   esquemas/  Contrato entre la API y la web: respuestas (Zod) y códigos de error (RNF-22)
   dominio/   Reglas de negocio puras, sin I/O (RNF-19)
