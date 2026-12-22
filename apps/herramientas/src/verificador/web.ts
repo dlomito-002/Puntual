@@ -1,5 +1,6 @@
 import type { CodigoError } from "@carrousel/esquemas";
 import { z } from "zod";
+import { esquemaSalud, leerJson, motivo, sinCifrarFueraDeLocal } from "../comun/http.js";
 import { mensaje } from "../comun/terminal.js";
 
 type Llamar = (url: string, opciones: RequestInit) => Promise<Response>;
@@ -21,11 +22,9 @@ const CABECERAS: readonly { nombre: string; valor: string; cumple: (enviada: str
 ];
 /** Un sitio que no es el nuestro: `.invalid` no existe nunca. */
 const ORIGEN_AJENO = "https://otro-sitio.invalid";
-const LOCALES = new Set(["localhost", "127.0.0.1"]);
 const SIN_SESION: CodigoError = "SIN_SESION";
 const ORIGEN_NO_PERMITIDO: CodigoError = "ORIGEN_NO_PERMITIDO";
 
-const esquemaSalud = z.object({ ok: z.literal(true), datos: z.object({ estado: z.literal("ok") }) });
 const esquemaFallo = z.object({ ok: z.literal(false), error: z.object({ codigo: z.string() }) });
 
 interface Contestacion {
@@ -34,18 +33,6 @@ interface Contestacion {
   readonly texto: string;
 }
 
-function leerJson(texto: string): unknown {
-  try {
-    return JSON.parse(texto);
-  } catch {
-    return null;
-  }
-}
-/** `fetch` solo dice «fetch failed»: el motivo va en la causa, que a veces solo trae un código. */
-function motivo(error: unknown): string {
-  const causa: unknown = error instanceof Error && error.cause !== undefined ? error.cause : error;
-  return mensaje(causa) || (causa as { code?: string }).code || mensaje(error);
-}
 const codigoDe = ({ texto }: Contestacion): string | undefined => esquemaFallo.safeParse(leerJson(texto)).data?.error.codigo;
 
 const esLaApp = ({ estado, texto }: Contestacion): boolean => estado === 200 && texto.includes(MARCA_DE_LA_APP);
@@ -78,8 +65,7 @@ function revisarEscrituras(origen: string, propia: Contestacion, ajena: Contesta
  * en el mismo origen y con sus cabeceras. No inicia sesión ni cambia nada.
  */
 export async function revisarWeb(origen: string, llamar: Llamar = fetch): Promise<string[]> {
-  const { protocol, hostname } = new URL(origen);
-  if (protocol !== "https:" && !LOCALES.has(hostname)) {
+  if (sinCifrarFueraDeLocal(origen)) {
     return [`${origen} no usa https: ni la sesión ni la ubicación funcionan sin él.`];
   }
   const pedir = async (ruta: string, opciones: RequestInit = {}): Promise<Contestacion> => {

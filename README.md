@@ -25,6 +25,7 @@ Control de asistencia con geocerca y aprobación de horas extras para personal d
 | `pnpm build` | Compila la web en `apps/web/dist` |
 | `DATABASE_URL=… pnpm importar-centros --empresa … --archivo …` | Carga los centros de costo de un CSV (ver [Herramientas](#herramientas)) |
 | `DATABASE_URL=… pnpm verificar-entorno [--url https://…]` | Comprueba el entorno después de desplegar (ver [Herramientas](#verificar-el-entorno-desplegado)) |
+| `pnpm consola --url https://…` | Envía peticiones a la API como varias personas a la vez (ver [Herramientas](#consola-de-pruebas)) |
 
 Si los puertos 3000 o 5173 están ocupados, arranca la API con otro `PUERTO` y la web con `URL_API_LOCAL=http://127.0.0.1:3100 pnpm --filter @carrousel/web dev --port 5273`. Ajusta también `URL_APP` y `ORIGENES_PERMITIDOS`.
 
@@ -90,13 +91,43 @@ DATABASE_URL=<la misma que usa la API> pnpm verificar-entorno [--url https://app
 - No cambia nada ni mira los datos. Termina con 0 si todo está bien, con 1 si hay algún problema y con 2 si está mal escrito.
 - No comprueba lo que necesita una sesión o llega a otros servicios: el envío de correos, el acceso con Google y que el proxy no retenga `/api/avisos`.
 
+### Consola de pruebas
+
+Para probar permisos y reglas contra la API sin pasar por la app, con varias personas a la vez:
+
+```sh
+pnpm consola --url https://app.ejemplo.com    # en local, con la web en marcha: --url http://localhost:5173
+```
+
+```
+carrousel> entrar ana ana@empresa.com
+Contraseña de ana@empresa.com:
+ana ha entrado (rol admin).
+carrousel> entrar luis luis@empresa.com
+Contraseña de luis@empresa.com:
+luis ha entrado (rol empleado).
+carrousel> como luis GET /solicitudes/pendientes
+403 Forbidden
+…
+carrousel> como ana GET /equipo
+200 OK
+…
+```
+
+- `entrar <nombre> <correo>` pide la contraseña sin que se vea; `<nombre>` es como la llamas en la consola. `como <nombre> <MÉTODO> <ruta> [JSON]` envía una petición con su sesión, y sin `como` va sin sesión. También hay `quienes`, `salir <nombre>`, `ayuda` y `fin` (o Control+D).
+- Las rutas son las de la API, sin `/api`. El cuerpo, si lo hay, es un JSON en la misma línea.
+- No guarda nada en disco: las sesiones solo viven en memoria y al terminar las cierra en el servidor, también con Control+C (que además corta la petición en curso), al cerrar la terminal o si algo falla. Un segundo Control+C mata el proceso sin esperar.
+- La contraseña no se escribe en la orden ni queda en el historial, y sin una terminal la consola no arranca. Las órdenes que llevan una contraseña escrita, como cambiarla, tampoco se recuerdan, pero quedan en la pantalla.
+- Habla con la API como un servidor, sin cabecera `Origin`, así que no hay que añadir nada a `ORIGENES_PERMITIDOS`. No sigue redirecciones ni el canal de avisos, no lee más de 5 MB por respuesta y quita los caracteres de control de lo que enseña.
+- Exige https salvo en la propia máquina. **Contra un servidor real, lo que envíes cambia sus datos de verdad**, y los inicios de sesión cuentan para los límites de intentos, como en la app.
+
 ## Estructura
 
 ```
 apps/
   api/       API NestJS (Fastify): guard de sesión, envoltorio { ok, datos | error }
   web/       App React (Vite), instalable en el móvil
-  herramientas/  Comandos para operar el sistema: importador de centros de costo y verificador del entorno
+  herramientas/  Comandos para operar el sistema: importador de centros de costo, verificador del entorno y consola de pruebas
 packages/
   esquemas/  Contrato entre la API y la web: respuestas (Zod) y códigos de error (RNF-22)
   dominio/   Reglas de negocio puras, sin I/O (RNF-19)

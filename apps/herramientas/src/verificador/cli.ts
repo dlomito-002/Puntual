@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { CATALOGO_ESPERADO, leerCatalogo, VARIANTES_RESTAURADAS } from "@carrousel/db/catalogo";
 import type pg from "pg";
+import { leerOrigen } from "../comun/http.js";
 import {
   conectar,
   destino,
@@ -32,12 +33,6 @@ const CONSEJO = [
 ];
 
 type Opciones = { readonly ayuda: true } | { readonly origen: string | null } | { readonly error: readonly string[] };
-
-/** El origen, si la dirección no lleva nada más. */
-function leerOrigen(direccion: string): string | null {
-  const url = URL.canParse(direccion) ? new URL(direccion) : null;
-  return url && /^https?:$/.test(url.protocol) && url.href === `${url.origin}/` ? url.origin : null;
-}
 
 function leerOpciones(argumentos: readonly string[]): Opciones {
   try {
