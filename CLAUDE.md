@@ -188,6 +188,12 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
   - De los tipos, dominios, agregados… solo comprueba que están (clase `otros`). Si una migración empieza a usarlos, dales su propia consulta en `packages/db/src/catalogo.ts`.
   - `esquema-restaurado.json` son las definiciones que cambian de texto al restaurar una copia con `pg_dump`, y también valen. **Si aparece una nueva, comprueba que hace lo mismo:** al restaurar, `IS DISTINCT FROM` sobre un `citext` pasa a distinguir mayúsculas. En `cuenta.email` da igual porque siempre está en minúsculas; en otra columna, compara con `lower(…::text)`.
   - `--url` revisa la app publicada desde fuera. Si cambia lo que el proxy debe hacer (README), cambia también `web.ts`.
+- **Consola de pruebas (7c, `pnpm consola --url …`):**
+  - Habla con `<url>/api` como un servidor, sin cabecera `Origin`. Guarda las cookies de cada identidad solo en memoria (`galletas.ts`).
+  - **Al salir cierra todas las sesiones en el servidor, salga como salga:** `fin`, Control+D, Control+C (aunque no se esté preguntando nada: corta la petición en curso con `Entrada.interrupcion`), SIGTERM, SIGHUP o un error inesperado (`conversar`). Las peticiones de cerrar sesión no se pueden interrumpir.
+  - La contraseña solo se pide con `entrar`, en una interfaz de readline aparte, con la pantalla muda y sin historial (`entrada.ts`). Las órdenes que mencionan una contraseña tampoco quedan en el historial. Sin terminal no arranca.
+  - `POST /auth/login` no se puede enviar como petición suelta: se mira la dirección ya resuelta, para que `/auth/./login` o `/%61uth/login` no lo esquiven. Tampoco se envía una ruta que al resolverse salga de `/api` (`..`, `%2e%2e`).
+  - No sigue redirecciones, que llevarían la cookie a otra dirección, ni lee el canal de avisos. Lee como mucho 5 MB por respuesta, y todo lo que viene del servidor pasa por `limpiar` antes de llegar a la pantalla: un servidor podría borrarla o pintar otra cosa con secuencias de escape.
 - El tema `centros` de los avisos sale al crear, renombrar o mover un centro, para toda la empresa (`app_lectores_de_empresa`): mover uno cambia el alcance de toda su rama. Como `pg_notify` agrupa los iguales, una carga entera da un solo aviso.
 
 ## Migraciones (`packages/db/migrations`)

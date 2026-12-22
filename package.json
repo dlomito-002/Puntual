@@ -13,7 +13,8 @@
     "db:down": "docker compose -f deploy/docker-compose.dev.yml down",
     "db:migrate": "pnpm --filter @carrousel/db migrate up",
     "importar-centros": "pnpm --silent --filter @carrousel/herramientas importar-centros",
-    "verificar-entorno": "pnpm --silent --filter @carrousel/herramientas verificar-entorno"
+    "verificar-entorno": "pnpm --silent --filter @carrousel/herramientas verificar-entorno",
+    "consola": "pnpm --silent --filter @carrousel/herramientas consola"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
