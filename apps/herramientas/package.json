@@ -5,17 +5,20 @@
   "type": "module",
   "scripts": {
     "importar-centros": "tsx src/importador/cli.ts",
+    "verificar-entorno": "tsx src/verificador/cli.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@carrousel/db": "workspace:*",
+    "@carrousel/esquemas": "workspace:*",
     "csv-parse": "^7.0.3",
     "pg": "^8.23.1",
-    "tsx": "^4.23.16"
+    "tsx": "^4.23.16",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@carrousel/db": "workspace:*",
     "@types/pg": "^8.23.1",
     "@vitest/coverage-v8": "^5.1.2",
     "vitest": "^5.1.2"

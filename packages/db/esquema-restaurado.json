@@ -1,0 +1,10 @@
+{
+  "restricciones": {
+    "horario.horario_tolerancias": "CHECK (((tolerancia_entrada_min >= 0) AND (tolerancia_entrada_min <= 240) AND ((tolerancia_salida_min >= 0) AND (tolerancia_salida_min <= 240))))"
+  },
+  "disparadores": {
+    "cuenta.cuenta_10_anular_verificacion": "CREATE TRIGGER cuenta_10_anular_verificacion BEFORE UPDATE OF email ON public.cuenta FOR EACH ROW WHEN (((new.email)::text IS DISTINCT FROM (old.email)::text)) EXECUTE FUNCTION cuenta_anular_verificacion()",
+    "cuenta.cuenta_30_descartar_altas": "CREATE TRIGGER cuenta_30_descartar_altas AFTER UPDATE OF email, email_verificado_en ON public.cuenta FOR EACH ROW WHEN ((((new.email)::text IS DISTINCT FROM (old.email)::text) OR ((old.email_verificado_en IS NULL) AND (new.email_verificado_en IS NOT NULL)))) EXECUTE FUNCTION cuenta_descartar_altas()",
+    "cuenta.cuenta_40_descartar_verificaciones": "CREATE TRIGGER cuenta_40_descartar_verificaciones AFTER UPDATE OF email, email_verificado_en ON public.cuenta FOR EACH ROW WHEN ((((new.email)::text IS DISTINCT FROM (old.email)::text) OR ((old.email_verificado_en IS NULL) AND (new.email_verificado_en IS NOT NULL)))) EXECUTE FUNCTION cuenta_descartar_verificaciones()"
+  }
+}

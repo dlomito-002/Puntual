@@ -24,6 +24,7 @@ Control de asistencia con geocerca y aprobación de horas extras para personal d
 | `pnpm --filter @carrousel/web dev` | Levanta la web en http://localhost:5173, con la API detrás de `/api` |
 | `pnpm build` | Compila la web en `apps/web/dist` |
 | `DATABASE_URL=… pnpm importar-centros --empresa … --archivo …` | Carga los centros de costo de un CSV (ver [Herramientas](#herramientas)) |
+| `DATABASE_URL=… pnpm verificar-entorno [--url https://…]` | Comprueba el entorno después de desplegar (ver [Herramientas](#verificar-el-entorno-desplegado)) |
 
 Si los puertos 3000 o 5173 están ocupados, arranca la API con otro `PUERTO` y la web con `URL_API_LOCAL=http://127.0.0.1:3100 pnpm --filter @carrousel/web dev --port 5273`. Ajusta también `URL_APP` y `ORIGENES_PERMITIDOS`.
 
@@ -33,6 +34,7 @@ La web y la API van en el **mismo origen**, para que la cookie de sesión sea de
 
 - servir `apps/web/dist` y devolver `index.html` en las rutas que no sean archivos;
 - pasar `/api/*` a la API quitando el prefijo `/api`;
+- pasar a la API la cabecera `Origin` tal como llega: con ella rechaza lo que se envía desde otros sitios;
 - no retener las respuestas de `/api/avisos` (es un canal que queda abierto) ni cortarlas antes de 60 s sin datos, y servir HTTP/2: con HTTP/1.1 el navegador solo abre 6 conexiones por sitio y cada pestaña ocupa una;
 - añadir `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff` y `Content-Security-Policy: frame-ancestors 'none'` (el resto de la política ya va en `index.html`).
 
@@ -74,13 +76,27 @@ DATABASE_URL=postgres://<usuario de las migraciones>@servidor/carrousel \
 - `DATABASE_URL` es la del usuario de las migraciones: el RLS está forzado también para el dueño de las tablas, así que el usuario de la API no puede.
 - Las rutas relativas del archivo se leen desde la carpeta en la que se lanza el comando.
 
+### Verificar el entorno desplegado
+
+Se lanza después de cada despliegue y de aplicar las migraciones (RNF-23):
+
+```sh
+DATABASE_URL=<la misma que usa la API> pnpm verificar-entorno [--url https://app.ejemplo.com]
+```
+
+- **Usuario de la API:** es miembro de `carrousel_app` y de nada más, no tiene privilegios de más (superusuario, `BYPASSRLS`…) y nadie más es miembro de ese rol. Las tablas y funciones son todas de un mismo dueño, el que aplica las migraciones, que sí debe saltarse el RLS (`SUPERUSER` o `BYPASSRLS`).
+- **Esquema, permisos y funciones:** el esquema `public` coincide con lo que dejan las migraciones de esa versión del código. Dice qué falta, qué sobra y qué se cambió a mano. También da por buena una base restaurada con `pg_dump`.
+- **App publicada** (con `--url`): la portada y las páginas a las que llevan los correos se sirven con las cabeceras de arriba; la API responde detrás de `/api`, pide sesión, acepta escrituras desde ese origen y las rechaza desde otro sitio.
+- No cambia nada ni mira los datos. Termina con 0 si todo está bien, con 1 si hay algún problema y con 2 si está mal escrito.
+- No comprueba lo que necesita una sesión o llega a otros servicios: el envío de correos, el acceso con Google y que el proxy no retenga `/api/avisos`.
+
 ## Estructura
 
 ```
 apps/
   api/       API NestJS (Fastify): guard de sesión, envoltorio { ok, datos | error }
   web/       App React (Vite), instalable en el móvil
-  herramientas/  Comandos para operar el sistema: importador de centros de costo
+  herramientas/  Comandos para operar el sistema: importador de centros de costo y verificador del entorno
 packages/
   esquemas/  Contrato entre la API y la web: respuestas (Zod) y códigos de error (RNF-22)
   dominio/   Reglas de negocio puras, sin I/O (RNF-19)
