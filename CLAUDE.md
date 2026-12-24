@@ -13,7 +13,7 @@ Si algo de dominio no está claro, pregunta al usuario. No inventes reglas.
 Todo en español: identificadores, mensajes de error, nombres de pruebas, commits y PRs. Los términos técnicos inevitables (`guard`, `token`, `trigger`) se quedan en inglés.
 
 ## Comandos
-`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:coverage` (umbral del 80 %). `pnpm db:up` levanta Postgres de desarrollo. Para migrar: `DATABASE_URL=postgres://carrousel:carrousel_dev@127.0.0.1:5432/carrousel pnpm db:migrate`. Las pruebas usan Testcontainers (requieren Docker) y no necesitan `db:up`.
+`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:coverage` (umbral del 80 %), `pnpm e2e` (Playwright; la primera vez, `pnpm --filter @carrousel/e2e exec playwright install chromium`). `pnpm db:up` levanta Postgres de desarrollo. Para migrar: `DATABASE_URL=postgres://carrousel:carrousel_dev@127.0.0.1:5432/carrousel pnpm db:migrate`. Las pruebas usan Testcontainers (requieren Docker) y no necesitan `db:up`.
 
 ## Estructura
 - `packages/dominio`: reglas puras, sin I/O. El lint prohíbe importar cualquier cosa que no sea relativa (RNF-19).
@@ -213,6 +213,12 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - El escenario multiempresa está en `test/seguridad/escenario.ts`. El CECO principal de un parque lo crea el sistema; no lo insertes a mano.
 - Al endurecer una política, comprueba que relajarla rompe al menos una prueba (prueba de mutación manual).
 - En la API, el arnés está en `apps/api/test/apoyo.ts` (`levantarApp`, `crearSesion`) y las peticiones se hacen con `app.inject`. Para probar correos, pasa un `transporteCorreo` propio a `levantarApp` y espera con `app.get(Cartero).vaciar()`.
+- **Extremo a extremo (7d, `apps/e2e`):** solo los flujos críticos de RNF-21 (marcar, solicitar, aprobar, alta). Las reglas se prueban abajo, no aquí.
+  - `arnes/preparar.ts` levanta en cada ejecución Postgres y Mailpit (Testcontainers), la API y la web compilada (`vite preview`, con su proxy), en puertos al azar. La API no hereda el entorno de quien lanza las pruebas. Siembra una empresa con raíz → rama y un parque de la rama.
+  - Cada prueba crea sus personas con `crearPersona` (el admin en la raíz, el empleado en la rama) y abre a la otra persona con `otroTelefono`: así van en paralelo. Sin reintentos.
+  - Se busca por rol y etiqueta, como en la web. Los correos se leen de Mailpit con `enlaceDelCorreo`. Para SMTP, `127.0.0.1` y nunca `localhost`: nodemailer no lo resuelve.
+  - Lo que «cambia solo» se comprueba sin recargar: si se cortan los avisos (4b), esas pruebas deben fallar.
+  - Las trazas y los registros llevan la contraseña de la ejecución y los enlaces de los correos, y el CI los publica si algo falla (el repositorio es público). Son datos de usar y tirar: nunca siembres aquí nada real.
 
 ## Convenciones de la API
 - Inyecta siempre con `@Inject(Token)` explícito; no hay `emitDecoratorMetadata`.

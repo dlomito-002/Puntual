@@ -1,0 +1,19 @@
+{
+  "name": "@carrousel/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@carrousel/db": "workspace:*",
+    "@node-rs/argon2": "^2.2.2",
+    "@playwright/test": "^1.66.1",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
+    "testcontainers": "^12.2.3",
+    "zod": "^4.6.7"
+  }
+}

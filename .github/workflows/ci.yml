@@ -32,3 +32,31 @@ jobs:
         run: pnpm build
       - name: Pruebas (con Postgres real vía Testcontainers) y cobertura
         run: pnpm test:coverage
+
+  # RNF-21: los flujos críticos en un navegador, contra la API, la web y un Postgres reales.
+  extremo-a-extremo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Navegador de las pruebas
+        run: pnpm --filter @carrousel/e2e exec playwright install --with-deps --only-shell chromium
+      - name: Marcar, solicitar, aprobar y alta
+        run: pnpm e2e
+      - name: Guardar el informe, las trazas y los registros si algo falla
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: extremo-a-extremo
+          path: |
+            apps/e2e/playwright-report/
+            apps/e2e/test-results/
+            apps/e2e/registros/
+          # El repositorio es público: lo descarga cualquiera con sesión en GitHub. Solo lleva datos de usar y tirar.
+          retention-days: 3
