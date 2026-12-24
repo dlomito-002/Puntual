@@ -13,7 +13,7 @@ Si algo de dominio no está claro, pregunta al usuario. No inventes reglas.
 Todo en español: identificadores, mensajes de error, nombres de pruebas, commits y PRs. Los términos técnicos inevitables (`guard`, `token`, `trigger`) se quedan en inglés.
 
 ## Comandos
-`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:coverage` (umbral del 80 %), `pnpm e2e` (Playwright; la primera vez, `pnpm --filter @carrousel/e2e exec playwright install chromium`). `pnpm db:up` levanta Postgres de desarrollo. Para migrar: `DATABASE_URL=postgres://carrousel:carrousel_dev@127.0.0.1:5432/carrousel pnpm db:migrate`. Las pruebas usan Testcontainers (requieren Docker) y no necesitan `db:up`.
+`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:coverage` (umbral del 80 %), `pnpm e2e` (Playwright; la primera vez, `pnpm --filter @carrousel/e2e exec playwright install chromium`). `URL_APP=https://… pnpm apk` compila la APK de pruebas. `pnpm db:up` levanta Postgres de desarrollo. Para migrar: `DATABASE_URL=postgres://carrousel:carrousel_dev@127.0.0.1:5432/carrousel pnpm db:migrate`. Las pruebas usan Testcontainers (requieren Docker) y no necesitan `db:up`.
 
 ## Estructura
 - `packages/dominio`: reglas puras, sin I/O. El lint prohíbe importar cualquier cosa que no sea relativa (RNF-19).
@@ -21,6 +21,7 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - `packages/esquemas`: contrato entre la API y la web (respuestas en Zod, códigos de error y límites compartidos).
 - `apps/api`: NestJS 12 (ESM) + Fastify.
 - `apps/web`: React 19 + Vite + TanStack Query + React Router.
+- `apps/movil`: la APK (Capacitor). Abre la web publicada; casi todo se cambia en `apps/web`.
 - `apps/herramientas`: comandos para quien opera el servidor (docs/04, E). No forman parte de la app.
 
 ## Modelo de seguridad (no romper)
@@ -195,6 +196,18 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
   - `POST /auth/login` no se puede enviar como petición suelta: se mira la dirección ya resuelta, para que `/auth/./login` o `/%61uth/login` no lo esquiven. Tampoco se envía una ruta que al resolverse salga de `/api` (`..`, `%2e%2e`).
   - No sigue redirecciones, que llevarían la cookie a otra dirección, ni lee el canal de avisos. Lee como mucho 5 MB por respuesta, y todo lo que viene del servidor pasa por `limpiar` antes de llegar a la pantalla: un servidor podría borrarla o pintar otra cosa con secuencias de escape.
 - El tema `centros` de los avisos sale al crear, renombrar o mover un centro, para toda la empresa (`app_lectores_de_empresa`): mover uno cambia el alcance de toda su rama. Como `pg_notify` agrupa los iguales, una carga entera da un solo aviso.
+
+### App Android (8a, `apps/movil`)
+- La APK carga `URL_APP` (`server.url`), no lleva la web dentro. Así la cookie, el `Origin` y la política de contenido son los de siempre: no abras CORS ni `SameSite` por ella.
+- **La web se despliega sin reinstalar la APK**: puede encontrarse con una más antigua. Todo lo nativo se pide en `apps/web/src/datos/nativo.ts` y nunca puede ser imprescindible.
+- `allowNavigation` va vacío: cualquier otro sitio se abre en el navegador. Los complementos nativos los pueden usar la web publicada y `https://localhost`, donde solo hay páginas de `paginas/`. `CapacitorHttp` y `CapacitorCookies` van apagados: se saltarían la política de contenido.
+- `Navegacion` ocupa el lugar del complemento `WebView` de Capacitor, que no se puede apagar, y no deja que un enlace abra otras apps salvo el navegador, el correo y el teléfono. Al actualizar Capacitor, comprueba que lo sigue sustituyendo.
+- El GPS no usa complemento: Capacitor traduce `navigator.geolocation` al permiso de Android, que se pide al marcar (RNF-18).
+- `paginas/sin-conexion.html` se sirve desde `https://localhost`: por eso lleva escrita la dirección de la app (`conDireccion`). Sale si no se llega al servidor o si responde un error, y también con un WebView anterior al 123, que no entiende `light-dark()`. Si la web pasa a usar algo más nuevo, sube `WEBVIEW_MINIMO`.
+- `Fondo` pinta el fondo de las barras del teléfono según el tema de la app. `SystemBars` lo repinta con el del sistema al girar: por eso va después. Los colores de `res/values*/colors.xml` son los de `estilos.css`.
+- `allowBackup` y `sin_copias.xml` dejan la cookie de sesión fuera de las copias de seguridad. La APK de pruebas admite http solo hacia el propio equipo (`src/debug`); la otra, nunca.
+- `capacitor.config.json`, `web/`, `capacitor.settings.gradle` y `capacitor.build.gradle` los genera `pnpm apk`: no se editan ni se guardan.
+- El Java no tiene pruebas automáticas: después de tocarlo, compruébalo en un emulador (marcar, atrás, sin conexión, girar, los dos temas).
 
 ## Migraciones (`packages/db/migrations`)
 - SQL plano de node-pg-migrate, con las secciones `-- Up Migration` y `-- Down Migration`. El nombre sigue el patrón `AAAAMMDDhhmmss_tema.sql`.

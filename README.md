@@ -19,6 +19,7 @@ Control de asistencia con geocerca y aprobación de horas extras para personal d
 | `pnpm typecheck` | Comprobación de tipos en todos los paquetes |
 | `pnpm test` / `pnpm test:coverage` | Pruebas (contra un Postgres real) y cobertura ≥ 80 % |
 | `pnpm e2e` | Pruebas de extremo a extremo en un navegador (ver [más abajo](#pruebas-de-extremo-a-extremo)) |
+| `URL_APP=https://… pnpm apk` | Compila la APK de pruebas (ver [App Android](#app-android)) |
 | `pnpm db:up` / `pnpm db:down` | Postgres local de desarrollo |
 | `DATABASE_URL=… pnpm db:migrate` | Aplica las migraciones (ver `.env.example`) |
 | `pnpm --filter @carrousel/api dev` | Levanta la API en modo desarrollo (ver `.env.example`) |
@@ -138,12 +139,34 @@ carrousel> como ana GET /equipo
 - El teléfono está en otra zona horaria que la empresa, para que se note si la app usa la del teléfono (RN-33).
 - Lo que escriben la API y la web queda en `apps/e2e/registros/`. Si una prueba falla, su traza está en `apps/e2e/test-results/` (`pnpm --filter @carrousel/e2e exec playwright show-trace …`). En el CI se guardan las dos cosas.
 
+## App Android
+
+La APK (`apps/movil`, con Capacitor) abre la web publicada en `URL_APP` y le añade lo que un navegador no da. Las mejoras de la web llegan al desplegar, sin reinstalar; solo hace falta una APK nueva si cambia `apps/movil`.
+
+```sh
+URL_APP=https://app.ejemplo.com pnpm apk
+```
+
+- Hace falta un JDK 21 o posterior y el SDK de Android. En un Mac con Android Studio se encuentran solos; si no, van en `JAVA_HOME` y `ANDROID_HOME`. La primera vez descarga Gradle y la plataforma de Android que le falte.
+- Funciona desde Android 8, con «Android System WebView» 123 o posterior. Con uno más viejo la app pide actualizarlo.
+- Sin conexión enseña una página propia con «Reintentar»: no se puede marcar, porque la hora la pone el servidor.
+- Por ahora solo compila la APK de pruebas, firmada con la clave de depuración de cada equipo: **no es para repartir**. Antes de la primera hay que fijar el dominio y el identificador (`ID_APP`, en `src/configuracion.ts` y `android/app/build.gradle`): al cambiarlo, Android la trata como otra app.
+
+Para probarla en un emulador o un teléfono con USB contra la web local, la dirección tiene que ser `localhost`, porque fuera de https solo ahí hay ubicación:
+
+```sh
+URL_APP=http://localhost:5273 pnpm apk
+adb reverse tcp:5273 tcp:5273
+adb install -r apps/movil/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
 ## Estructura
 
 ```
 apps/
   api/       API NestJS (Fastify): guard de sesión, envoltorio { ok, datos | error }
   web/       App React (Vite), instalable en el móvil
+  movil/     App Android (Capacitor) que abre la web publicada
   herramientas/  Comandos para operar el sistema: importador de centros de costo, verificador del entorno y consola de pruebas
   e2e/       Pruebas de extremo a extremo (Playwright) de los flujos críticos
 packages/

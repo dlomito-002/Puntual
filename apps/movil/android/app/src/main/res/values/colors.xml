@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Los de apps/web/src/presentacion/estilos.css. -->
+<resources>
+    <color name="marca">#17603F</color>
+    <color name="fondo">#F4F6F5</color>
+</resources>

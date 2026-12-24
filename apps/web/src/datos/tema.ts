@@ -1,3 +1,5 @@
+import { pintarBarras } from "./nativo.js";
+
 export const TEMAS = ["automatico", "claro", "oscuro"] as const;
 export type Tema = (typeof TEMAS)[number];
 
@@ -18,6 +20,7 @@ export function leerTema(): Tema {
 /** El CSS decide los colores a partir de `data-tema`; sin él sigue al sistema. */
 export function aplicarTema(tema: Tema): void {
   document.documentElement.dataset["tema"] = tema;
+  pintarBarras(tema);
 }
 
 export function guardarTema(tema: Tema): void {
