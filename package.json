@@ -10,6 +10,7 @@
     "test": "turbo run test",
     "test:coverage": "turbo run test:coverage",
     "e2e": "pnpm --filter @carrousel/web build && pnpm --silent --filter @carrousel/e2e e2e",
+    "apk": "pnpm --silent --filter @carrousel/movil apk",
     "db:up": "docker compose -f deploy/docker-compose.dev.yml up -d",
     "db:down": "docker compose -f deploy/docker-compose.dev.yml down",
     "db:migrate": "pnpm --filter @carrousel/db migrate up",

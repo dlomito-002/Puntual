@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Capacitor pasa a este tema, por su nombre, al abrir la app. -->
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/fondo</item>
+    </style>
+
+    <style name="Arranque" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/marca</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/icono</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>
+</resources>

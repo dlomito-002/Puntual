@@ -57,6 +57,11 @@ Orden sugerido para reconstruir Carrousel desde cero en un stack nuevo. Cada fas
 - Importador de CECO, consola de pruebas y verificador del entorno desplegado.
 - Pruebas extremo a extremo de los flujos críticos y cobertura del 80 % o más.
 
+### Fase 8 — App Android
+- APK instalable directa que abre la web publicada (RNF-17), con el GPS y los permisos de Android (RNF-13, RNF-18) y un aviso propio sin conexión (8a).
+- Acceso con Google desde el navegador del sistema y enlaces de los correos que se abren en la app (RNF-08) (8b).
+- Guardar el CSV del reporte, APK firmada y su compilación en la integración continua (8c).
+
 ## Migración de datos desde el sistema actual
 
 ### Qué migrar, en orden

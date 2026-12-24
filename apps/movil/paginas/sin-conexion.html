@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>No se pudo abrir Carrousel</title>
+    <style>
+      :root { color-scheme: light dark; --fondo: #f4f6f5; --texto: #14201b; --suave: #4b5a53; --marca: #17603f; --sobre-marca: #fff; }
+      @media (prefers-color-scheme: dark) {
+        :root { --fondo: #101614; --texto: #e8efec; --suave: #a5b5ae; --marca: #7fd3a6; --sobre-marca: #0c2117; }
+      }
+      * { box-sizing: border-box; }
+      body { min-height: 100vh; margin: 0; padding: 1.5rem; display: flex; flex-direction: column; justify-content: center; gap: 1rem; background: var(--fondo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif; }
+      h1 { margin: 0; font-size: 1.5rem; line-height: 1.25; }
+      p { margin: 0; color: var(--suave); }
+      button { min-height: 3rem; margin-top: 0.5rem; border: 0; border-radius: 0.75rem; background: var(--marca); color: var(--sobre-marca); font: inherit; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <h1 id="titulo">No se pudo abrir Carrousel</h1>
+    <p id="explicacion">Revisa tu internet o inténtalo en unos minutos. Sin conexión no se puede marcar: la hora la pone el servidor.</p>
+    <button type="button" id="reintentar">Reintentar</button>
+    <script>
+      // `replace`: que el botón atrás no vuelva a esta página.
+      const abrir = () => location.replace("__URL_APP__");
+      // Capacitor también abre esta página si el WebView es demasiado viejo para la web (configuracion.ts).
+      if (CSS.supports("color", "light-dark(#000, #fff)")) {
+        document.getElementById("reintentar").addEventListener("click", abrir);
+        addEventListener("online", abrir);
+      } else {
+        document.title = "Hay que actualizar el teléfono";
+        document.getElementById("titulo").textContent = "Hay que actualizar el teléfono";
+        document.getElementById("explicacion").textContent =
+          "Carrousel necesita una versión más nueva de «Android System WebView». Actualízala, junto con Chrome, en Play Store y vuelve a abrir la app.";
+        document.getElementById("reintentar").remove();
+      }
+    </script>
+  </body>
+</html>

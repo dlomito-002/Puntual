@@ -57,6 +57,7 @@ export default tseslint.config(
       "**/.turbo/**",
       "**/playwright-report/**",
       "**/test-results/**",
+      "apps/movil/android/**",
     ],
   },
   js.configs.recommended,
