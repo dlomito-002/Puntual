@@ -22,6 +22,11 @@ export async function abrirEnNavegador(url: string): Promise<void> {
   await puente()?.nativePromise(ENLACES_NATIVOS, "abrirEnNavegador", { url });
 }
 
+/** Un WebView no descarga archivos: Android pregunta dónde guardarlo. Cancelar no es un error. */
+export async function guardarCsvEnElTelefono(nombre: string, contenido: string): Promise<void> {
+  await puente()?.nativePromise("Archivos", "guardarCsv", { nombre, contenido });
+}
+
 /** Color de la hora y la batería. El nombre es el del fondo: DARK las pinta claras. */
 const ESTILO_BARRAS = { automatico: "DEFAULT", claro: "LIGHT", oscuro: "DARK" } as const;
 

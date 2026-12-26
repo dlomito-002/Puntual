@@ -1,23 +1,33 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
+import { huellaDe, planDeCompilacion, rutaApksigner, sinFirma } from "./compilacion.js";
 import { configuracionCapacitor, PAGINA_SIN_CONEXION } from "./configuracion.js";
 import { entornoAndroid } from "./entorno-android.js";
 import { conDireccion } from "./paginas.js";
 
 const DIRECTORIO = join(import.meta.dirname, "..");
 const DIRECTORIO_ANDROID = join(DIRECTORIO, "android");
-const APK = join(DIRECTORIO_ANDROID, "app/build/outputs/apk/debug/app-debug.apk");
+const DIRECTORIO_APK = join(DIRECTORIO_ANDROID, "app/build/outputs/apk");
 
-function lanzar(comando: string, argumentos: readonly string[], directorio: string, entorno: NodeJS.ProcessEnv): void {
-  const { status, error } = spawnSync(comando, argumentos, { cwd: directorio, env: entorno, stdio: "inherit" });
+type Salida = "inherit" | "pipe";
+
+/** Devuelve lo que escribe si `salida` es «pipe»; si no, va a la pantalla. */
+function lanzar(comando: string, argumentos: readonly string[], directorio: string, entorno: NodeJS.ProcessEnv, salida: Salida = "inherit"): string {
+  const { status, error, stdout } = spawnSync(comando, argumentos, {
+    cwd: directorio,
+    env: entorno,
+    stdio: ["inherit", salida, "inherit"],
+    encoding: "utf8",
+  });
   if (error) {
     throw error;
   }
   if (status !== 0) {
     throw new Error(`Falló: ${comando} ${argumentos.join(" ")}`);
   }
+  return stdout ?? "";
 }
 
 /** Lo único que va dentro de la APK. Capacitor exige un index.html, aunque no se abre nunca. */
@@ -29,19 +39,30 @@ function escribirPaginas(urlApp: string): void {
   writeFileSync(join(destino, PAGINA_SIN_CONEXION), conDireccion(leer(PAGINA_SIN_CONEXION), urlApp));
 }
 
-/** Compila la APK de pruebas que abre la app publicada en URL_APP. */
-function compilar(): void {
+/** Compila la APK que abre la app publicada en URL_APP: la de pruebas o, con `--firmada`, la de repartir. */
+function compilar(argumentos: readonly string[]): void {
   const { urlApp, configuracion } = configuracionCapacitor(process.env);
-  const entorno = { ...process.env, ...entornoAndroid(process.env, homedir(), existsSync) };
+  const plan = planDeCompilacion(argumentos, process.env, urlApp, existsSync);
+  const android = entornoAndroid(process.env, homedir(), existsSync);
+  // `apksigner` usa el primer Java del PATH, sin mirar JAVA_HOME.
+  const entorno = { ...process.env, ...android, PATH: [join(android.JAVA_HOME, "bin"), process.env["PATH"]].join(delimiter) };
   writeFileSync(join(DIRECTORIO, "capacitor.config.json"), `${JSON.stringify(configuracion, null, 2)}\n`);
   escribirPaginas(urlApp);
-  lanzar("pnpm", ["exec", "cap", "sync", "android"], DIRECTORIO, entorno);
-  lanzar("./gradlew", ["--quiet", "assembleDebug"], DIRECTORIO_ANDROID, entorno);
-  console.log(`\nAPK de pruebas para ${urlApp}:\n${APK}`);
+  lanzar("pnpm", ["exec", "cap", "sync", "android"], DIRECTORIO, sinFirma(entorno));
+  lanzar("./gradlew", ["--quiet", ...plan.gradle], DIRECTORIO_ANDROID, entorno);
+
+  const apk = join(DIRECTORIO_APK, plan.apk);
+  if (!plan.firmada) {
+    console.log(`\nAPK de pruebas para ${urlApp}:\n${apk}`);
+    return;
+  }
+  const apksigner = rutaApksigner(android.ANDROID_HOME, readdirSync(join(android.ANDROID_HOME, "build-tools")));
+  const huella = huellaDe(lanzar(apksigner, ["verify", "--print-certs", apk], DIRECTORIO, sinFirma(entorno), "pipe"));
+  console.log(`\nAPK firmada para ${urlApp}:\n${apk}\n\nLa web se compila con su huella:\nHUELLAS_APK=${huella}`);
 }
 
 try {
-  compilar();
+  compilar(process.argv.slice(2));
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;

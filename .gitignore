@@ -11,3 +11,9 @@ apps/movil/web/
 .env.*
 !.env.example
 .DS_Store
+
+# La clave con la que se firma la APK (README): su sitio es fuera del repositorio
+*.p12
+*.jks
+*.keystore
+firma.env
