@@ -366,10 +366,13 @@ describe("Avisos en tiempo real (RNF-14, RP-05)", () => {
       destroy: vi.fn(),
       end: vi.fn(),
     });
+    // Como una respuesta de verdad: al destruirla se cierra, y deja de recibir avisos.
+    atascada.destroy.mockImplementation(() => void atascada.emit("close"));
     app.get(Avisos).conectar(equipo.empleado, randomBytes(32), atascada as unknown as ServerResponse);
     await marcar();
-    await vi.waitFor(() => expect(atascada.destroy).toHaveBeenCalledOnce(), ESPERA);
-    atascada.emit("close");
+    await su.query("UPDATE empresa SET nombre = nombre || ' 2' WHERE id = $1", [equipo.empresa]);
+    await alDia();
+    expect(atascada.destroy).toHaveBeenCalledOnce();
   });
 
   it("ignora un mensaje que no entiende y sigue avisando", async () => {
