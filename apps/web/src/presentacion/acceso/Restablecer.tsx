@@ -13,6 +13,21 @@ import { useTokenDelEnlace } from "../useTokenDelEnlace.js";
 /** A3: pantalla del enlace de recuperación. */
 export function Restablecer() {
   const token = useTokenDelEnlace();
+  return (
+    <PaginaSimple titulo="Elige una contraseña nueva">
+      {token === null ? (
+        <Aviso tipo="error">El enlace está incompleto. Ábrelo de nuevo desde el correo o pide otro.</Aviso>
+      ) : (
+        <ElegirContrasena key={token} token={token} />
+      )}
+      <nav className="enlaces" aria-label="Otras opciones de acceso">
+        <Link to={RUTAS.recuperar}>Pedir otro enlace</Link>
+      </nav>
+    </PaginaSimple>
+  );
+}
+
+function ElegirContrasena({ token }: { token: string }) {
   const navegar = useNavigate();
   const fijarEstado = useFijarEstado();
   const [contrasena, setContrasena] = useState("");
@@ -26,22 +41,13 @@ export function Restablecer() {
   });
 
   return (
-    <PaginaSimple titulo="Elige una contraseña nueva">
-      {token === null ? (
-        <Aviso tipo="error">El enlace está incompleto. Ábrelo de nuevo desde el correo o pide otro.</Aviso>
-      ) : (
-        <Formulario
-          boton="Guardar contraseña"
-          enviando={restablecer.isPending}
-          error={restablecer.error}
-          alEnviar={() => restablecer.mutate({ token, contrasena })}
-        >
-          <CampoContrasenaNueva etiqueta="Contraseña nueva" valor={contrasena} alCambiar={setContrasena} />
-        </Formulario>
-      )}
-      <nav className="enlaces" aria-label="Otras opciones de acceso">
-        <Link to={RUTAS.recuperar}>Pedir otro enlace</Link>
-      </nav>
-    </PaginaSimple>
+    <Formulario
+      boton="Guardar contraseña"
+      enviando={restablecer.isPending}
+      error={restablecer.error}
+      alEnviar={() => restablecer.mutate({ token, contrasena })}
+    >
+      <CampoContrasenaNueva etiqueta="Contraseña nueva" valor={contrasena} alCambiar={setContrasena} />
+    </Formulario>
   );
 }

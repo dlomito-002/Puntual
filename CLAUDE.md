@@ -60,7 +60,7 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
   - Si la cuenta no tenía el correo verificado, pudo registrarla otra persona: pierde contraseña, nombre, sesiones, enlaces y códigos, y se avisa por correo.
   - Riesgo aceptado: quien se haga con un dominio caducado puede entrar en las cuentas de ese dominio, igual que con la recuperación por correo.
   - Web: `GET /auth/google` → Google → `GET /auth/google/retorno` → `URL_APP/` con la cookie, o `URL_APP/acceso#error=CODIGO`.
-  - APK: Google no permite entrar en un webview. La app abre `/auth/google?destino=app&reto=<S256>` en el navegador del sistema, recibe `URL_APP_MOVIL#codigo=…` (2 minutos, un solo uso) y lo canjea en `POST /auth/google/canje` con su `verificador`.
+  - APK: Google no permite entrar en un webview. La app abre `/auth/google?destino=app&reto=<S256>` en el navegador del sistema, vuelve por `URL_APP/acceso/app#codigo=…` (2 minutos, un solo uso) y lo canjea en `POST /auth/google/canje` con su `verificador`.
 - **Invitaciones (C3, 2d):** `invitacion` es solo una fila pendiente; la cuenta y el perfil se crean juntos al aceptar, así que un fallo nunca deja una cuenta huérfana.
   - Aceptar (`POST /auth/invitacion/aceptar`) prueba la posesión del correo, como la recuperación: si la cuenta no estaba verificada exige contraseña y expulsa a quien la registró antes. El enlace dura 3 días.
   - Al aceptar se vuelve a exigir que quien invitó sea admin activo, de una empresa activa y con ese centro en su subárbol (`admin_alcanza_centro`).
@@ -197,9 +197,15 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
   - No sigue redirecciones, que llevarían la cookie a otra dirección, ni lee el canal de avisos. Lee como mucho 5 MB por respuesta, y todo lo que viene del servidor pasa por `limpiar` antes de llegar a la pantalla: un servidor podría borrarla o pintar otra cosa con secuencias de escape.
 - El tema `centros` de los avisos sale al crear, renombrar o mover un centro, para toda la empresa (`app_lectores_de_empresa`): mover uno cambia el alcance de toda su rama. Como `pg_notify` agrupa los iguales, una carga entera da un solo aviso.
 
-### App Android (8a, `apps/movil`)
+### App Android (8, `apps/movil`)
 - La APK carga `URL_APP` (`server.url`), no lleva la web dentro. Así la cookie, el `Origin` y la política de contenido son los de siempre: no abras CORS ni `SameSite` por ella.
 - **La web se despliega sin reinstalar la APK**: puede encontrarse con una más antigua. Todo lo nativo se pide en `apps/web/src/datos/nativo.ts` y nunca puede ser imprescindible.
+- **Enlaces (8b):** las direcciones que se abren desde fuera están en `ENLACES` (`packages/esquemas`), y las usan la API, la web, el verificador y el manifiesto de Android (una prueba los compara). El servidor sale de `URL_APP` al compilar.
+  - Android los abre en la app solo si `/.well-known/assetlinks.json` lleva la firma de la APK (`HUELLAS_APK` al compilar la web). Si no, se abren en el navegador, como siempre: nada puede depender de que funcione.
+  - `Enlaces` recibe direcciones de cualquier app: solo carga las del mismo origen, puerto incluido. Un enlace ya usado no se repite al volver desde «recientes» (`MainActivity`).
+  - Entrar con Google: `src/datos/google-app.ts` guarda el verificador en `localStorage`, porque Android puede cerrar la app mientras tanto. Un código que llega sin un verificador guardado no se envía: podría ser de la cuenta de otra persona.
+  - Riesgo aceptado: PKCE no protege de otra app instalada que empiece ella el acceso (`destino=app` con su propio reto) y reciba el código por declarar la misma dirección. En Android 12 o posterior la persona tendría que habilitarla a mano; en 8–11, elegirla en el selector, si la nuestra no está instalada y verificada. Por eso `HUELLAS_APK` va siempre en producción.
+  - Si el navegador no salta solo a la app, `/acceso/app` ofrece un enlace `intent:` que nombra la app. Lo que se escribe en él se valida antes: un `;` cambiaría a qué app se abre.
 - `allowNavigation` va vacío: cualquier otro sitio se abre en el navegador. Los complementos nativos los pueden usar la web publicada y `https://localhost`, donde solo hay páginas de `paginas/`. `CapacitorHttp` y `CapacitorCookies` van apagados: se saltarían la política de contenido.
 - `Navegacion` ocupa el lugar del complemento `WebView` de Capacitor, que no se puede apagar, y no deja que un enlace abra otras apps salvo el navegador, el correo y el teléfono. Al actualizar Capacitor, comprueba que lo sigue sustituyendo.
 - El GPS no usa complemento: Capacitor traduce `navigator.geolocation` al permiso de Android, que se pide al marcar (RNF-18).
@@ -207,7 +213,7 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - `Fondo` pinta el fondo de las barras del teléfono según el tema de la app. `SystemBars` lo repinta con el del sistema al girar: por eso va después. Los colores de `res/values*/colors.xml` son los de `estilos.css`.
 - `allowBackup` y `sin_copias.xml` dejan la cookie de sesión fuera de las copias de seguridad. La APK de pruebas admite http solo hacia el propio equipo (`src/debug`); la otra, nunca.
 - `capacitor.config.json`, `web/`, `capacitor.settings.gradle` y `capacitor.build.gradle` los genera `pnpm apk`: no se editan ni se guardan.
-- El Java no tiene pruebas automáticas: después de tocarlo, compruébalo en un emulador (marcar, atrás, sin conexión, girar, los dos temas).
+- El Java no tiene pruebas automáticas: después de tocarlo, compruébalo en un emulador (marcar, atrás, sin conexión, girar, los dos temas, un enlace con la app abierta y cerrada). Para los enlaces, `adb shell pm set-app-links --package com.carrousel.app 1 <servidor>` y `pm set-app-links-user-selection --package com.carrousel.app --user 0 true <servidor>` hacen de verificación.
 
 ## Migraciones (`packages/db/migrations`)
 - SQL plano de node-pg-migrate, con las secciones `-- Up Migration` y `-- Down Migration`. El nombre sigue el patrón `AAAAMMDDhhmmss_tema.sql`.

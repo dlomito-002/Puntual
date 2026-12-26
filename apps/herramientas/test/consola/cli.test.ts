@@ -268,12 +268,16 @@ describe("Consola de pruebas", () => {
       "}",
       "Sesiones cerradas: ana, luis.",
     ]);
-    expect(sinSalud(recibidas).map(({ que, cookie }) => [que, cookie])).toEqual([
+    const enviadas = sinSalud(recibidas).map(({ que, cookie }) => [que, cookie]);
+    expect(enviadas.slice(0, 5)).toEqual([
       ["POST /api/auth/login", undefined],
       ["POST /api/auth/login", undefined],
       ["GET /api/yo", "carrousel_sesion=token-1"],
       ["GET /api/yo", "carrousel_sesion=token-2"],
       ["GET /api/yo", undefined],
+    ]);
+    // Se cierran a la vez: pueden llegar en cualquier orden.
+    expect(enviadas.slice(5).toSorted()).toEqual([
       ["POST /api/auth/logout", "carrousel_sesion=token-1"],
       ["POST /api/auth/logout", "carrousel_sesion=token-2"],
     ]);

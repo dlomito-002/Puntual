@@ -28,6 +28,19 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- Los enlaces de los correos y la vuelta de Google (`ENLACES`, en packages/esquemas). El servidor sale
+                 de URL_APP. Android los abre aquí si la web publica `assetlinks.json` con la firma de esta APK. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${esquemaApp}" android:host="${servidorApp}" />
+                <data android:path="/invitacion" />
+                <data android:path="/restablecer-contrasena" />
+                <data android:path="/confirmar-correo" />
+                <data android:path="/acceso/app" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>

@@ -23,6 +23,8 @@ const BIEN: Readonly<Record<string, Contestar>> = {
   "GET /invitacion": [200, CABECERAS, PAGINA],
   "GET /restablecer-contrasena": [200, CABECERAS, PAGINA],
   "GET /confirmar-correo": [200, CABECERAS, PAGINA],
+  "GET /acceso/app": [200, CABECERAS, PAGINA],
+  "GET /.well-known/assetlinks.json": json(200, [{ relation: [], target: { package_name: "com.carrousel.app" } }]),
   "GET /api/salud": json(200, { ok: true, datos: { estado: "ok" } }),
   "GET /api/yo": error(401, "SIN_SESION"),
   "POST /api/auth/logout": (origen) => (origen?.startsWith("http://127.0.0.1:") ? CERRADA : error(403, "ORIGEN_NO_PERMITIDO")),
@@ -85,6 +87,19 @@ describe("Revisar la app publicada", () => {
     // Algunos servidores dan la página de la app, pero con un 404.
     const url = await publicar({ "GET /restablecer-contrasena": [404, { "content-type": "text/html" }, "<h1>404</h1>"], "GET /invitacion": [404, CABECERAS, PAGINA] });
     expect(await revisarWeb(url)).toEqual(["/invitacion no devuelve la app (respondió 404).", "/restablecer-contrasena no devuelve la app (respondió 404)."]);
+  });
+
+  it.each<[string, Respuesta, number]>([
+    ["no se publica y el servidor da un 404", [404, {}, ""], 0],
+    ["no se publica y el servidor da la página de la app", [200, CABECERAS, PAGINA], 0],
+    ["redirige: Android no lo sigue", [301, { location: "/otra" }, ""], 1],
+    ["el servidor no lo deja leer", [403, {}, ""], 1],
+    ["no va como JSON", [200, { "content-type": "text/plain" }, '[{"target":{"package_name":"com.carrousel.app"}}]'], 1],
+    ["nombra otra app", json(200, [{ target: { package_name: "com.otra.app" } }]), 1],
+  ])("RNF-08: assetlinks.json: %s", async (_caso, respuesta, problemas) => {
+    const encontrados = await revisarWeb(await publicar({ "GET /.well-known/assetlinks.json": respuesta }));
+    expect(encontrados.filter((problema) => problema.includes("assetlinks.json"))).toHaveLength(problemas);
+    expect(encontrados).toHaveLength(problemas);
   });
 
   it("nota que en la dirección hay otra página", async () => {

@@ -1,8 +1,8 @@
 import { CODIGOS_ERROR, type CodigoError } from "@carrousel/esquemas";
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { StrictMode } from "react";
-import { MemoryRouter, useLocation } from "react-router";
+import { StrictMode, useEffect } from "react";
+import { MemoryRouter, type NavigateFunction, useLocation, useNavigate } from "react-router";
 import { vi } from "vitest";
 import { App } from "../src/presentacion/App.js";
 import { Proveedores } from "../src/presentacion/Proveedores.js";
@@ -67,7 +67,16 @@ export function simularApi(iniciales: Respuestas) {
   };
 }
 
+const navegacion: { actual: NavigateFunction | null } = { actual: null };
+
+/** Llega otro enlace con la app ya abierta. */
+export const llegarA = (url: string): Promise<void> => act(async () => void (await navegacion.actual?.(url)));
+
 function Ubicacion() {
+  const navegar = useNavigate();
+  useEffect(() => {
+    navegacion.actual = navegar;
+  }, [navegar]);
   const { pathname, hash } = useLocation();
   return <span data-testid="url">{`${pathname}${hash}`}</span>;
 }

@@ -5,7 +5,7 @@ import { tokenDelFragmento } from "../datos/fragmento.js";
 import { RUTAS } from "./rutas.js";
 
 /** Quita el fragmento de la URL: el token no debe quedar en el historial. */
-function useBorrarFragmento(activo: boolean): void {
+export function useBorrarFragmento(activo: boolean): void {
   const { pathname, hash } = useLocation();
   const navegar = useNavigate();
   useEffect(() => {

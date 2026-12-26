@@ -1,7 +1,5 @@
+import { ENLACES } from "@carrousel/esquemas";
 import type { MensajeCorreo } from "../correo/correo.js";
-
-/** Ruta de la app web que recibe el token y pide la nueva contraseña. */
-export const RUTA_RESTABLECER = "/restablecer-contrasena";
 
 export interface DatosCorreoRecuperacion {
   de: string;
@@ -17,7 +15,7 @@ export interface DatosCorreoRecuperacion {
  * registró, que puede no ser el dueño del correo.
  */
 export function correoRecuperacion(datos: DatosCorreoRecuperacion): MensajeCorreo {
-  const enlace = `${datos.urlApp}${RUTA_RESTABLECER}#token=${datos.token}`;
+  const enlace = `${datos.urlApp}${ENLACES.restablecer}#token=${datos.token}`;
   return {
     de: datos.de,
     para: datos.para,

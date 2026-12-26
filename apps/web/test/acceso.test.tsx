@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { canalAbierto } from "./canal-simulado.js";
-import { abrir, CONTRASENA, estado, exito, fallo, PERFIL, simularApi, TOKEN } from "./apoyo.js";
+import { abrir, CONTRASENA, estado, exito, fallo, llegarA, PERFIL, simularApi, TOKEN } from "./apoyo.js";
 
 const titulo = (nombre: string) => screen.findByRole("heading", { level: 1, name: nombre });
 const boton = (nombre: string) => screen.getByRole("button", { name: nombre });
@@ -157,6 +157,19 @@ describe("A3: recuperar la contraseña", () => {
     expect(await titulo("Iniciar sesión")).toBeInTheDocument();
     expect(screen.getByText("Contraseña cambiada. Entra con la nueva.")).toBeInTheDocument();
     expect(api.enviado("POST /auth/recuperacion/confirmar")).toEqual([{ token: TOKEN, contrasena: CONTRASENA }]);
+  });
+
+  it("otro enlace sobre la misma pantalla empieza de cero, sin el error del anterior", async () => {
+    simularApi({ "GET /auth/estado": estado("sin_sesion"), "POST /auth/recuperacion/confirmar": fallo("ENLACE_INVALIDO") });
+    const persona = abrir(`/restablecer-contrasena#token=${TOKEN}`);
+    await persona.type(screen.getByLabelText("Contraseña nueva"), CONTRASENA);
+    await persona.click(boton("Guardar contraseña"));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+    await llegarA(`/restablecer-contrasena#token=${"n".repeat(43)}`);
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Contraseña nueva")).toHaveValue("");
   });
 
   it("un enlace cortado se explica", async () => {

@@ -5,9 +5,22 @@
  */
 interface PuenteNativo {
   nativePromise: (complemento: string, metodo: string, opciones: object) => Promise<unknown>;
+  isPluginAvailable: (complemento: string) => boolean;
 }
 
 const puente = (): PuenteNativo | undefined => (globalThis as { Capacitor?: PuenteNativo }).Capacitor;
+
+const ENLACES_NATIVOS = "Enlaces";
+
+export const enLaApk = (): boolean => puente() !== undefined;
+
+/** Una APK anterior a la 8b no sabe hacerlo. */
+export const puedeAbrirNavegador = (): boolean => puente()?.isPluginAvailable(ENLACES_NATIVOS) === true;
+
+/** Abre una dirección de la propia web en el navegador del teléfono, encima de la app. */
+export async function abrirEnNavegador(url: string): Promise<void> {
+  await puente()?.nativePromise(ENLACES_NATIVOS, "abrirEnNavegador", { url });
+}
 
 /** Color de la hora y la batería. El nombre es el del fondo: DARK las pinta claras. */
 const ESTILO_BARRAS = { automatico: "DEFAULT", claro: "LIGHT", oscuro: "DARK" } as const;
