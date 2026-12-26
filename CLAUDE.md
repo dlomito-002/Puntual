@@ -198,7 +198,7 @@ Para levantar el proyecto en una computadora nueva, sigue `docs/puesta-en-marcha
   - `POST /auth/login` no se puede enviar como petición suelta: se mira la dirección ya resuelta, para que `/auth/./login` o `/%61uth/login` no lo esquiven. Tampoco se envía una ruta que al resolverse salga de `/api` (`..`, `%2e%2e`).
   - No sigue redirecciones, que llevarían la cookie a otra dirección, ni lee el canal de avisos. Lee como mucho 5 MB por respuesta, y todo lo que viene del servidor pasa por `limpiar` antes de llegar a la pantalla: un servidor podría borrarla o pintar otra cosa con secuencias de escape.
 - **Datos de ejemplo (`pnpm db:demo`):**
-  - Crea el usuario de la API y la empresa `DEMO`. Sus contraseñas están publicadas: se niega si la base no es de esta máquina, mirando a dónde se conectaría `pg` (`?host=` cambia el servidor).
+  - Aplica las migraciones pendientes y crea el usuario de la API y la empresa `DEMO`. Sus contraseñas están publicadas: se niega si la base no es de esta máquina, mirando a dónde se conectaría `pg` (`?host=` cambia el servidor).
   - Escribe con SQL directo, no con las funciones de la app. Si una migración cambia lo que se guarda al marcar, cambia también `sembrar.ts`.
   - Si cambian los pasos para arrancar, cambia `docs/puesta-en-marcha.md`.
 - El tema `centros` de los avisos sale al crear, renombrar o mover un centro, para toda la empresa (`app_lectores_de_empresa`): mover uno cambia el alcance de toda su rama. Como `pg_notify` agrupa los iguales, una carga entera da un solo aviso.

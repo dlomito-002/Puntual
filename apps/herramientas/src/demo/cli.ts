@@ -1,4 +1,5 @@
 import { parseArgs } from "node:util";
+import { migrar } from "@carrousel/db";
 import pg from "pg";
 import {
   conectar,
@@ -19,7 +20,7 @@ import { sembrar } from "./sembrar.js";
 const USO = [
   "Uso: pnpm db:demo",
   "",
-  `Prepara la base de desarrollo para probar la app: el usuario de la API y una empresa de ejemplo (${CODIGO_DEMO}).`,
+  `Prepara la base de desarrollo para probar la app: aplica las migraciones pendientes y crea el usuario de la API y una empresa de ejemplo (${CODIGO_DEMO}).`,
   "Si la empresa ya existe no la cambia. Solo funciona con una base de datos de esta máquina.",
   "DATABASE_URL (opcional): por defecto, la de deploy/docker-compose.dev.yml.",
 ];
@@ -67,12 +68,13 @@ export async function ejecutar(argumentos: readonly string[], entorno: Entorno, 
     return SALIDA_FALLO;
   }
   try {
+    await migrar(direccion);
     const esNueva = await sembrar(cliente);
     escribir(esNueva ? "Empresa de ejemplo creada." : "La empresa de ejemplo ya existe: no se ha cambiado. Al crearla, los datos eran:");
     comoEntrar().forEach(escribir);
     return SALIDA_BIEN;
   } catch (error) {
-    escribir(`No se ha guardado nada: ${mensaje(error)}. ¿Aplicaste antes las migraciones (pnpm db:migrate) y con su mismo usuario?`);
+    escribir(`No se pudo preparar la base de datos: ${mensaje(error)}. DATABASE_URL debe ser la del usuario de las migraciones.`);
     return SALIDA_FALLO;
   } finally {
     await cliente.end();

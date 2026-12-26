@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { huellaDe, planDeCompilacion, rutaApksigner, sinFirma } from "../src/compilacion.js";
 
@@ -71,7 +72,7 @@ describe("la huella de la firma", () => {
   });
 
   it("usa el apksigner de las herramientas más nuevas", () => {
-    expect(rutaApksigner("/sdk", ["9.0.0", "37.0.0", "36.1.0", ".DS_Store"])).toBe("/sdk/build-tools/37.0.0/apksigner");
+    expect(rutaApksigner("/sdk", ["9.0.0", "37.0.0", "36.1.0", ".DS_Store"])).toBe(join("/sdk/build-tools/37.0.0/lib/apksigner.jar"));
   });
 
   it("sin herramientas instaladas lo dice", () => {

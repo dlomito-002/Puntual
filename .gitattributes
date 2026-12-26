@@ -1,0 +1,4 @@
+# En Windows, git cambiaría los finales de línea: se rompería `gradlew`, y las funciones de las migraciones no
+# coincidirían con `esquema-esperado.json`.
+* text=auto eol=lf
+*.bat -text

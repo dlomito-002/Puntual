@@ -71,7 +71,7 @@ export function huellaDe(salida: string): string {
   return huella;
 }
 
-/** `versiones`: lo que hay en la carpeta `build-tools` del SDK. */
+/** El `.jar`, que se lanza igual en todos los sistemas. `versiones`: lo que hay en la carpeta `build-tools` del SDK. */
 export function rutaApksigner(sdk: string, versiones: readonly string[]): string {
   const ultima = versiones
     .filter((nombre) => /^\d/.test(nombre))
@@ -80,5 +80,5 @@ export function rutaApksigner(sdk: string, versiones: readonly string[]): string
   if (!ultima) {
     throw new Error("El SDK de Android no tiene build-tools: no se puede comprobar la firma");
   }
-  return join(sdk, "build-tools", ultima, "apksigner");
+  return join(sdk, "build-tools", ultima, "lib/apksigner.jar");
 }

@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { DIRECTORIO_MIGRACIONES } from "@carrousel/db";
 import { type BaseDePruebas, levantarBaseDePruebas } from "@carrousel/db/pruebas";
+import { readdir } from "node:fs/promises";
 import { verify } from "@node-rs/argon2";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -72,10 +74,21 @@ describe("Comando db:demo", () => {
     }
   });
 
-  it("si faltan las migraciones lo dice y no deja nada a medias", async () => {
-    const vacia = `vacia_${randomUUID().slice(0, 8)}`;
-    await como(url(), (su) => su.query(`CREATE DATABASE ${vacia} TEMPLATE template0`));
-    expect(await lanzar([], direccion(url(), vacia))).toMatchObject({ salida: 1, texto: expect.stringContaining("pnpm db:migrate") });
+  it("RNF-12: en una base vacía aplica antes las migraciones", async () => {
+    const vacia = direccion(url(), `vacia_${randomUUID().slice(0, 8)}`);
+    await como(url(), (su) => su.query(`CREATE DATABASE ${new URL(vacia).pathname.slice(1)} TEMPLATE template0`));
+    const { salida, texto } = await lanzar([], vacia);
+    expect(salida, texto).toBe(0);
+    const aplicadas = await como(vacia, (su) => su.query<{ n: number }>("SELECT count(*)::int AS n FROM pgmigrations"));
+    expect(aplicadas.rows[0]?.n).toBe((await readdir(DIRECTORIO_MIGRACIONES)).length);
+  });
+
+  it("si no puede preparar la base, lo dice y no guarda nada", async () => {
+    const { nombre, clave } = USUARIO_API;
+    const { salida, texto } = await lanzar([], direccion(url(), new URL(url()).pathname.slice(1), { nombre, clave }));
+    expect(salida).toBe(1);
+    expect(texto).toContain("No se pudo preparar la base de datos");
+    expect(texto).not.toContain(clave);
   });
 
   it("explica cómo se usa, y qué falla si la dirección no vale o nadie responde", async () => {

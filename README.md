@@ -24,7 +24,7 @@ Control de asistencia con geocerca y aprobación de horas extras para personal d
 | `URL_APP=https://… pnpm apk` | Compila la APK de pruebas (ver [App Android](#app-android)) |
 | `pnpm db:up` / `pnpm db:down` | Postgres local de desarrollo |
 | `DATABASE_URL=… pnpm db:migrate` | Aplica las migraciones (ver `.env.example`) |
-| `pnpm db:demo` | Crea en la base local el usuario de la API y una empresa de ejemplo |
+| `pnpm db:demo` | En la base local: aplica las migraciones y crea el usuario de la API y una empresa de ejemplo |
 | `pnpm dev` | Levanta la API y la web a la vez, con la configuración de `.env` |
 | `pnpm --filter @carrousel/api dev` | Levanta solo la API en modo desarrollo |
 | `pnpm --filter @carrousel/web dev` | Levanta solo la web en http://localhost:5173, con la API detrás de `/api` |
@@ -151,7 +151,7 @@ La APK (`apps/movil`, con Capacitor) abre la web publicada en `URL_APP` y le añ
 URL_APP=https://app.ejemplo.com pnpm apk
 ```
 
-- Hace falta un JDK 21 o posterior y el SDK de Android. En un Mac con Android Studio se encuentran solos; si no, van en `JAVA_HOME` y `ANDROID_HOME`. La primera vez descarga Gradle y la plataforma de Android que le falte.
+- Hace falta un JDK 21 o posterior y el SDK de Android. En un Mac o en Windows, con Android Studio, se encuentran solos; si no, van en `JAVA_HOME` y `ANDROID_HOME`. La primera vez descarga Gradle y la plataforma de Android que le falte.
 - Funciona desde Android 8, con «Android System WebView» 123 o posterior. Con uno más viejo la app pide actualizarlo.
 - Sin conexión enseña una página propia con «Reintentar»: no se puede marcar, porque la hora la pone el servidor.
 - Sin más opciones compila la APK de pruebas, firmada con la clave de depuración de cada equipo: **no es para repartir**.

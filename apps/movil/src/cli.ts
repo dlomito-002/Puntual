@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { delimiter, join } from "node:path";
+import { join } from "node:path";
 import { huellaDe, planDeCompilacion, rutaApksigner, sinFirma } from "./compilacion.js";
 import { configuracionCapacitor, PAGINA_SIN_CONEXION } from "./configuracion.js";
 import { entornoAndroid } from "./entorno-android.js";
@@ -9,6 +9,9 @@ import { conDireccion } from "./paginas.js";
 
 const DIRECTORIO = join(import.meta.dirname, "..");
 const DIRECTORIO_ANDROID = join(DIRECTORIO, "android");
+/** Con Node y Java directamente: los scripts de siempre (`cap`, `gradlew`, `apksigner`) son otros en Windows, y Node no los lanza. */
+const CAPACITOR = join(DIRECTORIO, "node_modules/@capacitor/cli/bin/capacitor");
+const GRADLE = join(DIRECTORIO_ANDROID, "gradle/wrapper/gradle-wrapper.jar");
 const DIRECTORIO_APK = join(DIRECTORIO_ANDROID, "app/build/outputs/apk");
 
 type Salida = "inherit" | "pipe";
@@ -43,13 +46,13 @@ function escribirPaginas(urlApp: string): void {
 function compilar(argumentos: readonly string[]): void {
   const { urlApp, configuracion } = configuracionCapacitor(process.env);
   const plan = planDeCompilacion(argumentos, process.env, urlApp, existsSync);
-  const android = entornoAndroid(process.env, homedir(), existsSync);
-  // `apksigner` usa el primer Java del PATH, sin mirar JAVA_HOME.
-  const entorno = { ...process.env, ...android, PATH: [join(android.JAVA_HOME, "bin"), process.env["PATH"]].join(delimiter) };
+  const android = entornoAndroid(process.env, homedir(), existsSync, process.platform);
+  const entorno = { ...process.env, ...android };
+  const java = join(android.JAVA_HOME, "bin/java");
   writeFileSync(join(DIRECTORIO, "capacitor.config.json"), `${JSON.stringify(configuracion, null, 2)}\n`);
   escribirPaginas(urlApp);
-  lanzar("pnpm", ["exec", "cap", "sync", "android"], DIRECTORIO, sinFirma(entorno));
-  lanzar("./gradlew", ["--quiet", ...plan.gradle], DIRECTORIO_ANDROID, entorno);
+  lanzar(process.execPath, [CAPACITOR, "sync", "android"], DIRECTORIO, sinFirma(entorno));
+  lanzar(java, ["-Dorg.gradle.appname=gradlew", "-jar", GRADLE, "--quiet", ...plan.gradle], DIRECTORIO_ANDROID, entorno);
 
   const apk = join(DIRECTORIO_APK, plan.apk);
   if (!plan.firmada) {
@@ -57,7 +60,7 @@ function compilar(argumentos: readonly string[]): void {
     return;
   }
   const apksigner = rutaApksigner(android.ANDROID_HOME, readdirSync(join(android.ANDROID_HOME, "build-tools")));
-  const huella = huellaDe(lanzar(apksigner, ["verify", "--print-certs", apk], DIRECTORIO, sinFirma(entorno), "pipe"));
+  const huella = huellaDe(lanzar(java, ["-jar", apksigner, "verify", "--print-certs", apk], DIRECTORIO, sinFirma(entorno), "pipe"));
   console.log(`\nAPK firmada para ${urlApp}:\n${apk}\n\nLa web se compila con su huella:\nHUELLAS_APK=${huella}`);
 }
 

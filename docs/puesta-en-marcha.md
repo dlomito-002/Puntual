@@ -2,7 +2,7 @@
 
 De cero a la app funcionando en el navegador y en un emulador de Android, con datos de ejemplo. Sirve igual para una persona que para un agente (Claude Code): los pasos van en orden y cada uno dice cómo saber que salió bien.
 
-Probada en un Mac. En Linux cambian las rutas de Android; en Windows, usa WSL para los pasos 1 a 4 (la parte de Android no está probada ahí).
+Los comandos son los mismos en Mac, Linux y Windows (en PowerShell); donde cambian, están los dos.
 
 ## 1. Qué instalar
 
@@ -31,12 +31,11 @@ El `.env` sirve tal cual para desarrollo. Git lo ignora: no lo subas ni lo enví
 
 ```sh
 pnpm db:up
-DATABASE_URL=postgres://carrousel:carrousel_dev@127.0.0.1:5432/carrousel pnpm db:migrate
 pnpm db:demo
 ```
 
-- La primera vez, espera unos segundos entre `db:up` y `db:migrate`, hasta que `docker ps` diga `healthy`.
-- `db:demo` crea el usuario con el que se conecta la API y una empresa de ejemplo. Se puede repetir: si la empresa ya existe, no la cambia.
+- `db:up` espera a que la base esté lista. La primera vez descarga las imágenes.
+- `db:demo` aplica las migraciones y crea el usuario con el que se conecta la API y una empresa de ejemplo. Se puede repetir: si la empresa ya existe, no la cambia.
 
 Código de empresa: `DEMO`. Contraseña de las tres cuentas: `carrousel-demo-2026`.
 
@@ -63,12 +62,25 @@ Con esto ya se puede probar todo en el navegador. Lo que sigue es solo para la a
 
 **Crear el emulador**, una sola vez: en Android Studio, **Device Manager → Create Virtual Device**, un Pixel con una imagen de **Android 15 (API 35) o posterior** de tipo «Google APIs» o «Google Play». La app necesita WebView 123, y la imagen de Android 14 puede traer la 113: con ella solo se ve una página que pide actualizarlo.
 
-Con el emulador abierto y `pnpm dev` en marcha, en otra terminal:
+Con el emulador abierto y `pnpm dev` en marcha, abre otra terminal en la carpeta del proyecto. En Mac:
 
 ```sh
 export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
-adb shell dumpsys webviewupdate | grep "Current WebView"   # 123 o más
-URL_APP=http://localhost:5173 pnpm apk
+export URL_APP=http://localhost:5173
+```
+
+En Windows (PowerShell):
+
+```powershell
+$env:Path = "$env:LOCALAPPDATA\Android\Sdk\platform-tools;$env:Path"
+$env:URL_APP = "http://localhost:5173"
+```
+
+Y en los dos:
+
+```sh
+adb shell "dumpsys webviewupdate | grep Current"   # 123 o más
+pnpm apk
 adb reverse tcp:5173 tcp:5173
 adb install -r apps/movil/android/app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n com.carrousel.app/.MainActivity
@@ -111,7 +123,7 @@ pnpm db:up   # con Docker abierto
 pnpm dev
 ```
 
-Al traer cambios de `main`: `pnpm install` y otra vez `db:migrate`, como en el paso 3. `pnpm db:down` apaga la base sin borrar los datos.
+Al traer cambios de `main`: `pnpm install` y `pnpm db:demo`, que aplica las migraciones nuevas sin tocar tus datos. `pnpm db:down` apaga la base sin borrar los datos.
 
 ## Si algo falla
 
