@@ -12,7 +12,7 @@ import { NOMBRE_COOKIE_SESION, asignarPerfil, conectarSuperusuario, crearEquipo,
 
 const NOMBRE_COOKIE_GOOGLE = nombreCookieGoogle(true);
 const WEB = "https://app.carrousel.test";
-const MOVIL = "https://app.carrousel.test/abrir";
+const MOVIL = `${WEB}/acceso/app`;
 const URL_GOOGLE = "https://google.test/autorizar";
 const CONTRASENA = "una-clave-larga-1";
 const nuevaIdentidad = (cambios: Partial<IdentidadGoogle> = {}): IdentidadGoogle => ({
@@ -43,7 +43,7 @@ describe("Entrar con Google (A1, RNF-08)", () => {
 
   beforeAll(async () => {
     app = await levantarApp(
-      { urlAppMovil: MOVIL },
+      {},
       {
         proveedorGoogle: { empezar, terminar },
         transporteCorreo: {
@@ -249,15 +249,13 @@ describe("Entrar con Google (A1, RNF-08)", () => {
     });
   });
 
-  it("A1: sin Google configurado las rutas no existen; sin app móvil solo funciona la web", async () => {
+  it("A1: sin Google configurado las rutas no existen", async () => {
     const sinGoogle = await levantarApp();
-    const sinMovil = await levantarApp({}, { proveedorGoogle: { empezar, terminar } });
     try {
       expect((await get("/auth/google", undefined, sinGoogle)).statusCode).toBe(404);
       expect((await get("/auth/google/retorno", undefined, sinGoogle)).statusCode).toBe(404);
-      expect((await get(`/auth/google?destino=app&reto=${"a".repeat(43)}`, undefined, sinMovil)).statusCode).toBe(400);
     } finally {
-      await Promise.all([sinGoogle.close(), sinMovil.close()]);
+      await sinGoogle.close();
     }
   });
 });

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { ENLACES } from "@carrousel/esquemas";
 import { Body, Controller, Get, HttpCode, Inject, Logger, Post, Query, Req, Res } from "@nestjs/common";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
@@ -71,9 +72,6 @@ export class GoogleController {
     const proveedor = this.proveedorActivo();
     const inicio = validar(esquemaInicio, consulta);
     const reto = inicio.destino === "app" ? inicio.reto : null;
-    if (reto && !this.configuracion.urlAppMovil) {
-      throw new ErrorApi(400, "SOLICITUD_INVALIDA");
-    }
     try {
       const { url, secretos } = await proveedor.empezar();
       guardarAcceso(respuesta, { ...secretos, reto }, this.configuracion.cookieSegura);
@@ -139,7 +137,7 @@ export class GoogleController {
       const resultado = await this.google.emitirCodigo(identidad, token.hash, Buffer.from(acceso.reto, "base64url"));
       this.exigirVinculable(resultado);
       this.avisar(resultado, identidad.email);
-      return `${this.configuracion.urlAppMovil ?? ""}#codigo=${token.valor}`;
+      return `${this.urlDeLaApk()}#codigo=${token.valor}`;
     }
     const sesion = await this.google.iniciarSesion(identidad, token.hash, this.configuracion.vigenciaSesionHoras);
     this.exigirVinculable(sesion);
@@ -162,6 +160,11 @@ export class GoogleController {
     }
   }
 
+  /** Android abre esta dirección en la APK (App Link). Si no, la web ofrece volver a ella. */
+  private urlDeLaApk(): string {
+    return `${this.configuracion.urlApp}${ENLACES.volverDeGoogle}`;
+  }
+
   private proveedorActivo(): ProveedorGoogle {
     if (!this.proveedor) {
       throw new ErrorApi(404, "NO_ENCONTRADO");
@@ -174,7 +177,7 @@ export class GoogleController {
       this.registro.error("Error en el acceso con Google", error instanceof Error ? error.stack : String(error));
     }
     const motivo = error instanceof ErrorGoogle ? error.motivo : "ERROR_INTERNO";
-    const base = reto && this.configuracion.urlAppMovil ? this.configuracion.urlAppMovil : `${this.configuracion.urlApp}${RUTA_ACCESO}`;
+    const base = reto ? this.urlDeLaApk() : `${this.configuracion.urlApp}${RUTA_ACCESO}`;
     return `${base}#error=${motivo}`;
   }
 

@@ -45,13 +45,6 @@ const esCorreo = (valor: string): boolean => {
 const esUrlRetorno = (valor: string): boolean =>
   URL.canParse(valor) && esUrlApp(new URL(valor).origin) && !/[?#\\\s@]/.test(valor);
 
-/**
- * Enlace que abre el APK: esquema propio con punto (com.empresa.app://acceso) o
- * App Link https. El punto descarta esquemas del navegador (javascript:, data:…).
- */
-const esUrlAppMovil = (valor: string): boolean =>
-  /^(https|[a-z][a-z0-9+-]*(\.[a-z0-9+-]+)+):\/\/[^?#\s]+$/.test(valor);
-
 const esquemaEntorno = z.object({
   DATABASE_URL: z
     .string({ error: "DATABASE_URL es obligatoria" })
@@ -115,10 +108,6 @@ const esquemaEntorno = z.object({
     .string()
     .refine(esUrlRetorno, "GOOGLE_URL_RETORNO debe ser una URL https sin parámetros (http solo en local)")
     .optional(),
-  URL_APP_MOVIL: z
-    .string()
-    .refine(esUrlAppMovil, "URL_APP_MOVIL debe ser un enlace como com.empresa.app://acceso o https://…")
-    .optional(),
 });
 
 /** Cliente OAuth de Google (consola de Google Cloud, tipo "Aplicación web"). */
@@ -154,22 +143,9 @@ export interface Configuracion {
   vigenciaRecuperacionMinutos: number;
   /** Acceso con Google; null lo desactiva. */
   google: ConfiguracionGoogle | null;
-  /** Enlace que devuelve al APK tras entrar con Google; null si no hay app móvil. */
-  urlAppMovil: string | null;
 }
 
 type Entorno = z.infer<typeof esquemaEntorno>;
-
-/**
- * Otra app instalada puede registrar el mismo esquema propio, pero no un App
- * Link https verificado: en producción solo se admite este último.
- */
-function enlaceAppMovil({ URL_APP: urlApp, URL_APP_MOVIL: urlAppMovil }: Entorno): string | null {
-  if (urlAppMovil && urlApp.startsWith("https://") && !urlAppMovil.startsWith("https://")) {
-    throw new Error("Configuración inválida: URL_APP_MOVIL debe ser un App Link https (esquema propio solo en local)");
-  }
-  return urlAppMovil ?? null;
-}
 
 /** Las tres variables de Google van juntas: con solo alguna, la API no arranca. */
 function configuracionGoogle(datos: Entorno): ConfiguracionGoogle | null {
@@ -210,6 +186,5 @@ export function cargarConfiguracion(entorno: Record<string, string | undefined>)
     urlApp: datos.URL_APP,
     vigenciaRecuperacionMinutos: datos.RECUPERACION_MINUTOS,
     google: configuracionGoogle(datos),
-    urlAppMovil: enlaceAppMovil(datos),
   };
 }

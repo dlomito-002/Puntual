@@ -8,6 +8,7 @@ import { Invitacion } from "./acceso/Invitacion.js";
 import { Recuperar } from "./acceso/Recuperar.js";
 import { Registro } from "./acceso/Registro.js";
 import { Restablecer } from "./acceso/Restablecer.js";
+import { VolverDeGoogle } from "./acceso/VolverDeGoogle.js";
 import { Altas } from "./admin/Altas.js";
 import { Aprobaciones } from "./admin/Aprobaciones.js";
 import { Cumplimiento } from "./admin/Cumplimiento.js";
@@ -33,11 +34,12 @@ import { RUTAS } from "./rutas.js";
 import { useAvisos } from "./useAvisos.js";
 import { useTokenCorreo } from "./useTokenDelEnlace.js";
 
-/** Los enlaces de correo que no dependen de la sesión van aparte. */
+/** Los enlaces que no dependen de la sesión van aparte. */
 export const App = () => (
   <Routes>
     <Route path={RUTAS.invitacion} element={<Invitacion />} />
     <Route path={RUTAS.restablecer} element={<Restablecer />} />
+    <Route path={RUTAS.volverDeGoogle} element={<VolverDeGoogle />} />
     <Route path="*" element={<SegunEstado />} />
   </Routes>
 );

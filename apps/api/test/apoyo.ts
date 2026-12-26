@@ -29,7 +29,6 @@ export async function levantarApp(
     urlApp: "https://app.carrousel.test",
     vigenciaRecuperacionMinutos: 60,
     google: null,
-    urlAppMovil: null,
     ...ajustes,
   };
   return crearApp(configuracion, { transporteCorreo: { enviar: () => Promise.resolve() }, ...opciones });

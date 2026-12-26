@@ -25,7 +25,6 @@ describe("Configuración (RNF-06: secretos validados al arrancar)", () => {
       urlApp: "https://app.carrousel.test",
       vigenciaRecuperacionMinutos: 60,
       google: null,
-      urlAppMovil: null,
     });
   });
 
@@ -124,18 +123,9 @@ describe("Configuración (RNF-06: secretos validados al arrancar)", () => {
       GOOGLE_URL_RETORNO: "https://api.test/api/auth/google/retorno",
     };
 
-    it("RNF-08: lee el cliente de Google y el enlace del APK", () => {
-      expect(cargarConfiguracion({ ...MINIMA, ...GOOGLE, URL_APP_MOVIL: "https://app.test/abrir" })).toMatchObject({
+    it("RNF-08: lee el cliente de Google", () => {
+      expect(cargarConfiguracion({ ...MINIMA, ...GOOGLE })).toMatchObject({
         google: { clienteId: "cliente", secreto: "secreto", urlRetorno: GOOGLE.GOOGLE_URL_RETORNO },
-        urlAppMovil: "https://app.test/abrir",
-      });
-    });
-
-    it("RNF-08: el APK solo admite un esquema propio en local", () => {
-      const movil = { ...MINIMA, URL_APP_MOVIL: "com.carrousel.app://acceso" };
-      expect(() => cargarConfiguracion(movil)).toThrow(/App Link/);
-      expect(cargarConfiguracion({ ...movil, URL_APP: "http://localhost:5173" })).toMatchObject({
-        urlAppMovil: "com.carrousel.app://acceso",
       });
     });
 
@@ -147,13 +137,6 @@ describe("Configuración (RNF-06: secretos validados al arrancar)", () => {
       "RNF-08: rechaza la URL de retorno %s",
       (url) => {
         expect(() => cargarConfiguracion({ ...MINIMA, ...GOOGLE, GOOGLE_URL_RETORNO: url })).toThrow(/GOOGLE_URL_RETORNO/);
-      },
-    );
-
-    it.each(["javascript://x", "http://app.test", "intent://x", "com.app://x#y", "acceso"])(
-      "RNF-08: rechaza el enlace del APK %s",
-      (url) => {
-        expect(() => cargarConfiguracion({ ...MINIMA, URL_APP_MOVIL: url })).toThrow(/URL_APP_MOVIL/);
       },
     );
   });

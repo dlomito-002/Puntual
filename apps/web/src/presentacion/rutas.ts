@@ -1,8 +1,7 @@
-/** Las tres primeras también están en los correos de la API: no se pueden cambiar por separado. */
+import { ENLACES } from "@carrousel/esquemas";
+
 export const RUTAS = {
-  invitacion: "/invitacion",
-  restablecer: "/restablecer-contrasena",
-  confirmarCorreo: "/confirmar-correo",
+  ...ENLACES,
   /** La API devuelve aquí los fallos del acceso con Google. */
   acceso: "/acceso",
   registro: "/registro",

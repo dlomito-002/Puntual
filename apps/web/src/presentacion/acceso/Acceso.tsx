@@ -2,7 +2,7 @@ import { CODIGOS_ERROR } from "@carrousel/esquemas";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
-import { consultarGoogle, iniciarSesion, URL_ACCESO_GOOGLE } from "../../datos/acceso.js";
+import { consultarGoogle, iniciarSesion } from "../../datos/acceso.js";
 import { esCodigoConocido } from "../../datos/cliente.js";
 import { errorDelFragmento } from "../../datos/fragmento.js";
 import { Aviso } from "../componentes/Aviso.js";
@@ -11,6 +11,7 @@ import { Formulario } from "../componentes/Formulario.js";
 import { PaginaSimple } from "../componentes/PaginaSimple.js";
 import { useFijarEstado } from "../consultas.js";
 import { RUTAS } from "../rutas.js";
+import { BotonGoogle } from "./BotonGoogle.js";
 
 /** Solo se muestran textos propios: el fragmento lo puede escribir cualquiera. */
 function mensajeDeGoogle(fragmento: string): string | null {
@@ -52,11 +53,7 @@ export function Acceso({ confirmandoCorreo }: { confirmandoCorreo: boolean }) {
           alCambiar={setContrasena}
         />
       </Formulario>
-      {google.data === true && (
-        <a className="boton boton-secundario" href={URL_ACCESO_GOOGLE}>
-          Entrar con Google
-        </a>
-      )}
+      {google.data === true && <BotonGoogle />}
       <nav className="enlaces" aria-label="Otras opciones de acceso">
         <Link to={RUTAS.recuperar}>¿Olvidaste tu contraseña?</Link>
         <Link to={RUTAS.registro}>Crear una cuenta</Link>

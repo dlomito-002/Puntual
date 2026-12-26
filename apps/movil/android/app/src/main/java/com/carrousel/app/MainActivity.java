@@ -1,5 +1,7 @@
 package com.carrousel.app;
 
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.webkit.CookieManager;
@@ -14,6 +16,9 @@ public class MainActivity extends BridgeActivity {
 
     /** Con mala cobertura no se retiene más: Android daría la app por bloqueada. */
     private static final long ARRANQUE_MAXIMO_MS = 4_000;
+
+    /** `ENLACES.volverDeGoogle`, en packages/esquemas. */
+    private static final String VOLVER_DE_GOOGLE = "/acceso/app";
 
     private boolean paginaVisible = false;
     private boolean huboError = false;
@@ -34,12 +39,20 @@ public class MainActivity extends BridgeActivity {
                         // Al recuperar la conexión, que «atrás» no vuelva a la página de error.
                         huboError = false;
                         vista.clearHistory();
+                    } else if (VOLVER_DE_GOOGLE.equals(Uri.parse(url).getPath())) {
+                        // Ni a la pantalla de acceso, una vez dentro.
+                        vista.clearHistory();
                     }
                 }
             }
         );
+        registerPlugin(Enlaces.class);
         registerPlugin(Fondo.class);
         registerPlugin(Navegacion.class);
+        if (savedInstanceState != null || vieneDeRecientes()) {
+            // Android repite el enlace que abrió la app, y sus códigos solo sirven una vez.
+            setIntent(new Intent(this, MainActivity.class));
+        }
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         if (bridge == null) {
@@ -62,6 +75,10 @@ public class MainActivity extends BridgeActivity {
             }
         }
     };
+
+    private boolean vieneDeRecientes() {
+        return (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
+    }
 
     private boolean esSinConexion(String url) {
         return url != null && url.equals(bridge.getErrorUrl());

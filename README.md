@@ -89,7 +89,7 @@ DATABASE_URL=<la misma que usa la API> pnpm verificar-entorno [--url https://app
 
 - **Usuario de la API:** es miembro de `carrousel_app` y de nada más, no tiene privilegios de más (superusuario, `BYPASSRLS`…) y nadie más es miembro de ese rol. Las tablas y funciones son todas de un mismo dueño, el que aplica las migraciones, que sí debe saltarse el RLS (`SUPERUSER` o `BYPASSRLS`).
 - **Esquema, permisos y funciones:** el esquema `public` coincide con lo que dejan las migraciones de esa versión del código. Dice qué falta, qué sobra y qué se cambió a mano. También da por buena una base restaurada con `pg_dump`.
-- **App publicada** (con `--url`): la portada y las páginas a las que llevan los correos se sirven con las cabeceras de arriba; la API responde detrás de `/api`, pide sesión, acepta escrituras desde ese origen y las rechaza desde otro sitio.
+- **App publicada** (con `--url`): la portada y las páginas a las que llevan los correos y Google se sirven con las cabeceras de arriba; `assetlinks.json`, si se publica, sirve para la APK; la API responde detrás de `/api`, pide sesión, acepta escrituras desde ese origen y las rechaza desde otro sitio.
 - No cambia nada ni mira los datos. Termina con 0 si todo está bien, con 1 si hay algún problema y con 2 si está mal escrito.
 - No comprueba lo que necesita una sesión o llega a otros servicios: el envío de correos, el acceso con Google y que el proxy no retenga `/api/avisos`.
 
@@ -150,7 +150,24 @@ URL_APP=https://app.ejemplo.com pnpm apk
 - Hace falta un JDK 21 o posterior y el SDK de Android. En un Mac con Android Studio se encuentran solos; si no, van en `JAVA_HOME` y `ANDROID_HOME`. La primera vez descarga Gradle y la plataforma de Android que le falte.
 - Funciona desde Android 8, con «Android System WebView» 123 o posterior. Con uno más viejo la app pide actualizarlo.
 - Sin conexión enseña una página propia con «Reintentar»: no se puede marcar, porque la hora la pone el servidor.
-- Por ahora solo compila la APK de pruebas, firmada con la clave de depuración de cada equipo: **no es para repartir**. Antes de la primera hay que fijar el dominio y el identificador (`ID_APP`, en `src/configuracion.ts` y `android/app/build.gradle`): al cambiarlo, Android la trata como otra app.
+- Por ahora solo compila la APK de pruebas, firmada con la clave de depuración de cada equipo: **no es para repartir**. Antes de la primera hay que fijar el dominio y el identificador (`ID_APP`, en `packages/esquemas/src/enlaces.ts` y `android/app/build.gradle`): al cambiarlo, Android la trata como otra app.
+
+### Enlaces de los correos y acceso con Google
+
+Los enlaces de los correos se abren en la app, y entrar con Google pasa por el navegador del teléfono y vuelve a ella. Para que Android lo haga sin preguntar, la web tiene que publicar qué firma lleva la APK. Se indica al compilarla:
+
+```sh
+~/Library/Android/sdk/build-tools/36.0.0/apksigner verify --print-certs app.apk   # muestra la huella SHA-256
+HUELLAS_APK=ab12… pnpm build                                                      # varias, separadas por comas
+```
+
+- Eso crea `apps/web/dist/.well-known/assetlinks.json`. El proxy debe servirlo en `/.well-known/assetlinks.json` como `application/json` y sin redirigir; algunos servidores ocultan lo que empieza por punto.
+- **No publiques en producción la de la clave de depuración:** quien tuviera esa clave podría firmar una app que recibiera los enlaces.
+- Android lo comprueba al instalar la app. `adb shell pm get-app-links com.carrousel.app` dice si lo aceptó (`verified`).
+- Sin ese archivo todo sigue funcionando en el navegador: los correos se abren ahí y, al entrar con Google, la persona toca «Abrir Carrousel» para volver.
+- El acceso con Google no necesita nada más que `GOOGLE_*`: usa el mismo cliente y la misma dirección de retorno que la web.
+
+### Probarla
 
 Para probarla en un emulador o un teléfono con USB contra la web local, la dirección tiene que ser `localhost`, porque fuera de https solo ahí hay ubicación:
 

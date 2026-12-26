@@ -1,7 +1,6 @@
+import { ENLACES } from "@carrousel/esquemas";
 import type { MensajeCorreo } from "../correo/correo.js";
 
-/** Pantalla de la app web que recibe el token de la invitación. */
-const RUTA_INVITACION = "/invitacion";
 const MS_POR_DIA = 86_400_000;
 
 export interface DatosCorreoInvitacion {
@@ -29,7 +28,7 @@ export function correoInvitacion(datos: DatosCorreoInvitacion): MensajeCorreo {
       `${datos.empresa} te invitó a Carrousel, su control de asistencia.`,
       `Abre este enlace para activar tu acceso. Caduca en ${dias} días y solo sirve una vez:`,
       "",
-      `${datos.urlApp}${RUTA_INVITACION}#token=${datos.token}`,
+      `${datos.urlApp}${ENLACES.invitacion}#token=${datos.token}`,
       "",
       "Si no esperabas esta invitación, ignora este correo.",
     ].join("\n"),

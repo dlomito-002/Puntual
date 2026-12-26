@@ -1,6 +1,7 @@
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import { publicarAsociacionApk } from "./asociacion-apk.js";
 
 /** Para convivir con otros proyectos: `URL_API_LOCAL=http://127.0.0.1:3100 pnpm dev --port 5273`. */
 const URL_API_LOCAL = process.env["URL_API_LOCAL"] ?? "http://127.0.0.1:3000";
@@ -34,7 +35,7 @@ const proxy = {
 };
 
 export default defineConfig({
-  plugins: [react(), politicaContenido()],
+  plugins: [react(), politicaContenido(), publicarAsociacionApk(process.env["HUELLAS_APK"])],
   server: { port: 5173, strictPort: true, proxy },
   preview: { port: 5173, strictPort: true, proxy },
   test: {

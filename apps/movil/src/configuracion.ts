@@ -1,8 +1,7 @@
 import type { CapacitorConfig } from "@capacitor/cli";
+import { ID_APP } from "@carrousel/esquemas";
 import { z } from "zod";
 
-/** Provisional: hay que fijarlo antes de repartir la primera APK. Al cambiarlo, Android la trata como otra app. */
-export const ID_APP = "com.carrousel.app";
 /** Página de `paginas/` que se ve si no se llega al servidor. */
 export const PAGINA_SIN_CONEXION = "sin-conexion.html";
 /** El primero que entiende `light-dark()`, con el que la web define sus colores. Con uno anterior se ve esa misma página. */
