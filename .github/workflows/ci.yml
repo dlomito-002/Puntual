@@ -60,3 +60,36 @@ jobs:
             apps/e2e/registros/
           # El repositorio es público: lo descarga cualquiera con sesión en GitHub. Solo lleva datos de usar y tirar.
           retention-days: 3
+
+  # RNF-17: las dos APK compilan, y la de repartir además se reduce, pasa el lint de errores graves de Android y queda firmada.
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Ningún teléfono abre estas APK: no se guardan.
+      URL_APP: https://app.ejemplo.com
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Usar el JDK 21 de la máquina
+        run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      # Es un binario del repositorio y se ejecuta también en el equipo que firma.
+      - name: Comprobar que el Gradle guardado es el oficial
+        uses: gradle/actions/wrapper-validation@v6
+      - name: Compilar la de pruebas
+        run: pnpm apk
+      - name: Compilar la firmada, con una clave de usar y tirar
+        env:
+          FIRMA_ALMACEN: ${{ runner.temp }}/firma.p12
+          FIRMA_ALIAS: ci
+        run: |
+          FIRMA_CLAVE="$(openssl rand -hex 24)"
+          export FIRMA_CLAVE
+          "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$FIRMA_ALMACEN" -alias "$FIRMA_ALIAS" \
+            -storepass:env FIRMA_CLAVE -keyalg RSA -keysize 2048 -validity 1 -dname CN=CI
+          pnpm apk --firmada

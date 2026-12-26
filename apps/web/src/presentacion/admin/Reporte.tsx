@@ -9,9 +9,11 @@ import {
   totalesHorasExtra,
 } from "@carrousel/dominio";
 import type { HorasDelReporte } from "@carrousel/esquemas";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { descargarCsv } from "../../datos/descarga.js";
+import { AvisoError } from "../componentes/Aviso.js";
 import { Campo } from "../componentes/Campo.js";
 import { ConDatos } from "../componentes/ConDatos.js";
 import { Formulario } from "../componentes/Formulario.js";
@@ -161,15 +163,18 @@ interface PropiedadesSolicitudes {
 
 function Solicitudes({ solicitudes, zona, archivo }: PropiedadesSolicitudes) {
   const [visibles, setVisibles] = useState(POR_PARTES);
+  const descargar = useMutation({ mutationFn: () => descargarCsv(`${archivo}.csv`, csvHorasExtra(solicitudes, zona)) });
   if (solicitudes.length === 0) {
     return <p className="ayuda">No hay solicitudes con ese estado.</p>;
   }
   return (
     <>
+      <AvisoError error={descargar.error} />
       <button
         type="button"
         className="boton boton-secundario"
-        onClick={() => descargarCsv(`${archivo}.csv`, csvHorasExtra(solicitudes, zona))}
+        disabled={descargar.isPending}
+        onClick={() => descargar.mutate()}
       >
         Descargar CSV
       </button>
