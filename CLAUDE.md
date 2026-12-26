@@ -13,6 +13,8 @@ Si algo de dominio no está claro, pregunta al usuario. No inventes reglas.
 Todo en español: identificadores, mensajes de error, nombres de pruebas, commits y PRs. Los términos técnicos inevitables (`guard`, `token`, `trigger`) se quedan en inglés.
 
 ## Comandos
+Para levantar el proyecto en una computadora nueva, sigue `docs/puesta-en-marcha.md`. En el día a día: `pnpm db:up` y `pnpm dev`, que arranca la API (lee `.env`) y la web.
+
 `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:coverage` (umbral del 80 %), `pnpm e2e` (Playwright; la primera vez, `pnpm --filter @carrousel/e2e exec playwright install chromium`). `URL_APP=https://… pnpm apk` compila la APK de pruebas; con `--firmada`, la de repartir (README). `pnpm db:up` levanta Postgres de desarrollo. Para migrar: `DATABASE_URL=postgres://carrousel:carrousel_dev@127.0.0.1:5432/carrousel pnpm db:migrate`. Las pruebas usan Testcontainers (requieren Docker) y no necesitan `db:up`.
 
 ## Estructura
@@ -195,6 +197,10 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
   - La contraseña solo se pide con `entrar`, en una interfaz de readline aparte, con la pantalla muda y sin historial (`entrada.ts`). Las órdenes que mencionan una contraseña tampoco quedan en el historial. Sin terminal no arranca.
   - `POST /auth/login` no se puede enviar como petición suelta: se mira la dirección ya resuelta, para que `/auth/./login` o `/%61uth/login` no lo esquiven. Tampoco se envía una ruta que al resolverse salga de `/api` (`..`, `%2e%2e`).
   - No sigue redirecciones, que llevarían la cookie a otra dirección, ni lee el canal de avisos. Lee como mucho 5 MB por respuesta, y todo lo que viene del servidor pasa por `limpiar` antes de llegar a la pantalla: un servidor podría borrarla o pintar otra cosa con secuencias de escape.
+- **Datos de ejemplo (`pnpm db:demo`):**
+  - Crea el usuario de la API y la empresa `DEMO`. Sus contraseñas están publicadas: se niega si la base no es de esta máquina, mirando a dónde se conectaría `pg` (`?host=` cambia el servidor).
+  - Escribe con SQL directo, no con las funciones de la app. Si una migración cambia lo que se guarda al marcar, cambia también `sembrar.ts`.
+  - Si cambian los pasos para arrancar, cambia `docs/puesta-en-marcha.md`.
 - El tema `centros` de los avisos sale al crear, renombrar o mover un centro, para toda la empresa (`app_lectores_de_empresa`): mover uno cambia el alcance de toda su rama. Como `pg_notify` agrupa los iguales, una carga entera da un solo aviso.
 
 ### App Android (8, `apps/movil`)

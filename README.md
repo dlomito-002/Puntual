@@ -5,6 +5,8 @@ Control de asistencia con geocerca y aprobación de horas extras para personal d
 - Especificación funcional: [`docs/`](docs/README.md) (manda sobre cualquier otro documento).
 - Stack y decisiones técnicas: [`docs/carrousel-stack-e-implementacion.md`](docs/carrousel-stack-e-implementacion.md).
 
+**¿Primera vez en esta computadora?** Sigue [`docs/puesta-en-marcha.md`](docs/puesta-en-marcha.md): de cero a la app en el navegador y en un emulador, con datos de ejemplo.
+
 ## Requisitos
 
 - Node 24+ y pnpm 10
@@ -22,8 +24,10 @@ Control de asistencia con geocerca y aprobación de horas extras para personal d
 | `URL_APP=https://… pnpm apk` | Compila la APK de pruebas (ver [App Android](#app-android)) |
 | `pnpm db:up` / `pnpm db:down` | Postgres local de desarrollo |
 | `DATABASE_URL=… pnpm db:migrate` | Aplica las migraciones (ver `.env.example`) |
-| `pnpm --filter @carrousel/api dev` | Levanta la API en modo desarrollo (ver `.env.example`) |
-| `pnpm --filter @carrousel/web dev` | Levanta la web en http://localhost:5173, con la API detrás de `/api` |
+| `pnpm db:demo` | Crea en la base local el usuario de la API y una empresa de ejemplo |
+| `pnpm dev` | Levanta la API y la web a la vez, con la configuración de `.env` |
+| `pnpm --filter @carrousel/api dev` | Levanta solo la API en modo desarrollo |
+| `pnpm --filter @carrousel/web dev` | Levanta solo la web en http://localhost:5173, con la API detrás de `/api` |
 | `pnpm build` | Compila la web en `apps/web/dist` |
 | `DATABASE_URL=… pnpm importar-centros --empresa … --archivo …` | Carga los centros de costo de un CSV (ver [Herramientas](#herramientas)) |
 | `DATABASE_URL=… pnpm verificar-entorno [--url https://…]` | Comprueba el entorno después de desplegar (ver [Herramientas](#verificar-el-entorno-desplegado)) |

@@ -7,6 +7,7 @@
     "importar-centros": "tsx src/importador/cli.ts",
     "verificar-entorno": "tsx src/verificador/cli.ts",
     "consola": "tsx src/consola/cli.ts",
+    "demo": "tsx src/demo/cli.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
@@ -14,6 +15,7 @@
   "dependencies": {
     "@carrousel/db": "workspace:*",
     "@carrousel/esquemas": "workspace:*",
+    "@node-rs/argon2": "^2.2.2",
     "csv-parse": "^7.0.3",
     "pg": "^8.23.1",
     "tsx": "^4.23.16",

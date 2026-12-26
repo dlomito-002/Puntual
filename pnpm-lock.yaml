@@ -135,6 +135,9 @@ importers:
       '@carrousel/esquemas':
         specifier: workspace:*
         version: link:../../packages/esquemas
+      '@node-rs/argon2':
+        specifier: ^2.2.2
+        version: 2.2.2
       csv-parse:
         specifier: ^7.0.3
         version: 7.0.3
