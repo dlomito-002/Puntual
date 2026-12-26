@@ -24,8 +24,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Los da quien compila la APK para repartir (`pnpm apk --firmada`, que los comprueba): nunca van en el repositorio.
+    def almacenDeFirma = System.getenv('FIRMA_ALMACEN')
+    signingConfigs {
+        if (almacenDeFirma) {
+            release {
+                storeFile = file(almacenDeFirma)
+                storePassword = System.getenv('FIRMA_CLAVE')
+                keyAlias = System.getenv('FIRMA_ALIAS')
+                keyPassword = System.getenv('FIRMA_CLAVE')
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName('release')
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

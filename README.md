@@ -150,15 +150,44 @@ URL_APP=https://app.ejemplo.com pnpm apk
 - Hace falta un JDK 21 o posterior y el SDK de Android. En un Mac con Android Studio se encuentran solos; si no, van en `JAVA_HOME` y `ANDROID_HOME`. La primera vez descarga Gradle y la plataforma de Android que le falte.
 - Funciona desde Android 8, con «Android System WebView» 123 o posterior. Con uno más viejo la app pide actualizarlo.
 - Sin conexión enseña una página propia con «Reintentar»: no se puede marcar, porque la hora la pone el servidor.
-- Por ahora solo compila la APK de pruebas, firmada con la clave de depuración de cada equipo: **no es para repartir**. Antes de la primera hay que fijar el dominio y el identificador (`ID_APP`, en `packages/esquemas/src/enlaces.ts` y `android/app/build.gradle`): al cambiarlo, Android la trata como otra app.
+- Sin más opciones compila la APK de pruebas, firmada con la clave de depuración de cada equipo: **no es para repartir**.
+
+### APK para repartir
+
+Antes de la primera hay que fijar el dominio y el identificador (`ID_APP`, en `packages/esquemas/src/enlaces.ts` y `android/app/build.gradle`): al cambiarlo, Android la trata como otra app.
+
+La clave de la firma se crea una sola vez, fuera del repositorio, con el `keytool` del JDK (en un Mac con Android Studio, `/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/keytool`):
+
+```sh
+mkdir -m 700 ~/carrousel-firma   # que no la lea nadie más
+keytool -genkeypair -keystore ~/carrousel-firma/carrousel.p12 -alias carrousel -keyalg RSA -keysize 4096 -validity 10000
+```
+
+**Guarda una copia del archivo y de su contraseña en otro sitio seguro.** Android solo actualiza una app con otra de la misma firma: sin esa clave, cada persona tendría que desinstalarla e instalar otra. Quien la tenga puede hacer pasar su app por esta.
+
+Los datos de la firma van en un archivo junto a la clave, por ejemplo `~/carrousel-firma/firma.env`, para que la contraseña no quede en el historial de la terminal:
+
+```sh
+FIRMA_ALMACEN='/Users/…/carrousel-firma/carrousel.p12'   # la ruta completa
+FIRMA_ALIAS='carrousel'
+FIRMA_CLAVE='…'
+```
+
+```sh
+(set -a; . ~/carrousel-firma/firma.env; URL_APP=https://app.ejemplo.com pnpm apk --firmada)
+```
+
+- Al terminar comprueba la firma y escribe la huella con la que se compila la web (`HUELLAS_APK`, en el apartado siguiente).
+- En cada versión que se reparta, sube antes `versionCode` (y `versionName`, que es la que se ve) en `android/app/build.gradle`: Android no deja instalar encima una con un número menor.
+- La de pruebas y la firmada llevan firmas distintas: para pasar de una a otra hay que desinstalar.
+- El CI compila las dos en cada PR, la firmada con una clave de usar y tirar. No guarda ninguna.
 
 ### Enlaces de los correos y acceso con Google
 
 Los enlaces de los correos se abren en la app, y entrar con Google pasa por el navegador del teléfono y vuelve a ella. Para que Android lo haga sin preguntar, la web tiene que publicar qué firma lleva la APK. Se indica al compilarla:
 
 ```sh
-~/Library/Android/sdk/build-tools/36.0.0/apksigner verify --print-certs app.apk   # muestra la huella SHA-256
-HUELLAS_APK=ab12… pnpm build                                                      # varias, separadas por comas
+HUELLAS_APK=ab12… pnpm build   # la escribe `pnpm apk --firmada`; varias, separadas por comas
 ```
 
 - Eso crea `apps/web/dist/.well-known/assetlinks.json`. El proxy debe servirlo en `/.well-known/assetlinks.json` como `application/json` y sin redirigir; algunos servidores ocultan lo que empieza por punto.

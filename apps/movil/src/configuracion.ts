@@ -55,6 +55,8 @@ export function configuracionCapacitor(entorno: Record<string, string | undefine
         CapacitorHttp: { disabled: true },
         CapacitorCookies: { disabled: true },
       },
+      // En la APK de pruebas, Capacitor escribe en el registro del teléfono todo lo que se le pasa: también el CSV entero.
+      loggingBehavior: "none",
       android: { minWebViewVersion: WEBVIEW_MINIMO },
     },
   };
