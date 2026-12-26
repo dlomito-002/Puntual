@@ -13,7 +13,7 @@ Si algo de dominio no está claro, pregunta al usuario. No inventes reglas.
 Todo en español: identificadores, mensajes de error, nombres de pruebas, commits y PRs. Los términos técnicos inevitables (`guard`, `token`, `trigger`) se quedan en inglés.
 
 ## Comandos
-`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:coverage` (umbral del 80 %), `pnpm e2e` (Playwright; la primera vez, `pnpm --filter @carrousel/e2e exec playwright install chromium`). `URL_APP=https://… pnpm apk` compila la APK de pruebas; con `--firmada`, la de repartir (README). `pnpm db:up` levanta Postgres de desarrollo. Para migrar: `DATABASE_URL=postgres://carrousel:carrousel_dev@127.0.0.1:5432/carrousel pnpm db:migrate`. Las pruebas usan Testcontainers (requieren Docker) y no necesitan `db:up`.
+`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:coverage` (umbral del 80 %), `pnpm e2e` (Playwright; la primera vez, `pnpm --filter @carrousel/e2e exec playwright install chromium`). `URL_APP=https://… pnpm apk` compila la APK de pruebas. `pnpm db:up` levanta Postgres de desarrollo. Para migrar: `DATABASE_URL=postgres://carrousel:carrousel_dev@127.0.0.1:5432/carrousel pnpm db:migrate`. Las pruebas usan Testcontainers (requieren Docker) y no necesitan `db:up`.
 
 ## Estructura
 - `packages/dominio`: reglas puras, sin I/O. El lint prohíbe importar cualquier cosa que no sea relativa (RNF-19).
@@ -133,7 +133,7 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - Los minutos se truncan por solicitud y después se suman, para que el total cuadre con las filas del CSV.
 - En el CSV, todo texto que haya escrito alguien pasa por `sinFormula`: una hoja de cálculo ejecuta lo que empieza por `=`, `+`, `-` o `@`.
 - El nombre del revisor se lee con `app_solicitudes_revisor(ids)`: puede ser un admin de un centro superior, que la política de `perfil` oculta.
-- La descarga usa un enlace `blob:`, que un WebView no guarda: en la APK lo hace el complemento `Archivos` (8c).
+- La descarga usa un enlace `blob:`. En el webview de la APK no funcionará sin un complemento nativo.
 
 ### Horarios (5a)
 - `horario` tiene una fila por persona y día ISO (1 = lunes), con horas locales de la empresa. Salida menor que entrada = turno nocturno, que termina al día siguiente (`esNocturno`). El día de hoy se calcula con `diaSemana(instante, zona)`, de `packages/dominio`.
@@ -211,11 +211,9 @@ Todo en español: identificadores, mensajes de error, nombres de pruebas, commit
 - El GPS no usa complemento: Capacitor traduce `navigator.geolocation` al permiso de Android, que se pide al marcar (RNF-18).
 - `paginas/sin-conexion.html` se sirve desde `https://localhost`: por eso lleva escrita la dirección de la app (`conDireccion`). Sale si no se llega al servidor o si responde un error, y también con un WebView anterior al 123, que no entiende `light-dark()`. Si la web pasa a usar algo más nuevo, sube `WEBVIEW_MINIMO`.
 - `Fondo` pinta el fondo de las barras del teléfono según el tema de la app. `SystemBars` lo repinta con el del sistema al girar: por eso va después. Los colores de `res/values*/colors.xml` son los de `estilos.css`.
-- **Guardar el CSV (8c):** `Archivos` abre la pantalla de Android para elegir dónde (`ACTION_CREATE_DOCUMENT`), sin pedir permisos. El contenido espera en un archivo privado y no en memoria: si Android cierra la app mientras se elige, se guarda igual al volver. Por lo mismo no lo guarda en el estado de la app, donde uno grande la cerraría. Si la copia falla, borra lo escrito: un reporte a medias parecería bueno. `loggingBehavior` va en `none` para que la APK de pruebas no escriba el CSV en el registro del teléfono.
-- **Firma (8c):** la clave y su contraseña llegan por `FIRMA_*`, que `planDeCompilacion` comprueba antes de lanzar Gradle; nunca van en el repositorio ni en el CI, que usa una de usar y tirar. La APK firmada se reduce con R8: un complemento nuevo hay que probarlo también en ella, no solo en la de pruebas.
 - `allowBackup` y `sin_copias.xml` dejan la cookie de sesión fuera de las copias de seguridad. La APK de pruebas admite http solo hacia el propio equipo (`src/debug`); la otra, nunca.
 - `capacitor.config.json`, `web/`, `capacitor.settings.gradle` y `capacitor.build.gradle` los genera `pnpm apk`: no se editan ni se guardan.
-- El Java no tiene pruebas automáticas: después de tocarlo, compruébalo en un emulador (marcar, atrás, sin conexión, girar, los dos temas, un enlace con la app abierta y cerrada, guardar el CSV). Para los enlaces, `adb shell pm set-app-links --package com.carrousel.app 1 <servidor>` y `pm set-app-links-user-selection --package com.carrousel.app --user 0 true <servidor>` hacen de verificación.
+- El Java no tiene pruebas automáticas: después de tocarlo, compruébalo en un emulador (marcar, atrás, sin conexión, girar, los dos temas, un enlace con la app abierta y cerrada). Para los enlaces, `adb shell pm set-app-links --package com.carrousel.app 1 <servidor>` y `pm set-app-links-user-selection --package com.carrousel.app --user 0 true <servidor>` hacen de verificación.
 
 ## Migraciones (`packages/db/migrations`)
 - SQL plano de node-pg-migrate, con las secciones `-- Up Migration` y `-- Down Migration`. El nombre sigue el patrón `AAAAMMDDhhmmss_tema.sql`.

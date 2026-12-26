@@ -46,7 +46,6 @@ public class MainActivity extends BridgeActivity {
                 }
             }
         );
-        registerPlugin(Archivos.class);
         registerPlugin(Enlaces.class);
         registerPlugin(Fondo.class);
         registerPlugin(Navegacion.class);

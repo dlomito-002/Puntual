@@ -39,10 +39,6 @@ describe("configuración de la APK", () => {
     expect(plugins).toMatchObject({ CapacitorHttp: { disabled: true }, CapacitorCookies: { disabled: true } });
   });
 
-  it("no escribe en el registro del teléfono lo que pide la web: el CSV lleva nombres y horas", () => {
-    expect(configuracionCapacitor({ URL_APP: "https://app.ejemplo.com" }).configuracion.loggingBehavior).toBe("none");
-  });
-
   it("no abre la app en un WebView que no entiende sus colores", () => {
     expect(configuracionCapacitor({ URL_APP: "https://app.ejemplo.com" }).configuracion.android?.minWebViewVersion).toBe(123);
   });

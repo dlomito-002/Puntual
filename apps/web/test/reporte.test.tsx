@@ -214,49 +214,6 @@ describe("C8: reporte de horas extras", () => {
       expect(texto).toContain("Ana Gil");
       expect(texto).not.toContain("Luis Paz");
     });
-
-    describe("en la APK, donde el WebView no descarga archivos", () => {
-      const enLaApk = (nativePromise: (complemento: string) => Promise<unknown>) => {
-        const espia = vi.fn(nativePromise);
-        vi.stubGlobal("Capacitor", { nativePromise: espia, isPluginAvailable: () => true });
-        return () => espia.mock.calls.filter(([complemento]) => complemento === "Archivos");
-      };
-
-      it("lo guarda Android donde elija la persona", async () => {
-        admin();
-        const pedidos = enLaApk(() => Promise.resolve());
-        const persona = abrir(RUTA);
-        await persona.click(await screen.findByRole("button", { name: "Descargar CSV" }));
-
-        await waitFor(() => expect(pedidos()).toHaveLength(1));
-        expect(pedidos()[0]).toEqual([
-          "Archivos",
-          "guardarCsv",
-          { nombre: "horas-extras-2026-12-01-a-2026-12-31.csv", contenido: expect.stringMatching(/^\uFEFFEmpleado,[^]*Luis Paz/) },
-        ]);
-        expect(archivo).toBeUndefined();
-        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-      });
-
-      it("mientras se elige dónde, no se puede pedir otra vez", async () => {
-        admin();
-        enLaApk(() => new Promise(() => undefined));
-        const persona = abrir(RUTA);
-        const boton = await screen.findByRole("button", { name: "Descargar CSV" });
-        await persona.click(boton);
-        await waitFor(() => expect(boton).toBeDisabled());
-      });
-
-      it("si no se pudo guardar, o la APK es anterior y no sabe, lo dice", async () => {
-        admin();
-        enLaApk(() => Promise.reject(new Error("unable to find plugin : Archivos")));
-        const persona = abrir(RUTA);
-        await persona.click(await screen.findByRole("button", { name: "Descargar CSV" }));
-        expect(await screen.findByRole("alert")).toHaveTextContent(
-          "No se pudo guardar el archivo. Inténtalo de nuevo o descárgalo desde el navegador.",
-        );
-      });
-    });
   });
 
   it.each([
