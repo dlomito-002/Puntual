@@ -6,6 +6,8 @@ import { publicarAsociacionApk } from "./asociacion-apk.js";
 /** Para convivir con otros proyectos: `URL_API_LOCAL=http://127.0.0.1:3100 pnpm dev --port 5273`. */
 const URL_API_LOCAL = process.env["URL_API_LOCAL"] ?? "http://127.0.0.1:3000";
 const PREFIJO_API = "/api";
+/** Con «localhost», Vite puede escuchar solo por IPv6, y `adb reverse` (la app Android en local) llega por IPv4. */
+const SOLO_ESTA_MAQUINA = "127.0.0.1";
 /** Con la máquina cargada, una prueba que rellena un formulario entero pasa de los 5 s de fábrica. */
 const LIMITE_PRUEBA_MS = 60_000;
 
@@ -36,8 +38,8 @@ const proxy = {
 
 export default defineConfig({
   plugins: [react(), politicaContenido(), publicarAsociacionApk(process.env["HUELLAS_APK"])],
-  server: { port: 5173, strictPort: true, proxy },
-  preview: { port: 5173, strictPort: true, proxy },
+  server: { host: SOLO_ESTA_MAQUINA, port: 5173, strictPort: true, proxy },
+  preview: { host: SOLO_ESTA_MAQUINA, port: 5173, strictPort: true, proxy },
   test: {
     environment: "jsdom",
     include: ["test/**/*.test.{ts,tsx}"],

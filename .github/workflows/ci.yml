@@ -61,6 +61,30 @@ jobs:
           # El repositorio es público: lo descarga cualquiera con sesión en GitHub. Solo lleva datos de usar y tirar.
           retention-days: 3
 
+  # Quien desarrolla en Windows sigue la misma guía (docs/puesta-en-marcha.md). Sin Postgres: ahí no hay contenedores de Linux.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - name: Compilar la web
+        run: pnpm build
+      - name: Pruebas de la app Android
+        run: pnpm --filter @carrousel/movil test
+      - name: Compilar la APK de pruebas
+        env:
+          URL_APP: http://localhost:5173
+        run: |
+          $env:JAVA_HOME = $env:JAVA_HOME_21_X64
+          pnpm apk
+
   # RNF-17: las dos APK compilan, y la de repartir además se reduce, pasa el lint de errores graves de Android y queda firmada.
   apk:
     runs-on: ubuntu-latest
