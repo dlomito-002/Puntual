@@ -4,6 +4,6 @@ export const Marca = () => (
       <circle cx="32" cy="32" r="26" className="marca-anillo" />
       <circle cx="32" cy="32" r="10" className="marca-punto" />
     </svg>
-    Carrousel
+    Puntual
   </p>
 );

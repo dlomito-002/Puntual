@@ -114,8 +114,8 @@ describe("RNF-08: volver de Google a la APK", () => {
 
 describe("RNF-08: si la vuelta de Google se queda en el navegador", () => {
   const enlace = async (): Promise<string | null> =>
-    (await screen.findByRole("link", { name: "Abrir Carrousel" })).getAttribute("href");
-  const DESTINO = `#Intent;scheme=http;package=com.carrousel.app;S.browser_fallback_url=${encodeURIComponent(`${location.origin}/`)};end`;
+    (await screen.findByRole("link", { name: "Abrir Puntual" })).getAttribute("href");
+  const DESTINO = `#Intent;scheme=http;package=com.puntual.app;S.browser_fallback_url=${encodeURIComponent(`${location.origin}/`)};end`;
 
   it("ofrece volver a la app, y solo a ella, sin gastar el código", async () => {
     const api = simularApi({ "GET /auth/estado": estado("sin_sesion") });

@@ -17,7 +17,7 @@ const ESPERA_MAXIMA_MS = 20_000;
 
 /** Por el `code` de GeolocationPositionError. */
 const MENSAJES: Partial<Record<number, string>> = {
-  1: "Carrousel no tiene permiso para ver tu ubicación. Actívalo en los ajustes del navegador o del teléfono y vuelve a intentarlo.",
+  1: "Puntual no tiene permiso para ver tu ubicación. Actívalo en los ajustes del navegador o del teléfono y vuelve a intentarlo.",
   2: "El teléfono no encuentra tu ubicación. Comprueba que el GPS está encendido e inténtalo de nuevo.",
   3: "La ubicación está tardando demasiado. Sal a un sitio despejado e inténtalo de nuevo.",
 };

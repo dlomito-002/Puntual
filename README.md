@@ -196,8 +196,8 @@ HUELLAS_APK=ab12… pnpm build   # la escribe `pnpm apk --firmada`; varias, sepa
 
 - Eso crea `apps/web/dist/.well-known/assetlinks.json`. El proxy debe servirlo en `/.well-known/assetlinks.json` como `application/json` y sin redirigir; algunos servidores ocultan lo que empieza por punto.
 - **No publiques en producción la de la clave de depuración:** quien tuviera esa clave podría firmar una app que recibiera los enlaces.
-- Android lo comprueba al instalar la app. `adb shell pm get-app-links com.carrousel.app` dice si lo aceptó (`verified`).
-- Sin ese archivo todo sigue funcionando en el navegador: los correos se abren ahí y, al entrar con Google, la persona toca «Abrir Carrousel» para volver.
+- Android lo comprueba al instalar la app. `adb shell pm get-app-links com.puntual.app` dice si lo aceptó (`verified`).
+- Sin ese archivo todo sigue funcionando en el navegador: los correos se abren ahí y, al entrar con Google, la persona toca «Abrir Puntual» para volver.
 - El acceso con Google no necesita nada más que `GOOGLE_*`: usa el mismo cliente y la misma dirección de retorno que la web.
 
 ### Probarla

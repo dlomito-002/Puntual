@@ -15,4 +15,4 @@ export const ENLACES = {
  * Identificador de la app Android. Provisional: hay que fijarlo antes de repartir la
  * primera APK. Al cambiarlo (también en `build.gradle`), Android la trata como otra app.
  */
-export const ID_APP = "com.carrousel.app";
+export const ID_APP = "com.puntual.app";

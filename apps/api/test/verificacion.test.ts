@@ -71,7 +71,7 @@ describe("Confirmar el correo (A2, A4)", () => {
   it("A2 / A4: el registro envía el enlace; al abrirlo con la sesión, ya puede solicitar el alta", async () => {
     const { email, cookie } = await registrada();
     expect(correos).toHaveLength(1);
-    expect(correos[0]).toMatchObject({ para: email, asunto: "Confirma tu correo de Carrousel" });
+    expect(correos[0]).toMatchObject({ para: email, asunto: "Confirma tu correo de Puntual" });
     expect(correos[0]?.texto).toContain("24 horas");
     expect(correos[0]?.texto).not.toContain("Intruso");
     expect(datos(await pedir("GET", "/auth/alta", cookie))).toEqual({ email, emailVerificado: false, solicitud: null });

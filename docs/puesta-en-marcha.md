@@ -83,7 +83,7 @@ adb shell "dumpsys webviewupdate | grep Current"   # 123 o más
 pnpm apk
 adb reverse tcp:5173 tcp:5173
 adb install -r apps/movil/android/app/build/outputs/apk/debug/app-debug.apk
-adb shell am start -n com.carrousel.app/.MainActivity
+adb shell am start -n com.puntual.app/.MainActivity
 ```
 
 - La primera compilación tarda varios minutos: descarga Gradle.
@@ -91,7 +91,7 @@ adb shell am start -n com.carrousel.app/.MainActivity
 - La APK abre la web: los cambios en `apps/web` se ven sin reinstalarla. Solo hay que compilarla otra vez si cambia `apps/movil`.
 - Para ver el código Android, abre la carpeta `apps/movil/android` en Android Studio después de ejecutar `pnpm apk` una vez.
 
-Android puede abrir en Chrome los enlaces de los correos, porque en local no hay forma de demostrar que la web y la app son del mismo dueño. Para abrir uno en la app: `adb shell am start -a android.intent.action.VIEW -d "'<enlace>'" -p com.carrousel.app`.
+Android puede abrir en Chrome los enlaces de los correos, porque en local no hay forma de demostrar que la web y la app son del mismo dueño. Para abrir uno en la app: `adb shell am start -a android.intent.action.VIEW -d "'<enlace>'" -p com.puntual.app`.
 
 ## 6. Entrar con Google (opcional)
 

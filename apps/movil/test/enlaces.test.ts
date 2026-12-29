@@ -12,7 +12,7 @@ describe("lo que Android tiene escrito aparte", () => {
   });
 
   it("RNF-08: reconoce la vuelta de Google para que «atrás» no lleve al acceso", () => {
-    expect(todos(leer("src/main/java/com/carrousel/app/MainActivity.java"), /VOLVER_DE_GOOGLE = "([^"]+)"/g)).toEqual([ENLACES.volverDeGoogle]);
+    expect(todos(leer("src/main/java/com/puntual/app/MainActivity.java"), /VOLVER_DE_GOOGLE = "([^"]+)"/g)).toEqual([ENLACES.volverDeGoogle]);
   });
 
   it("el identificador es el mismo que usa la web para volver a la app", () => {

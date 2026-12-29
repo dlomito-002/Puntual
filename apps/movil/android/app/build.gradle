@@ -10,10 +10,10 @@ def androidxBrowserVersion = rootProject.ext.androidxBrowserVersion
 def urlApp = new URI(new JsonSlurper().parse(file('src/main/assets/capacitor.config.json')).server.url)
 
 android {
-    namespace = "com.carrousel.app"
+    namespace = "com.puntual.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.carrousel.app"
+        applicationId "com.puntual.app"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
         versionName "1.0"

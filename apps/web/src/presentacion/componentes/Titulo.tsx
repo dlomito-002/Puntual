@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 export function Titulo({ children }: { children: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    document.title = `${children} · Carrousel`;
+    document.title = `${children} · Puntual`;
     if (document.activeElement === document.body) {
       ref.current?.focus({ preventScroll: true });
     }

@@ -1,7 +1,7 @@
 import { ENLACES } from "@carrousel/esquemas";
 import type { MensajeCorreo } from "../correo/correo.js";
 
-export const ASUNTO_VERIFICACION = "Confirma tu correo de Carrousel";
+export const ASUNTO_VERIFICACION = "Confirma tu correo de Puntual";
 /** Debe coincidir con verificacion_vigencia() en la base de datos. */
 const HORAS_VIGENCIA = 24;
 
@@ -21,7 +21,7 @@ export function correoVerificacion({ de, para, urlApp, token }: DatosCorreoVerif
     texto: [
       "Hola:",
       "",
-      "Se creó una cuenta de Carrousel con este correo.",
+      "Se creó una cuenta de Puntual con este correo.",
       `Abre este enlace con tu sesión iniciada para confirmarlo. Caduca en ${HORAS_VIGENCIA} horas:`,
       "",
       `${urlApp}${ENLACES.confirmarCorreo}#token=${token}`,

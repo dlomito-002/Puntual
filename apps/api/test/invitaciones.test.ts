@@ -99,7 +99,7 @@ describe("Invitar usuarios (C3)", () => {
       const r = await invitar({ email: ` ${email.toUpperCase()} `, rol: "admin" });
       expect(r.statusCode).toBe(201);
       expect(correos).toHaveLength(1);
-      expect(correos[0]).toMatchObject({ para: email, asunto: "Te invitaron a Carrousel" });
+      expect(correos[0]).toMatchObject({ para: email, asunto: "Te invitaron a Puntual" });
       expect(correos[0]?.texto).toContain("Empresa API te invitó");
       expect(correos[0]?.texto).toContain("3 días");
       expect(correos[0]?.texto).not.toContain("Iván");
@@ -250,7 +250,7 @@ describe("Invitar usuarios (C3)", () => {
       expect(r.json()).toMatchObject({ datos: { estado: "activo", rol: "empleado" } });
       expect((await pedir("GET", "/auth/estado", intruso)).json()).toMatchObject({ datos: { estado: "sin_sesion" } });
       expect((await login(email, CONTRASENA)).statusCode).toBe(401);
-      expect(correos.at(-1)).toMatchObject({ para: email, asunto: "Tu contraseña de Carrousel cambió" });
+      expect(correos.at(-1)).toMatchObject({ para: email, asunto: "Tu contraseña de Puntual cambió" });
     });
 
     it("C3: con la cuenta ya verificada acepta sin contraseña y conserva la suya", async () => {

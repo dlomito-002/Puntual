@@ -221,7 +221,7 @@ Para levantar el proyecto en una computadora nueva, sigue `docs/puesta-en-marcha
 - **Firma (8c):** la clave y su contraseña llegan por `FIRMA_*`, que `planDeCompilacion` comprueba antes de lanzar Gradle; nunca van en el repositorio ni en el CI, que usa una de usar y tirar. La APK firmada se reduce con R8: un complemento nuevo hay que probarlo también en ella, no solo en la de pruebas.
 - `allowBackup` y `sin_copias.xml` dejan la cookie de sesión fuera de las copias de seguridad. La APK de pruebas admite http solo hacia el propio equipo (`src/debug`); la otra, nunca.
 - `capacitor.config.json`, `web/`, `capacitor.settings.gradle` y `capacitor.build.gradle` los genera `pnpm apk`: no se editan ni se guardan.
-- El Java no tiene pruebas automáticas: después de tocarlo, compruébalo en un emulador (marcar, atrás, sin conexión, girar, los dos temas, un enlace con la app abierta y cerrada, guardar el CSV). Para los enlaces, `adb shell pm set-app-links --package com.carrousel.app 1 <servidor>` y `pm set-app-links-user-selection --package com.carrousel.app --user 0 true <servidor>` hacen de verificación.
+- El Java no tiene pruebas automáticas: después de tocarlo, compruébalo en un emulador (marcar, atrás, sin conexión, girar, los dos temas, un enlace con la app abierta y cerrada, guardar el CSV). Para los enlaces, `adb shell pm set-app-links --package com.puntual.app 1 <servidor>` y `pm set-app-links-user-selection --package com.puntual.app --user 0 true <servidor>` hacen de verificación.
 
 ## Migraciones (`packages/db/migrations`)
 - SQL plano de node-pg-migrate, con las secciones `-- Up Migration` y `-- Down Migration`. El nombre sigue el patrón `AAAAMMDDhhmmss_tema.sql`.
