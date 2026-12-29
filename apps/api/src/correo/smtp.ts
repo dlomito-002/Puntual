@@ -2,7 +2,7 @@ import { createTransport } from "nodemailer";
 import type { MensajeCorreo, TransporteCorreo } from "./correo.js";
 
 /** Nombre visible del remitente en los correos del sistema. */
-const NOMBRE_REMITENTE = "Carrousel";
+const NOMBRE_REMITENTE = "Puntual";
 /** Corta conexiones colgadas: el envío va en segundo plano, pero no debe acumularse. */
 const ESPERA_MAXIMA_MS = 15_000;
 const HOSTS_LOCALES = new Set(["localhost", "127.0.0.1", "[::1]"]);

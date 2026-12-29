@@ -11,11 +11,11 @@ export function correoGoogleVinculado(de: string, para: string, sinContrasena: b
   return {
     de,
     para,
-    asunto: "Ya puedes entrar en Carrousel con Google",
+    asunto: "Ya puedes entrar en Puntual con Google",
     texto: [
       "Hola:",
       "",
-      "Se vinculó una cuenta de Google con este correo a tu cuenta de Carrousel.",
+      "Se vinculó una cuenta de Google con este correo a tu cuenta de Puntual.",
       ...detalle,
       "",
       "Si no fuiste tú, avisa a tu administrador.",

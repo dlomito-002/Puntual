@@ -1,4 +1,4 @@
-package com.carrousel.app;
+package com.puntual.app;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -100,7 +100,7 @@ public class Archivos extends Plugin {
 
     private void copiar(Uri destino) throws IOException {
         if (!ContentResolver.SCHEME_CONTENT.equals(destino.getScheme())) {
-            // Una app de archivos maliciosa podría señalar así uno privado de Carrousel.
+            // Una app de archivos maliciosa podría señalar así uno privado de Puntual.
             throw new IOException("El destino no es un documento");
         }
         // Antes de abrir el destino, que lo vacía: Android pudo borrar la caché.

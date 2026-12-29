@@ -77,9 +77,9 @@ function Canjear({ codigo }: { codigo: string }) {
 /** El navegador no siempre salta solo a la app: a veces necesita que la persona toque un enlace. */
 const SeguirEnLaApk = ({ vuelta }: { vuelta: VueltaDeGoogle }) => (
   <PaginaSimple titulo="Vuelve a la app">
-    <p>Para terminar de entrar con Google, vuelve a la app de Carrousel.</p>
+    <p>Para terminar de entrar con Google, vuelve a la app de Puntual.</p>
     <a className="boton" href={enlaceALaApk(vuelta)}>
-      Abrir Carrousel
+      Abrir Puntual
     </a>
   </PaginaSimple>
 );

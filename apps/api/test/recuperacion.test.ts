@@ -223,7 +223,7 @@ describe("Recuperación de contraseña por correo (A3)", () => {
       await enviados();
 
       const aviso = buzon.para(email).at(-1);
-      expect(aviso).toMatchObject({ de: REMITENTE, asunto: "Tu contraseña de Carrousel cambió" });
+      expect(aviso).toMatchObject({ de: REMITENTE, asunto: "Tu contraseña de Puntual cambió" });
       expect(aviso?.texto).not.toContain("#token=");
     });
 

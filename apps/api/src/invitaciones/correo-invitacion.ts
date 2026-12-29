@@ -21,11 +21,11 @@ export function correoInvitacion(datos: DatosCorreoInvitacion): MensajeCorreo {
   return {
     de: datos.de,
     para: datos.para,
-    asunto: "Te invitaron a Carrousel",
+    asunto: "Te invitaron a Puntual",
     texto: [
       "Hola:",
       "",
-      `${datos.empresa} te invitó a Carrousel, su control de asistencia.`,
+      `${datos.empresa} te invitó a Puntual, su control de asistencia.`,
       `Abre este enlace para activar tu acceso. Caduca en ${dias} días y solo sirve una vez:`,
       "",
       `${datos.urlApp}${ENLACES.invitacion}#token=${datos.token}`,

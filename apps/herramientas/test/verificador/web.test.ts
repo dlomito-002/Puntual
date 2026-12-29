@@ -24,7 +24,7 @@ const BIEN: Readonly<Record<string, Contestar>> = {
   "GET /restablecer-contrasena": [200, CABECERAS, PAGINA],
   "GET /confirmar-correo": [200, CABECERAS, PAGINA],
   "GET /acceso/app": [200, CABECERAS, PAGINA],
-  "GET /.well-known/assetlinks.json": json(200, [{ relation: [], target: { package_name: "com.carrousel.app" } }]),
+  "GET /.well-known/assetlinks.json": json(200, [{ relation: [], target: { package_name: "com.puntual.app" } }]),
   "GET /api/salud": json(200, { ok: true, datos: { estado: "ok" } }),
   "GET /api/yo": error(401, "SIN_SESION"),
   "POST /api/auth/logout": (origen) => (origen?.startsWith("http://127.0.0.1:") ? CERRADA : error(403, "ORIGEN_NO_PERMITIDO")),
@@ -94,7 +94,7 @@ describe("Revisar la app publicada", () => {
     ["no se publica y el servidor da la página de la app", [200, CABECERAS, PAGINA], 0],
     ["redirige: Android no lo sigue", [301, { location: "/otra" }, ""], 1],
     ["el servidor no lo deja leer", [403, {}, ""], 1],
-    ["no va como JSON", [200, { "content-type": "text/plain" }, '[{"target":{"package_name":"com.carrousel.app"}}]'], 1],
+    ["no va como JSON", [200, { "content-type": "text/plain" }, '[{"target":{"package_name":"com.puntual.app"}}]'], 1],
     ["nombra otra app", json(200, [{ target: { package_name: "com.otra.app" } }]), 1],
   ])("RNF-08: assetlinks.json: %s", async (_caso, respuesta, problemas) => {
     const encontrados = await revisarWeb(await publicar({ "GET /.well-known/assetlinks.json": respuesta }));

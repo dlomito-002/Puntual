@@ -12,7 +12,7 @@ describe("RNF-08: assetlinks.json, con el que Android abre los enlaces en la app
     expect(JSON.parse(asociacionApk(`${HUELLA}, ${otra}`) ?? "")).toEqual([
       {
         relation: ["delegate_permission/common.handle_all_urls"],
-        target: { namespace: "android_app", package_name: "com.carrousel.app", sha256_cert_fingerprints: [HUELLA, OTRA] },
+        target: { namespace: "android_app", package_name: "com.puntual.app", sha256_cert_fingerprints: [HUELLA, OTRA] },
       },
     ]);
   });

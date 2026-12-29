@@ -19,11 +19,11 @@ export function correoRecuperacion(datos: DatosCorreoRecuperacion): MensajeCorre
   return {
     de: datos.de,
     para: datos.para,
-    asunto: "Restablece tu contraseña de Carrousel",
+    asunto: "Restablece tu contraseña de Puntual",
     texto: [
       "Hola:",
       "",
-      "Recibimos una solicitud para restablecer la contraseña de tu cuenta de Carrousel.",
+      "Recibimos una solicitud para restablecer la contraseña de tu cuenta de Puntual.",
       `Abre este enlace para elegir una nueva. Caduca en ${datos.minutos} minutos y solo sirve una vez:`,
       "",
       enlace,
@@ -38,11 +38,11 @@ export function correoContrasenaCambiada(de: string, para: string): MensajeCorre
   return {
     de,
     para,
-    asunto: "Tu contraseña de Carrousel cambió",
+    asunto: "Tu contraseña de Puntual cambió",
     texto: [
       "Hola:",
       "",
-      "La contraseña de tu cuenta de Carrousel se acaba de restablecer y se cerraron todas sus sesiones.",
+      "La contraseña de tu cuenta de Puntual se acaba de restablecer y se cerraron todas sus sesiones.",
       "",
       "Si no fuiste tú, pide un enlace nuevo desde la pantalla de acceso con \"¿Olvidaste tu contraseña?\"",
       "y avisa a tu administrador.",

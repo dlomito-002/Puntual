@@ -45,7 +45,7 @@ export function configuracionCapacitor(entorno: Record<string, string | undefine
     urlApp,
     configuracion: {
       appId: ID_APP,
-      appName: "Carrousel",
+      appName: "Puntual",
       webDir: "web",
       server: { url: urlApp, errorPath: PAGINA_SIN_CONEXION },
       plugins: {

@@ -1,4 +1,4 @@
-package com.carrousel.app;
+package com.puntual.app;
 
 import android.content.res.Configuration;
 import android.view.View;

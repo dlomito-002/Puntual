@@ -1,4 +1,4 @@
-package com.carrousel.app;
+package com.puntual.app;
 
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
